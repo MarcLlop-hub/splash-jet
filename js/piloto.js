@@ -1,8 +1,10 @@
 // Piloto automático: sirve para las pruebas y para la moto que hace olas.
+import { TRUCOS } from './moto.js';
 import { punto, enS, boyas, rampas, muro, LARGO, NL, mod } from './circuito.js';
 
 export class Piloto {
-  constructor(moto, { trucos = null, ritmo = 1, desvio = 0 } = {}) { this.m = moto; this.trucos = trucos; this.ritmo = ritmo; this.desvio = desvio; this.nt = 0; }
+  constructor(moto, { trucos = null, ritmo = 1, desvio = 0, loco = false } = {}) { this.m = moto; this.trucos = trucos; this.ritmo = ritmo; this.loco = loco; // loco: hace el truco aunque no dé tiempo
+    this.desvio = desvio; this.nt = 0; }
   // desvío lateral ideal a la distancia s
   linea(s) {
     let lat = this.desvio, peso = 0;
@@ -24,6 +26,6 @@ export class Piloto {
     m.ctl.peso = Math.abs(e) > .42 ? -1 : 0;
     m.ctl.gas = (Math.abs(e) > 1.15 && v > 14 ? .4 : 1) * this.ritmo;
     if (muro && v > 19) { const a = enS(s), b = enS(s + v * .95), g = Math.abs(a.dx * b.dz - a.dz * b.dx), c = a.dx * b.dx + a.dz * b.dz; if (c < .75 && g > .5) m.ctl.gas *= Math.max(.2, 1 - (v - 19) * .13); } // horquilla a la vista: afloja
-    if (m.enAire && this.trucos && m.aire > .2 && !m.truco && m.vy > 5) m.truca(this.trucos[this.nt++ % this.trucos.length]);
+    if (m.enAire && this.trucos && m.aire > .2 && !m.truco && m.vy > 5 && (this.loco || m.vuelo > TRUCOS[this.trucos[this.nt % this.trucos.length]].t + .25)) m.truca(this.trucos[this.nt++ % this.trucos.length]);
   }
 }

@@ -1,5 +1,6 @@
 // La moto y su piloto, hechos por código. Delante = +z, derecha = -x. Los colores y piezas salen de js/taller.js.
 import * as THREE from 'three';
+import { giroTruco } from './moto.js';
 import { BASE } from './taller.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const mez = (a, b, t) => a + (b - a) * t, cl = (x, a, b) => Math.min(b, Math.max(a, x)), sv = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -128,6 +129,10 @@ function cabeza(c) {
 // articulaciones de cada pose: pelvis, cuello, manos (null = manillar), pies
 const MD = [-.34, 1.12, .34], MI = [.34, 1.12, .34];
 const POSE = {
+  trompo: { p: [0, .84, -.6], c: [0, 1.2, -.08], pd: [-.355, .37, -.3], pi: [.355, .37, -.3], cab: -.1 },               // Trompo: agachado, la moto gira como una peonza
+  tonel: { p: [0, .84, -.56], c: [0, 1.14, .02], pd: [-.355, .37, -.3], pi: [.355, .37, -.3], cab: -.2 },                // Tonel: pegado al depósito, da la vuelta de lado
+  super: { p: [0, 1.7, -.42], c: [0, 1.86, .1], pd: [-.16, 1.62, -1.3], pi: [.16, 1.72, -1.32], cab: -.9, m: [.26, 1.96, .74] }, // Superman: suelta el manillar y vuela
+  doble: { p: [0, .88, -.5], c: [0, 1.18, -.04], pd: [-.355, .37, -.28], pi: [.355, .37, -.28], cab: .3 },
   base: { p: [0, .86, -.62], c: [0, 1.36, -.24], pd: [-.355, .37, -.3], pi: [.355, .37, -.3], cab: .12 },
   izq: { p: [.34, 1.06, -.5], c: [.1, 1.45, -.12], pd: [1.2, 1.12, -.75], pi: [1.3, .98, -.42], cab: .1 },          // Barrido: las dos piernas a un lado
   der: { p: [0, 1.52, -.62], c: [0, 1.52, -.06], pd: [-.13, 1.86, -1.5], pi: [.13, 1.98, -1.52], cab: -.5 },         // Bandera: cuerpo estirado hacia atrás
@@ -185,7 +190,11 @@ export class ModeloMoto {
     const L = s.lean, D = s.dir, w = 1 - u; // cuerpo hacia dentro de la curva
     J.p.x -= (L * .3 + D * .05) * w; J.p.y += (-Math.abs(L) * .04 - s.alto * .1) * w; J.p.z -= Math.abs(L) * .06 * w; J.c.x -= (L * .56 + D * .1) * w; J.c.y -= (Math.abs(L) * .17 + s.alto * .13) * w; J.c.z += (s.alto * .06) * w;
     this.man.rotation.y = -D * .42; const cd = Math.cos(D * .42), sd = Math.sin(-D * .42); J.md.set(-.37 * cd, 1.125, .35 + .37 * sd); J.mi.set(.37 * cd, 1.125, .35 - .37 * sd);
-    if (e.truco === 'aba') { this.gira.rotation.x = -Math.PI * 2 * sv(t * .92 + .04 * t); } else this.gira.rotation.x = 0;
+    if (T && T.m) { J.md.lerp(V(-T.m[0], T.m[1], T.m[2]), u); J.mi.lerp(V(T.m[0], T.m[1], T.m[2]), u); }
+    { // vueltas de la moto. Al cambiar de truco (o al caer torcida) no salta: la diferencia se va gastando
+      const G = e.truco ? giroTruco(e.truco, t) : e.gi || [0, 0, 0], v = this.vg ||= [0, 0, 0], o = this.og ||= [0, 0, 0], id = e.truco || (e.gi ? 'mal' : ''); if (id !== this.tg) { this.tg = id; for (let i = 0; i < 3; i++) { const q = v[i] - G[i]; o[i] = q - Math.round(q / (Math.PI * 2)) * Math.PI * 2; } }
+      const q = Math.exp(-dt * 9); for (let i = 0; i < 3; i++) { o[i] *= q; v[i] = G[i] + o[i]; } this.gira.rotation.set(v[0], v[1], v[2]);
+    }
     const h = this.h; const hom = V().copy(J.c), eje = V().subVectors(J.c, J.p).normalize(), lado = V(1, 0, 0);
     this._hueso(h.tor, V().copy(J.p).addScaledVector(eje, .06), V().copy(J.c).addScaledVector(eje, -.02)); this._hueso(h.cad, V().copy(J.p).addScaledVector(eje, -.02), V().copy(J.p).addScaledVector(eje, .1));
     const invert = J.p.y > J.c.y + .2, pc = V(0, invert ? .2 : -.55, -.5); hom.addScaledVector(eje, -.06);

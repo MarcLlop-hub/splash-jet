@@ -44,7 +44,7 @@ Lo caro se calcula una vez al cargar (`js/horno.js`): cielo HDR con nubes ilumin
 
 ## Modos
 
-- **Contrarreloj**: contra tu fantasma. Guarda tus diez mejores vueltas (`js/carrera.js`).
+- **Contrarreloj**: una vuelta contra tu fantasma; al acabar sale el tiempo, con «Volver a jugar» y «Menú principal». Guarda tus diez mejores vueltas (`js/carrera.js`).
 - **Carrera**: 3 vueltas contra 5 rivales (`js/rivales.js`), niveles Amateur, Pro y Élite.
 - **Gran Premio**: 4 pruebas, una por estado del mar. Puntos 10-7-5-3-2-1 y un trofeo por nivel.
 
@@ -52,12 +52,13 @@ Pruebas: `node pruebas/carrera.mjs` (sin gráficos) y `node pruebas/modos.mjs <c
 
 ## Circuitos
 
-`js/circuito.js` guarda los tres: **Cala Bruma**, **Coliseo** (canales elevados, peraltes y cruces por debajo; trazado propio) y **Río Guacamayo** (río de selva, acueducto en ruinas y cascada). `usa(id)` deja puesto uno; `js/coliseo.js` y `js/selva.js` dibujan los suyos. Cada circuito tiene su récord y su fantasma.
-Pruebas: `node pruebas/coliseo.mjs [coliseo|selva]` (`--fantasma` rehace la marca de la casa), `node pruebas/carrera.mjs [coliseo|selva]` y `node pruebas/ver2.mjs <carpeta> <coliseo|selva> 0|1|2`.
+`js/circuito.js` guarda los cinco: **Cala Bruma**, **Coliseo** (canales elevados, peraltes y cruces por debajo; trazado propio) y **Río Guacamayo** (río de selva, acueducto en ruinas y cascada), **Bahía Tobogán** (`js/parque.js`: parque acuático con toboganes en cuesta) y **Venecia** (`js/venecia.js`: canales, puentes y laguna). Un canal con cuesta se declara en `ponCanales` con una lista `[s, altura]`. Las fotos del selector se rehacen con `node pruebas/fotos.mjs`. `usa(id)` deja puesto uno; `js/coliseo.js` y `js/selva.js` dibujan los suyos. Cada circuito tiene su récord y su fantasma.
+Pruebas: `node pruebas/coliseo.mjs [coliseo|selva|parque|venecia]` (`--fantasma` rehace la marca de la casa), `node pruebas/carrera.mjs [coliseo|selva|parque|venecia]` y `node pruebas/ver2.mjs <carpeta> <coliseo|selva|parque|venecia> 0|1|2`.
 
 ## Impulso y carga
 
-Un truco completo llama a `moto.impulsa()`: hasta 2,6 s con más aceleración y unos 10 km/h más de punta. Se gasta solo en el agua. Se regula en el panel (Motor, «Impulso al hacer un truco»; 0 lo quita).
+Hay ocho trucos (`TRUCOS` en `js/moto.js`): cuatro gestos y, repitiendo el gesto, su versión difícil (Trompo, Tonel, Superman, Doble mortal). Cada uno tiene su impulso: `imp` segundos y `f` fuerza. Si la moto toca el agua a medio truco, frena según lo torcida que esté, pierde el impulso y tarda en enderezarse; no tira al piloto.
+Un truco completo llama a `moto.impulsa()`: hasta 3,6 s con más aceleración y unos 10 km/h más de punta. Se gasta solo en el agua. Se regula en el panel (Motor, «Impulso al hacer un truco»; 0 lo quita).
 La pantalla de carga (`#carga`) avanza con pasos reales (`avance()` en `js/main.js`) y también sale al cambiar de circuito.
 
 ## Nitidez

@@ -1,7 +1,7 @@
 // Río Guacamayo: acueducto en ruinas, cascadas, templo tragado por la selva, embarcaderos, nenúfares y guacamayos.
 import * as THREE from 'three';
 import { linea, NL, canales, punto, cercano, relieve, mapa, azar, CASCADA } from './circuito.js';
-import { Obra, matObra, flotadores } from './decorado.js';
+import { Obra, matObra, flotadores, aguaCae } from './decorado.js';
 import { alzaCanales, lado, I } from './coliseo.js';
 
 const F = 8, CARTEL = 0, CARTEL2 = 1, TABLA = 2, PIEDRA = 3, GRECA = 4, PAJA = 5; // filas de la textura
@@ -28,11 +28,7 @@ export function haceSelva(escena, U, util) {
   }
 
   // ---- cascadas ----
-  const mAgua = new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { sol: U.sol, ruido: U.ruido, t: U.t }, vertexShader: `varying vec2 u; varying vec3 w; void main(){ u=uv; w=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-    fragmentShader: `varying vec2 u; varying vec3 w; uniform sampler2D ruido; uniform float t; ${GLSL_CIELO}
-    void main(){ float c=w.y*.028+t*.42; float a=texture2D(ruido,vec2(u.x*.9,c)).r, b=texture2D(ruido,vec2(u.x*2.6+.3,c*2.1+t*.2)).g, d=texture2D(ruido,vec2(u.x*6.,c*3.2)).a; float f=a*.45+b*.35+d*.3;
-      vec3 col=mix(vec3(.22,.38,.36),vec3(.95,1.02,1.03),smoothstep(.32,.68,f)); float borde=smoothstep(0.,.10,u.x+(b-.5)*.08)*smoothstep(1.,.90,u.x+(a-.5)*.08); float al=borde*(.72+.28*smoothstep(.3,.55,f)); al*=smoothstep(0.,.02,u.y);
-      vec3 v=w-cameraPosition; float D=length(v); gl_FragColor=vec4(niebla(col*.92,v/D,D),al); ${FIN} }` });
+  const mAgua = aguaCae(U, util);
   const hoja = (filas, orden = 2) => { const p = [], u = [], ix = []; let y = 0; filas.forEach(([a, b], i) => { p.push(...a, ...b); u.push(0, 1 - i / (filas.length - 1), 1, 1 - i / (filas.length - 1)); if (i) { const q = i * 2; ix.push(q - 2, q, q - 1, q - 1, q, q + 1); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); const m = new THREE.Mesh(g, mAgua); m.renderOrder = 3 + orden * .1; escena.add(m); return m; };
   const caidas = [];
   { // la grande baja pegada a la pared; dos hilos a los lados

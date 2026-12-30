@@ -23,6 +23,12 @@ export class Obra {
   ocluye(f) { for (let i = 0; i < this.p.length; i += 3) { const k = f(this.p[i], this.p[i + 1], this.p[i + 2]); for (let q = 0; q < 3; q++) this.c[i + q] *= k; } return this; }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.computeVertexNormals(); return g; }
 }
+// agua que cae: cascadas, cubos y fuentes
+export const aguaCae = (U, { GLSL_CIELO, FIN }) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { sol: U.sol, ruido: U.ruido, t: U.t }, vertexShader: `varying vec2 u; varying vec3 w; void main(){ u=uv; w=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+    fragmentShader: `varying vec2 u; varying vec3 w; uniform sampler2D ruido; uniform float t; ${GLSL_CIELO}
+    void main(){ float c=w.y*.028+t*.42; float a=texture2D(ruido,vec2(u.x*.9,c)).r, b=texture2D(ruido,vec2(u.x*2.6+.3,c*2.1+t*.2)).g, d=texture2D(ruido,vec2(u.x*6.,c*3.2)).a; float f=a*.45+b*.35+d*.3;
+      vec3 col=mix(vec3(.22,.38,.36),vec3(.95,1.02,1.03),smoothstep(.32,.68,f)); float borde=smoothstep(0.,.10,u.x+(b-.5)*.08)*smoothstep(1.,.90,u.x+(a-.5)*.08); float al=borde*(.72+.28*smoothstep(.3,.55,f)); al*=smoothstep(0.,.02,u.y);
+      vec3 v=w-cameraPosition; float D=length(v); gl_FragColor=vec4(niebla(col*.92,v/D,D),al); ${FIN} }` });
 // flotadores amarillos que marcan los lados de la pista
 export function flotadores(escena, mat, cada = 21, sep = 2) {
   const flot = []; let u = -99; for (let i = 0; i < NL; i++) { const a = linea[i]; if (a.s - u < cada) continue; u = a.s; for (const l of [-1, 1]) { const q = punto(a.s, l * (a.w + sep)); if (!a.n && !a.hueco && mapa(relieve, q.x, q.z) < -2.2) flot.push([q.x, q.z]); } }

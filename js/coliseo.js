@@ -13,26 +13,49 @@ const barre = (o, a, b, f) => { let u = 0; for (let i = a; i < b; i++) { const p
 export function alzaCanales(escena, res, mat, k) {
   const bajo = linea.filter(p => !p.n && !p.hueco), pon = o => { const q = new THREE.Mesh(o.geo(), mat); escena.add(q); return q; };
   for (const cn of canales) {
-    const o = new Obra(8), a = I(cn.s0), b = I(cn.s1), n = cn.n, al = n + .95, fo = n - 1.25; let cuenta = 0;
-    barre(o, a, b, (p, q, u0, u1) => {
+    const o = new Obra(8), a = I(cn.s0), b = I(cn.s1), H = i => { const t = Math.min(b - 1, Math.max(a + 1, i)); return linea[mod(t, NL)].n || cn.n; }, tono = typeof k.chapa === 'function' ? k.chapa : () => k.chapa; let cuenta = 0;
+    barre(o, a, b, (p, q, u0, u1) => { const i0 = a + cuenta, n = H(i0), n1 = H(i0 + 1), al = n + .95, al1 = n1 + .95, fo = n - 1.25, fo1 = n1 - 1.25, CH = tono(p.s);
       for (const s of [-1, 1]) {
         const w = p.w * s, W = w + .8 * s, v = q.w * s, V = v + .8 * s, C = (A, B, D, E, col, f) => { o.cara(A, B, D, E, col, f, 1); const m = o.u.length; if (f >= 0) for (const [k2, x] of [[12, u0], [10, u1], [8, u1], [6, u0], [4, u1], [2, u0]]) o.u[m - k2] = x; };
-        C(lado(p, w, n - .8), lado(q, v, n - .8), lado(q, v, al), lado(p, w, al), 0xffffff, AZUL); // cara de dentro
-        o.cara(lado(p, w, al), lado(q, v, al), lado(q, V, al), lado(p, W, al), k.borde);
-        o.cara(lado(p, W, fo), lado(q, V, fo), lado(q, V, al), lado(p, W, al), k.chapa, k.fuera ?? -1); o.cara(lado(p, W + .25 * s, fo - .5), lado(q, V + .25 * s, fo - .5), lado(q, V + .25 * s, fo + .5), lado(p, W + .25 * s, fo + .5), k.marco);
+        C(lado(p, w, n - .8), lado(q, v, n1 - .8), lado(q, v, al1), lado(p, w, al), 0xffffff, AZUL); // cara de dentro
+        o.cara(lado(p, w, al), lado(q, v, al1), lado(q, V, al1), lado(p, W, al), k.borde);
+        o.cara(lado(p, W, fo), lado(q, V, fo1), lado(q, V, al1), lado(p, W, al), CH, k.fuera ?? -1); o.cara(lado(p, W + .25 * s, fo - .5), lado(q, V + .25 * s, fo1 - .5), lado(q, V + .25 * s, fo1 + .5), lado(p, W + .25 * s, fo + .5), k.marco);
         const g2 = p.dx * linea[mod(I(p.s) + 7, NL)].dz - p.dz * linea[mod(I(p.s) + 7, NL)].dx; // paneles amarillos por fuera de las curvas
-        if (Math.abs(g2) > .42 && Math.sign(g2) === -s) C(lado(p, W, al), lado(q, V, al), lado(q, V + .35 * s, al + 1.9), lado(p, W + .35 * s, al + 1.9), 0xffffff, (g2 > 0) ? DER : IZQ);
-        if (cuenta % 7 === 3) { const [X, , Z] = lado(p, w * .86, 0); if (!bajo.some(z => Math.hypot(z.x - X, z.z - Z) < z.w + 1.6)) { o.caja(X, -5, Z, k.pilar || 1.1, fo + 5, k.pilar || 1.1, k.chapa); o.caja(X, -5, Z, (k.pilar || 1.1) + .6, 6.2, (k.pilar || 1.1) + .6, k.marco); } }
+        if (Math.abs(g2) > .42 && Math.sign(g2) === -s) C(lado(p, W, al), lado(q, V, al1), lado(q, V + .35 * s, al1 + 1.9), lado(p, W + .35 * s, al + 1.9), 0xffffff, (g2 > 0) ? DER : IZQ);
+        if (cuenta % 7 === 3 && fo > .3) { const [X, , Z] = lado(p, w * .86, 0); if (!bajo.some(z => Math.hypot(z.x - X, z.z - Z) < z.w + 1.6)) { o.caja(X, -5, Z, k.pilar || 1.1, fo + 5, k.pilar || 1.1, k.poste ?? CH); o.caja(X, -5, Z, (k.pilar || 1.1) + .6, 6.2, (k.pilar || 1.1) + .6, k.marco); } }
       }
-      o.cara(lado(p, -p.w, fo), lado(q, -q.w, fo), lado(q, q.w, fo), lado(p, p.w, fo), k.suelo || 0xd9cdb8); cuenta++;
+      o.cara(lado(p, -p.w, fo), lado(q, -q.w, fo1), lado(q, q.w, fo1), lado(p, p.w, fo), k.suelo || 0xd9cdb8); cuenta++;
     });
-    for (const [i, h] of [[a, .06], [b, .3]]) { const p = linea[mod(i, NL)], W = p.w + 1.3; for (const [d, y0, y1, col] of [[.9, fo - .7, n + h - .15, k.marco]]) { const f = (l, y, t) => { const m = lado(p, l, y); return [m[0] + p.dx * t, y, m[2] + p.dz * t]; }; for (const t of [-d, d]) o.cara(f(-W, y0, t), f(W, y0, t), f(W, y1, t), f(-W, y1, t), col); o.cara(f(-W, y1, -d), f(W, y1, -d), f(W, y1, d), f(-W, y1, d), k.tapa); } }
+    for (const [i, h] of [[a, .06], [b, .3]]) { const p = linea[mod(i, NL)], W = p.w + 1.3, n = H(i), fo = n - 1.25; if (n < 1) continue; for (const [d, y0, y1, col] of [[.9, fo - .7, n + h - .15, k.marco]]) { const f = (l, y, t) => { const m = lado(p, l, y); return [m[0] + p.dx * t, y, m[2] + p.dz * t]; }; for (const t of [-d, d]) o.cara(f(-W, y0, t), f(W, y0, t), f(W, y1, t), f(-W, y1, t), col); o.cara(f(-W, y1, -d), f(W, y1, -d), f(W, y1, d), f(-W, y1, d), k.tapa); } }
     pon(o);
     // agua del canal: malla fina que sigue la pista. y = nivel
-    const M = 14, vp = [], vi = [], F = 2; let nf = 0; for (let i = a; i < b; i++) for (let j = 0; j < F; j++) { const p = linea[mod(i, NL)], q = linea[mod(i + 1, NL)], t = j / F; for (let m = 0; m <= M; m++) { const l = (m / M * 2 - 1), A = lado(p, l * p.w, 0), B = lado(q, l * q.w, 0); vp.push(A[0] + (B[0] - A[0]) * t, n, A[2] + (B[2] - A[2]) * t); } nf++; } { const p = linea[mod(b, NL)]; for (let m = 0; m <= M; m++) { const A = lado(p, (m / M * 2 - 1) * p.w, 0); vp.push(A[0], n, A[2]); } }
+    const M = 14, vp = [], vi = [], vfl = [], F = 2; let nf = 0; for (let i = a; i < b; i++) for (let j = 0; j < F; j++) { const p = linea[mod(i, NL)], q = linea[mod(i + 1, NL)], t = j / F; for (let m = 0; m <= M; m++) { const l = (m / M * 2 - 1), A = lado(p, l * p.w, 0), B = lado(q, l * q.w, 0); vp.push(A[0] + (B[0] - A[0]) * t, H(i) + (H(i + 1) - H(i)) * t, A[2] + (B[2] - A[2]) * t); vfl.push(p.dx * Math.abs(p.pd || 0), p.dz * Math.abs(p.pd || 0)); } nf++; } { const p = linea[mod(b, NL)]; for (let m = 0; m <= M; m++) { const A = lado(p, (m / M * 2 - 1) * p.w, 0); vp.push(A[0], H(b), A[2]); vfl.push(0, 0); } }
     for (let i = 0; i < nf; i++) for (let m = 0; m < M; m++) { const A = i * (M + 1) + m; vi.push(A, A + 1, A + M + 1, A + 1, A + M + 2, A + M + 1); }
-    const ga = new THREE.BufferGeometry(); ga.setAttribute('position', new THREE.Float32BufferAttribute(vp, 3)); ga.setIndex(vi); ga.computeBoundingSphere(); ga.boundingSphere.radius += 3; res.aguas.push(ga);
+    const ga = new THREE.BufferGeometry(); ga.setAttribute('position', new THREE.Float32BufferAttribute(vp, 3)); ga.setAttribute('fl', new THREE.Float32BufferAttribute(vfl, 2)); ga.setIndex(vi); ga.computeBoundingSphere(); ga.boundingSphere.radius += 3; res.aguas.push(ga);
   }
+}
+
+// ---- peraltes: hormigón blanco con flechas ----
+export function hazPeraltes(escena, lienzo, res, tex, pon, borde) {
+  const [pc, pk] = lienzo(256, 512); pk.drawImage(res.texRampa.image, 0, 14, 256, 494, 0, 0, 256, 512); const pt2 = tex(pc); pt2.wrapT = THREE.RepeatWrapping;
+  const mp = new THREE.MeshStandardMaterial({ map: pt2, roughness: .8, normalMap: res.norM, normalScale: new THREE.Vector2(.5, .5), side: THREE.DoubleSide, envMapIntensity: .8 });
+  const dorso = new Obra(FILAS);
+  for (const pe of peraltes) {
+    const a = I(pe.s0), b = I(pe.s1), M = 12, vp = [], vu = [], vi = []; for (let i = a; i <= b; i++) { const p = linea[mod(i, NL)], s = i * LARGO / NL; for (let m = 0; m <= M; m++) { const l = -.3 + 1.38 * m / M, [x, , z] = lado(p, l * p.w * pe.lado, 0); vp.push(x, Math.max(-1.2, alturaPeralte(pe, Math.min(pe.s1, Math.max(pe.s0, s)), Math.max(-.29, l) * p.w * pe.lado, p.w)), z); vu.push(m / M * 1.0, (i - a) * 3 / 15); } }
+    for (let i = 0; i < b - a; i++) for (let m = 0; m < M; m++) { const A = i * (M + 1) + m; vi.push(A, A + M + 1, A + 1, A + 1, A + M + 1, A + M + 2); }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(vp, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(vu, 2)); q.setIndex(vi); q.computeVertexNormals(); const nn = q.attributes.normal; if (nn.getY(5) < 0) for (let i = 0; i < nn.count; i++) nn.setXYZ(i, -nn.getX(i), -nn.getY(i), -nn.getZ(i)); const m = new THREE.Mesh(q, mp); m.receiveShadow = true; escena.add(m);
+    for (let i = 0; i < b - a; i++) { const A = i * (M + 1) + M, V = j => [vp[j * 3], vp[j * 3 + 1], vp[j * 3 + 2]], x = V(A), y = V(A + M + 1); dorso.cara([x[0], -1.5, x[2]], [y[0], -1.5, y[2]], y, x, 0xb9b4a6); dorso.cara(x, y, [y[0], y[1] + .5, y[2]], [x[0], x[1] + .5, x[2]], borde); }
+  }
+  pon(dorso);
+}
+// ---- barreras flotantes a los lados de la pista baja, con vallas ----
+export function hazBarreras(pon) {
+  const ba = new Obra(FILAS); const enPeralte = s => peraltes.find(p => s > p.s0 + 5 && s < p.s1 - 5)?.lado;
+  for (let i = 0; i < NL; i++) { const p = linea[i], q = linea[(i + 1) % NL]; if (p.n || q.n || p.hueco || q.hueco) continue;
+    for (const s of [-1, 1]) { if (enPeralte(p.s) === s) continue; const w = p.w * s, v = q.w * s, r = .42, u = i * 3 / 4; const pt = (o, l, t) => { const an = t / 6 * 6.28319, m = lado(o, l + Math.cos(an) * r, 0); return [m[0], .12 + Math.sin(an) * r, m[2]]; };
+      for (let t = 0; t < 4; t++) { ba.cara(pt(p, w, t - .5), pt(q, v, t - .5), pt(q, v, t + .5), pt(p, w, t + .5), 0xffffff, RAYAS, .6); }
+      if (i % 9 < 3 && p.s > 60) { const f = i / 9 & 1 ? MARCA : VALLA, h = i % 9, W = w + .75 * s, V = v + .75 * s, m0 = lado(p, W, .3), m1 = lado(q, V, .3); ba.cara(m0, m1, [m1[0], 1.6, m1[2]], [m0[0], 1.6, m0[2]], 0xffffff, f, 1); const m = ba.u.length, d = s < 0 ? x => x : x => 1.5 - x; for (const [k2, x] of [[12, h], [10, h + 1], [8, h + 1], [6, h], [4, h + 1], [2, h]]) ba.u[m - k2] = d(x * .5); } } }
+  pon(ba).frustumCulled = false;
 }
 
 export function haceColiseo(escena, U, util) {
@@ -82,25 +105,8 @@ export function haceColiseo(escena, U, util) {
 
   alzaCanales(escena, res, mat, { chapa: CHAPA, marco: NARANJA, borde: 0x8f8877, tapa: 0xb08a4c });
 
-  // ---- peraltes: hormigón blanco con flechas, y su isla en medio de la curva ----
-  const [pc, pk] = lienzo(256, 512); pk.drawImage(res.texRampa.image, 0, 14, 256, 494, 0, 0, 256, 512); const pt2 = tex(pc); pt2.wrapT = THREE.RepeatWrapping;
-  const mp = new THREE.MeshStandardMaterial({ map: pt2, roughness: .8, normalMap: res.norM, normalScale: new THREE.Vector2(.5, .5), side: THREE.DoubleSide, envMapIntensity: .8 });
-  const dorso = new Obra(FILAS);
-  for (const pe of peraltes) {
-    const a = I(pe.s0), b = I(pe.s1), M = 12, vp = [], vu = [], vi = []; for (let i = a; i <= b; i++) { const p = linea[mod(i, NL)], s = i * LARGO / NL; for (let m = 0; m <= M; m++) { const l = -.3 + 1.38 * m / M, [x, , z] = lado(p, l * p.w * pe.lado, 0); vp.push(x, Math.max(-1.2, alturaPeralte(pe, Math.min(pe.s1, Math.max(pe.s0, s)), Math.max(-.29, l) * p.w * pe.lado, p.w)), z); vu.push(m / M * 1.0, (i - a) * 3 / 15); } }
-    for (let i = 0; i < b - a; i++) for (let m = 0; m < M; m++) { const A = i * (M + 1) + m; vi.push(A, A + M + 1, A + 1, A + 1, A + M + 1, A + M + 2); }
-    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(vp, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(vu, 2)); q.setIndex(vi); q.computeVertexNormals(); const nn = q.attributes.normal; if (nn.getY(5) < 0) for (let i = 0; i < nn.count; i++) nn.setXYZ(i, -nn.getX(i), -nn.getY(i), -nn.getZ(i)); const m = new THREE.Mesh(q, mp); m.receiveShadow = true; escena.add(m);
-    for (let i = 0; i < b - a; i++) { const A = i * (M + 1) + M, V = j => [vp[j * 3], vp[j * 3 + 1], vp[j * 3 + 2]], x = V(A), y = V(A + M + 1); dorso.cara([x[0], -1.5, x[2]], [y[0], -1.5, y[2]], y, x, 0xb9b4a6); dorso.cara(x, y, [y[0], y[1] + .5, y[2]], [x[0], x[1] + .5, x[2]], OSCURO); }
-  }
-  pon(dorso);
-
-  // ---- barreras flotantes a los lados de la pista baja, con vallas ----
-  const ba = new Obra(FILAS); const enPeralte = s => peraltes.find(p => s > p.s0 + 5 && s < p.s1 - 5)?.lado;
-  for (let i = 0; i < NL; i++) { const p = linea[i], q = linea[(i + 1) % NL]; if (p.n || q.n || p.hueco || q.hueco) continue;
-    for (const s of [-1, 1]) { if (enPeralte(p.s) === s) continue; const w = p.w * s, v = q.w * s, r = .42, u = i * 3 / 4; const pt = (o, l, t) => { const an = t / 6 * 6.28319, m = lado(o, l + Math.cos(an) * r, 0); return [m[0], .12 + Math.sin(an) * r, m[2]]; };
-      for (let t = 0; t < 4; t++) { ba.cara(pt(p, w, t - .5), pt(q, v, t - .5), pt(q, v, t + .5), pt(p, w, t + .5), 0xffffff, RAYAS, .6); }
-      if (i % 9 < 3 && p.s > 60) { const f = i / 9 & 1 ? MARCA : VALLA, h = i % 9, W = w + .75 * s, V = v + .75 * s, m0 = lado(p, W, .3), m1 = lado(q, V, .3); ba.cara(m0, m1, [m1[0], 1.6, m1[2]], [m0[0], 1.6, m0[2]], 0xffffff, f, 1); const m = ba.u.length, d = s < 0 ? x => x : x => 1.5 - x; for (const [k2, x] of [[12, h], [10, h + 1], [8, h + 1], [6, h], [4, h + 1], [2, h]]) ba.u[m - k2] = d(x * .5); } } }
-  pon(ba).frustumCulled = false;
+  hazPeraltes(escena, lienzo, res, tex, pon, OSCURO);
+  hazBarreras(pon);
   { // barra flotante que se salta: adorno a ras de agua en las rectas bajas
     const o = new Obra(FILAS); for (const s of [96, 990]) { const p = enS(s), n = 5, t = p.w * 1.7 / n; if (p.n) continue; for (let i = 0; i < n; i++) { const m = lado(p, (i - 2) * t, 0), yaw = Math.atan2(p.dx, p.dz); const c2 = Math.cos(yaw), s2 = Math.sin(yaw), V = (x, y, z) => [m[0] + c2 * x + s2 * z, y, m[2] - s2 * x + c2 * z]; for (const [x0, x1, col] of [[-.42, -.14, 0xd2321e], [-.14, .14, 0x9aa82a], [.14, .42, 0xd2321e]]) { o.cara(V(x0 * t, -.2, -.22), V(x1 * t, -.2, -.22), V(x1 * t, .16, 0), V(x0 * t, .16, 0), col); o.cara(V(x1 * t, -.2, .22), V(x0 * t, -.2, .22), V(x0 * t, .16, 0), V(x1 * t, .16, 0), col); } } } if (o.p.length) pon(o); }
   // farolas y banderas sobre el muro, para que se note el tamaño

@@ -33,7 +33,10 @@ export class Controles {
   mueveDer(p) {
     const d = this.der, t = performance.now(); d.h.push([t, p.x, p.y]); while (d.h.length > 2 && t - d.h[0][0] > 240) d.h.shift();
     const dx = p.x - d.h[0][1], dy = p.y - d.h[0][2], l = Math.hypot(dx, dy); if (d.hecho && l < 9) d.hecho = false;
-    if (!d.hecho && l > 24) { d.hecho = true; d.h = [[t, p.x, p.y]]; this.truco(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'der' : 'izq') : (dy > 0 ? 'aba' : 'arr')); }
+    if (l <= 24) return; const id = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'der' : 'izq') : (dy > 0 ? 'aba' : 'arr');
+    // volver con el dedo para repetir el gesto no cuenta como el truco contrario
+    if (d.ult && id === { izq: 'der', der: 'izq', arr: 'aba', aba: 'arr' }[d.ult] && t - d.tu < 420) { d.hecho = false; d.h = [[t, p.x, p.y]]; return; }
+    if (!d.hecho) { d.hecho = true; d.ult = id; d.tu = t; d.h = [[t, p.x, p.y]]; this.truco(id); }
   }
   // si el móvil está en vertical, el juego se dibuja girado 90°
   pos(e) { return this.vertical ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; }

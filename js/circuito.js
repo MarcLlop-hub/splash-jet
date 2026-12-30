@@ -14,8 +14,8 @@ export const PASO = 3; // m entre muestras del trazado
 // {x,z,dx,dz,w,o,s,n}: n = altura del agua (0 = abajo; más = canal elevado)
 export const linea = [], rampas = [], boyas = [], solidos = [], canales = [], peraltes = [];
 export let LARGO = 0, NL = 0, arco = null, meta = null, cual = '', muro = false, natural = false; // muro: hay canales; natural: las orillas son de tierra, no barreras
-export const CIRCUITOS = { bruma: 'Cala Bruma', coliseo: 'Coliseo', selva: 'Río Guacamayo' };
-export const PLANO = { bruma: [0, 0, .36], coliseo: [0, 5, .46], selva: [10, 0, .37] }; // centro y escala del mapa
+export const CIRCUITOS = { bruma: 'Cala Bruma', coliseo: 'Coliseo', selva: 'Río Guacamayo', parque: 'Bahía Tobogán', venecia: 'Venecia' };
+export const PLANO = { bruma: [0, 0, .36], coliseo: [0, 5, .46], selva: [10, 0, .37], parque: [-5, 18, .44], venecia: [5, 10, .46] }; // centro y escala del mapa
 const muestrea = (L, bruto, tot) => { // reparte por igual a lo largo
   const m = Math.round(tot / PASO); LARGO = tot; NL = m; linea.length = 0;
   let j = 0;
@@ -48,9 +48,19 @@ const Q = [
   [160, -140, 20, 10], [118, -72, 18, 11], [48, -178, 26, 11], [48, 42, 22, 10], [-22, 42, 22, 10], [-22, -58, 24, 11],
 ];
 const M0 = [-212, -36]; // la meta, en la primera recta
-let tramo = []; // por recta: s, punto y dirección con que empieza
-function trazaColiseo() {
-  const n = Q.length, bruto = [], cab = []; tramo = [];
+// Bahía Tobogán: dos torres con cintas de subida, toboganes en zigzag y piscina de olas
+const QP = [
+  [-210, -170, 36, 16], [200, -170, 34, 12], [200, 90, 24, 10], [115, 90, 22, 10], [115, 10, 22, 10], [30, 10, 22, 10], [30, 100, 22, 11], [-215, 100, 36, 18],
+  [-215, 205, 34, 13], [80, 205, 24, 11], [80, -90, 26, 12], [-130, -90, 26, 12], [-130, 48, 24, 13], [-210, 48, 26, 15],
+];
+// Venecia: la laguna, el Gran Canal en ese y los canales estrechos
+const QV = [
+  [-205, -185, 42, 25], [200, -185, 46, 19], [218, -40, 42, 17], [112, 60, 42, 17], [150, 190, 36, 14], [18, 212, 26, 10], [18, 112, 20, 9.5], [-62, 112, 20, 9.5], [-62, 20, 20, 10],
+  [42, 20, 20, 10], [42, -82, 20, 10], [-122, -82, 24, 11], [-122, 176, 28, 13], [-210, 176, 34, 19],
+];
+let Q0 = Q, C0 = M0, tramo = []; // por recta: s, punto y dirección con que empieza
+function trazaColiseo(Q = Q0, M0 = C0, ola = () => .42) {
+  Q0 = Q; C0 = M0; const n = Q.length, bruto = [], cab = []; tramo = [];
   const dir = k => { const a = Q[k % n], b = Q[(k + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
   bruto.push([...M0, Q[0][3], .42]);
   for (let k = 1; k <= n; k++) { // redondea cada esquina, tenga el ángulo que tenga
@@ -58,12 +68,13 @@ function trazaColiseo() {
     for (let i = 0; i <= N; i++) { const t = i / N * an, u = R * Math.sin(t), v = R * (1 - Math.cos(t)) * g; bruto.push([e[0] + a[0] * u - a[1] * v, e[1] + a[1] * u + a[0] * v, w0 + (w1 - w0) * i / N, .42]); }
     cab.push([k % n, bruto.length - 1, b]);
   }
+  for (const p of bruto) p[3] = ola(p[0], p[1]);
   cierra(bruto);
   const L = [0]; for (let i = 1; i < bruto.length; i++) L.push(L[i - 1] + Math.hypot(bruto[i][0] - bruto[i - 1][0], bruto[i][1] - bruto[i - 1][1]));
   for (const [k, i, d] of cab) tramo[k] = { s: L[i], x: bruto[i][0], z: bruto[i][1], d };
 }
 // distancia s de un punto de la recta k (la que sale de la esquina k)
-const enTramo = (k, x, z) => { const t = tramo[k]; if (k === 0) { const m = (x - M0[0]) * t.d[0] + (z - M0[1]) * t.d[1]; if (m >= 0) return m; } return t.s + (x - t.x) * t.d[0] + (z - t.z) * t.d[1]; };
+const enTramo = (k, x, z) => { const t = tramo[k]; if (k === 0) { const m = (x - C0[0]) * t.d[0] + (z - C0[1]) * t.d[1]; if (m >= 0) return m; } return t.s + (x - t.x) * t.d[0] + (z - t.z) * t.d[1]; };
 
 // ---------- Río Guacamayo: río de selva con un acueducto en ruinas y una cascada ----------
 // x, z, medio ancho, oleaje
@@ -74,7 +85,10 @@ const PS = [
 
 // altura del agua en un punto, visto desde el tramo de pista en que está cada uno (hay tramos que cruzan por debajo de otros)
 const cercaDe = (x, z, i) => { const p = linea[i]; return linea[mod(i + Math.round(((x - p.x) * p.dx + (z - p.z) * p.dz) * NL / LARGO), NL)]; };
-export const nivel = (x, z, i) => canales.length ? cercaDe(x, z, i).n : 0;
+export const nivel = (x, z, i) => {
+  if (!canales.length) return 0; const p = linea[i], u = i + ((x - p.x) * p.dx + (z - p.z) * p.dz) * NL / LARGO, k = Math.floor(u), a = linea[mod(k, NL)], b = linea[mod(k + 1, NL)], t = u - k;
+  return a.n && b.n && a.pd !== undefined && b.pd !== undefined ? a.n + (b.n - a.n) * t : t < .5 ? a.n : b.n; // en los toboganes el agua hace cuesta
+};
 export const mod = (a, n) => ((a % n) + n) % n;
 export const enS = s => linea[mod(Math.round(s / LARGO * NL), NL)];
 // punto a una distancia s y desvío lateral (positivo = derecha)
@@ -189,7 +203,7 @@ const HAZ = {
     for (const l of [-17, 17]) { const p = punto(668, l); solidos.push({ x: p.x, z: p.z, r: 6, n: 0 }); }
   },
   coliseo() {
-    trazaColiseo(); muro = true; natural = false; arco = null; relieve.fill(-4); oleaje.fill(.42);
+    trazaColiseo(Q, M0); muro = true; natural = false; arco = null; relieve.fill(-4); oleaje.fill(.42);
     const e = enTramo;
     // canales: dónde empieza, dónde acaba y a qué altura va el agua. Acaban en una rampa que salta a lo siguiente
     ponCanales([[e(1, -92, 140), e(1, -22, 140), 2.8], [e(1, 78, 140), e(3, 104, 78), 2.8], [e(5, 142, 4), e(6, 205, -33), 2.8], [e(6, 205, -48), e(10, 48, -62), 4.7], [e(10, 48, -47), e(13, -78, -78), 6.2]]);
@@ -211,9 +225,33 @@ const HAZ = {
     ponBoyas([[e(-50, -230), 'a', 8], [e(-160, -190), 'r', -7], [e(-150, -58), 'a', 5], [e(-74, -18), 'a', 5], [e(-90, 58), 'a', 5], [e(-250, 152), 'r', -7], [e(-250, 210), 'r', -7], [e(-130, 236), 'r', -6],
       [e(272, 150), 'a', 11], [e(258, 66), 'r', -7], [e(170, 26), 'r', -5], [e(62, -20), 'a', 5], [e(130, -112), 'a', 5], [e(225, -122), 'r', -6], [e(236, -208), 'a', 6]]);
   },
+  parque() {
+    const ola = (x, z) => .3 + .85 * suave(-110, -150, x) * suave(66, 90, z) * suave(172, 150, z); // la piscina de olas
+    trazaColiseo(QP, [-70, -170], ola); muro = true; natural = false; arco = null; relieve.fill(-4); mar(ola);
+    const e = enTramo, w = s => 2 * enS(s).w - .2;
+    ponCanales([
+      [e(1, 200, -100), e(6, -112, 100), [[e(1, 200, -100), .3], [e(1, 200, 22), 16], [e(3, 115, 67), 16], [e(3, 115, 33), 12.6], [e(5, 30, 34), 12.6], [e(5, 30, 74), 11], [e(6, 4, 100), 11], [e(6, -64, 100), 1.4], [e(6, -112, 100), 1.4]]],
+      [e(8, -160, 205), e(9, 80, 66), [[e(8, -160, 205), .3], [e(8, -54, 205), 10], [e(9, 80, 176), 10], [e(9, 80, 100), 1.4], [e(9, 80, 66), 1.4]]],
+      [e(10, 6, -90), e(11, -130, -34), 2.6],
+    ]);
+    const R = (s, h = 1.8, l = 14, a = w(s)) => ponRampa(s, 0, l, a, h);
+    R(e(0, 40, -170), 2.6, 16, 26); R(e(6, -126 + 28, 100)); R(e(9, 80, 80)); R(e(10, 39, -90), 1.8, 14, w(e(10, 39, -90)) - 3); R(e(11, -130, -48)); R(e(13, -210, -20), 2.4, 15, 24);
+    for (const [a, b, lado] of [[e(0, 118, -170), e(1, 200, -108), -1], [e(6, -172, 100), e(7, -215, 158), 1], [e(13, -210, -112), e(0, -150, -170), -1]]) peraltes.push({ s0: a, s1: b, lado });
+    ponBoyas([[e(0, 0, -170), 'a', 5], [e(1, 200, -60), 'r', -3], [e(2, 156, 90), 'a', 3], [e(4, 72, 10), 'r', -3], [e(6, -160, 100), 'a', 6], [e(8, -120, 205), 'r', -4], [e(9, 80, 130), 'r', -4], [e(9, 80, -30), 'r', -4], [e(10, -70, -90), 'r', -3], [e(12, -160, 48), 'a', 4], [e(13, -210, -84), 'r', -5]]);
+  },
+  venecia() {
+    const ola = (x, z) => .2 + .6 * suave(-140, -165, z) + .35 * suave(-180, -195, x); // solo se mueve la laguna
+    trazaColiseo(QV, [-60, -185], ola); muro = true; natural = false; arco = null; relieve.fill(-4); mar(ola);
+    const e = enTramo, R = (s, h, l, a) => ponRampa(s, 0, l, a, h), n = s => 2 * enS(s).w - 2.5;
+    let s = e(0, 70, -185); R(s, 3, 17, 28); s = e(2, 168, 7); R(s, 2.6, 15, 20); s = e(4, 98, 199); R(s, 2.2, 14, 17); s = e(6, -10, 112); R(s, 1.6, 12, n(s)); s = e(8, -20, 20); R(s, 1.9, 13, n(s)); s = e(10, -6, -82); R(s, 2.2, 14, n(s)); s = e(11, -122, 40); R(s, 2.4, 15, n(s)); s = e(13, -210, 20); R(s, 3, 17, 24);
+    ponBoyas([[e(0, 20, -185), 'a', 7], [e(1, 208, -104), 'a', 6], [e(2, 196, -20), 'a', 5], [e(3, 128, 116), 'a', 5], [e(4, 120, 196), 'a', 4], [e(5, 18, 156), 'r', -3], [e(7, -62, 66), 'a', 3], [e(9, 42, -32), 'r', -3], [e(10, -70, -82), 'r', -3], [e(11, -122, -10), 'r', -4], [e(12, -160, 176), 'a', 4], [e(13, -210, -92), 'r', -8]]);
+  },
 };
+const mar = f => { for (let j = 0; j <= T; j++) for (let i = 0; i <= T; i++) oleaje[j * (T + 1) + i] = f(TMIN + i * TCEL, TMIN + j * TCEL); };
 function ponCanales(l) {
-  for (const [a, b, n] of l) { canales.push({ s0: a, s1: b, n }); for (const p of linea) if (p.s >= a && p.s <= b) p.n = n; }
+  for (const [a, b, n] of l) { // n: altura fija, o lista de [s, altura] para un tobogán
+    if (n.length) { const k = .16, v = 1 / (1 - k), f = t => t < k ? v * t * t / 2 / k : t > 1 - k ? 1 - v * (1 - t) ** 2 / 2 / k : v * (t - k / 2), L = linea.filter(p => p.s >= a && p.s <= b); for (const p of L) { let i = 0; while (i < n.length - 2 && p.s > n[i + 1][0]) i++; const [s0, n0] = n[i], [s1, n1] = n[i + 1]; p.n = n0 + (n1 - n0) * f(cl((p.s - s0) / (s1 - s0), 0, 1)); } L.forEach((p, i) => { const q = L[Math.min(L.length - 1, i + 1)], o = L[Math.max(0, i - 1)]; p.pd = (q.n - o.n) / (q.s - o.s); }); canales.push({ s0: a, s1: b, n: L[0].n }); continue; }
+    canales.push({ s0: a, s1: b, n }); for (const p of linea) if (p.s >= a && p.s <= b) p.n = n; }
   canales.forEach((c, i) => { const d = canales[i + 1]; if (d && d.s0 - c.s1 < 25) for (const p of linea) if (p.s > c.s1 && p.s < d.s0) p.hueco = 1; });
 }
 // deja puesto uno de los circuitos: todo lo de arriba pasa a ser suyo

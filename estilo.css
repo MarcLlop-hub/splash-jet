@@ -46,7 +46,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .off{display:none}.mudo .off{display:block}.mudo .on{display:none}button:focus-visible,input:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
 #inicio{position:absolute;inset:0;display:none;align-items:center;gap:20px;padding:12px calc(18px + var(--sr)) 12px calc(6vw + var(--sl));background:#062340b3;z-index:2;touch-action:none}
 .portada #inicio,.pausa #inicio{display:flex}.portada nav,.pausa nav{display:none}.portada.conpanel #inicio{display:none}
-.portada #inicio{padding-left:0;align-items:stretch;background:linear-gradient(90deg,#062340e6,#06234000 45%),linear-gradient(0deg,#062340d9,#06234000 62%)}.portada[data-vista=como] #inicio,.portada[data-vista=opciones] #inicio,.portada[data-vista=tiempos] #inicio,.portada[data-vista=carrera] #inicio,.portada[data-vista=gp] #inicio{background:linear-gradient(90deg,#062340f7,#062340e0 62%,#06234066)}
+.portada #inicio{padding-left:0;align-items:stretch;background:linear-gradient(90deg,#062340e6,#06234000 45%),linear-gradient(0deg,#062340d9,#06234000 62%)}.portada[data-vista=como] #inicio,.portada[data-vista=opciones] #inicio,.portada[data-vista=tiempos] #inicio,.portada[data-vista=crono] #inicio,.portada[data-vista=carrera] #inicio,.portada[data-vista=gp] #inicio{background:linear-gradient(90deg,#062340f7,#062340e0 62%,#06234066)}
 #inicio>div{display:grid;gap:12px;max-width:100%}#inicio>div[hidden]{display:none}
 h1{font-size:clamp(60px,21vmin,132px);line-height:.82;font-weight:700;font-style:italic;letter-spacing:-.01em}h1 span{color:var(--sol)}
 #inicio h2{font-size:36px;line-height:1;font-style:italic}#marca{font-size:20px}#marca b{color:#ffe35a;font-variant-numeric:tabular-nums}
@@ -107,4 +107,13 @@ h1{font-size:clamp(60px,21vmin,132px);line-height:.82;font-weight:700;font-style
 .falla .cgBar i{background:var(--roj)}.falla .cgMar *{animation:none}
 @media(prefers-reduced-motion:reduce){.cgMar *{animation:none}}
 .pru small{display:block;margin-left:34px;color:#a9c6d8;font-size:15px}
-#cab{grid-template-columns:auto auto;justify-content:start}#cab h1{grid-column:1/-1}#inicio #bCir{display:flex;align-items:center;gap:12px;padding:5px 22px 5px 14px;min-height:44px;border-radius:0;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}#bCir b{font-style:italic}#bCir span{font-size:16px;color:var(--sol)}
+
+/* circuitos con foto, dentro de cada modo */
+#inicio>[data-v=crono]:not([hidden]),#inicio>[data-v=carrera]:not([hidden]),#inicio>[data-v=gp]:not([hidden]){flex:1;min-width:0;align-content:center}
+.circs{display:flex;gap:10px;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;padding:5px 5px 5px 0;scroll-padding:0 40px}.girado .circs{touch-action:none}
+#inicio .circs>*{position:relative;flex:0 0 auto;width:max(122px,calc((100% - 40px)/5));max-width:214px;padding:0 0 7px;border-radius:0;background:#0f4a78;display:grid;align-content:start;text-align:left;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+.circs img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;pointer-events:none}.circs b{padding:6px 10px 0;font-size:19px;line-height:1.05;font-style:italic}.circs small{padding:2px 10px 0;font-size:16px;font-weight:500;color:#cfe3ef;font-variant-numeric:tabular-nums}.circs i{position:absolute;left:0;top:0;padding:1px 10px;background:#f6f3ea;color:#0a2440;font-weight:700;font-size:19px}
+#inicio .circs button[aria-pressed=true]{background:var(--sol);color:#0a2440}#inicio .circs [aria-pressed=true] small{color:#3a3310}
+#inicio [data-v=crono] .pri,#inicio [data-v=carrera] .pri,#inicio [data-v=gp] .pri{width:214px}
+#rTiempo:not([hidden]){display:grid;gap:2px}#rTiempo b{font-size:clamp(46px,15vmin,76px);line-height:.95;font-style:italic;font-variant-numeric:tabular-nums;color:var(--sol)}#rTiempo span{font-size:19px;font-weight:500}
+#gas .rep{left:auto;right:0;top:-34px;color:var(--sol);font-size:20px}#gas .rep::before{content:"↻ "}.aire #gas .rep{opacity:0}.repite #gas .rep{opacity:1}

@@ -4,6 +4,8 @@ import { horneaCielo, mapasSuperficie } from './horno.js';
 import { haceDecorado } from './decorado.js';
 import { haceColiseo } from './coliseo.js';
 import { haceSelva } from './selva.js';
+import { haceParque } from './parque.js';
+import { haceVenecia } from './venecia.js';
 import { linea, NL, punto, relieve, oleaje, mapa, T, TCEL, TMIN, TLADO, rampas, perfilRampa, boyas, arco, meta, cual, CIRCUITOS, azar, ruido, fbm, LARGO, suave } from './circuito.js';
 
 export const SOL = new THREE.Vector3(.52, .62, -.62).normalize();
@@ -56,7 +58,7 @@ vec3 ilumina(vec3 alb, vec3 n, float som, float ao){
 const FIN = `\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n`;
 
 // levanta el mundo del circuito puesto. Va en un grupo propio, para poder cambiar de uno a otro
-export function haceEscena(base, U, r) { const selva = cual === 'selva', cielo0 = GLSL_CIELO; { const GLSL_CIELO = selva ? CIELO0.replaceAll('HUM', '1.') : cielo0;
+export function haceEscena(base, U, r) { const selva = cual === 'selva', tierra = selva || cual === 'bruma', cielo0 = GLSL_CIELO; { const GLSL_CIELO = selva ? CIELO0.replaceAll('HUM', '1.') : cielo0;
   const escena = new THREE.Group(); base.add(escena);
   const res = { boyas: [], sinReflejo: [], aguas: [], grupo: escena }, [supM, norM, ormM] = U.mapas ||= mapasSuperficie(); U.sup ||= { value: supM }; res.norM = norM; res.ormM = ormM;
   // mapa de luz del suelo (0,9 m por punto): sombras blandas de palmeras y gradas, y oclusión en su base. Se pinta mientras se siembra.
@@ -78,7 +80,7 @@ export function haceEscena(base, U, r) { const selva = cual === 'selva', cielo0 
   res.cielo = U.cielo;
 
   const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: 0, envMapIntensity: .9, ...o });
-  if (cual !== 'coliseo') {
+  if (tierra) {
   // ---- costa ----
   const an = T + 1, vis = new Float32Array(relieve);
   const nor = (i, j) => { const g = (a, b) => vis[Math.min(T, Math.max(0, b)) * an + Math.min(T, Math.max(0, a))]; return new THREE.Vector3(g(i - 1, j) - g(i + 1, j), 2 * TCEL, g(i, j - 1) - g(i, j + 1)).normalize(); };
@@ -241,7 +243,7 @@ export function haceEscena(base, U, r) { const selva = cual === 'selva', cielo0 
   }
   }
   { // rampas: pontón con flechas
-    const R = azar(12), [c, k] = lienzo(256, 512); const [fr, c1, c2, c3] = { bruma: ['#c9c4b6', '#d9cf1e', '#e0692a', '#c8391c'], coliseo: ['#e4dac2', '#1a8f93', '#7c1f33', '#d9b25a'], selva: ['#9c7448', '#f0c332', '#1f7f56', '#c8391c'] }[cual]; k.fillStyle = fr; k.fillRect(0, 0, 256, 512); if (selva) for (let i = 0; i < 26; i++) { k.fillStyle = `rgba(${i % 3 ? '60,36,16' : '210,170,116'},${.12 + R() * .2})`; k.fillRect(0, i * 19.7, 256, 18); k.fillStyle = 'rgba(30,16,6,.75)'; k.fillRect(0, i * 19.7 + 17, 256, 3); } // troncos
+    const R = azar(12), [c, k] = lienzo(256, 512); const [fr, c1, c2, c3] = { bruma: ['#c9c4b6', '#d9cf1e', '#e0692a', '#c8391c'], coliseo: ['#e4dac2', '#1a8f93', '#7c1f33', '#d9b25a'], selva: ['#9c7448', '#f0c332', '#1f7f56', '#c8391c'], parque: ['#f4f1e6', '#ffd21e', '#ff4f8a', '#18a7d8'], venecia: ['#a9805a', '#f0e4c8', '#a3262a', '#d9a63a'] }[cual]; k.fillStyle = fr; k.fillRect(0, 0, 256, 512); if (selva) for (let i = 0; i < 26; i++) { k.fillStyle = `rgba(${i % 3 ? '60,36,16' : '210,170,116'},${.12 + R() * .2})`; k.fillRect(0, i * 19.7, 256, 18); k.fillStyle = 'rgba(30,16,6,.75)'; k.fillRect(0, i * 19.7 + 17, 256, 3); } // troncos
     for (let i = 0; i < 22; i++) { k.fillStyle = `rgba(60,50,40,${.05 + R() * .09})`; k.fillRect(0, i * 23.3, 256, 2); } for (let i = 0; i < 900; i++) { k.fillStyle = `rgba(70,60,50,${R() * .09})`; k.fillRect(R() * 256, R() * 512, 20 + R() * 40, 1.5); }
     for (let i = 0; i < 90; i++) { const X = R() * 256, Y = R() * 512, q = 12 + R() * 34, g = k.createRadialGradient(X, Y, 0, X, Y, q), v = R() < .5 ? '255,252,240' : '96,92,84'; g.addColorStop(0, `rgba(${v},.22)`); g.addColorStop(1, `rgba(${v},0)`); k.fillStyle = g; k.fillRect(X - q, Y - q, 2 * q, 2 * q); }
     for (const X of [22, 92, 138, 208]) for (let i = 0; i < 13; i++) { k.fillStyle = i % 2 ? c1 : c2; k.globalAlpha = .86; const y = 508 - i * 39; k.beginPath(); k.moveTo(X, y); k.lineTo(X + 13, y - 12); k.lineTo(X + 26, y); k.lineTo(X + 26, y - 39); k.lineTo(X + 13, y - 51); k.lineTo(X, y - 39); k.fill(); } k.globalAlpha = 1;
@@ -269,7 +271,7 @@ export function haceEscena(base, U, r) { const selva = cual === 'selva', cielo0 
       const G = new THREE.Group(), c = new THREE.Mesh(gn, mat[b.c]), an2 = new THREE.Mesh(gb2, gris), pu = new THREE.Mesh(gp, punta); for (const s of [-1, 1]) { const q = new THREE.Mesh(gr, negro); q.position.set(0, 3.2, s * .52); q.rotation.x = -s * .075; G.add(q); }
       // el jugador la mira en el sentido de la marcha: su derecha es -x en local
       const F = new THREE.Group(), s = b.c === 'r' ? -1 : 1; F.add(new THREE.Mesh(gf, matF[b.c])); for (const z of [-.24, .24]) { const n = new THREE.Mesh(ne, negro), f = new THREE.Mesh(fle, matF[b.c]); n.position.z = z; f.position.z = z * 1.08; F.add(n, f); } F.position.y = 5.9; F.scale.set(s * 1.25, 1.25, 1.25); G.add(pu);
-      G.add(c, an2, F); if (cual === 'coliseo') G.scale.setScalar(.72); G.position.set(b.x, b.n, b.z); G.rotation.y = b.yaw; escena.add(G); res.boyas.push({ G, F, b, fase: b.s % 6 });
+      G.add(c, an2, F); if (!tierra) G.scale.setScalar(.72); G.position.set(b.x, b.n, b.z); G.rotation.y = b.yaw; escena.add(G); res.boyas.push({ G, F, b, fase: b.s % 6 });
     }
   }
   { // arco de salida hinchable
@@ -281,7 +283,7 @@ export function haceEscena(base, U, r) { const selva = cual === 'selva', cielo0 
     for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(21, 2.6), std(0xffffff, { map: tx })); p.position.set(0, 9.3, s * 1.12); if (s < 0) p.rotation.y = Math.PI; G.add(p); }
     G.position.set(meta.x, 0, meta.z); G.rotation.y = meta.yaw; escena.add(G);
   }
-  if (cual !== 'coliseo') { // paneles de curva en la orilla
+  if (tierra) { // paneles de curva en la orilla
     const pan = []; for (let i = 0; i < NL; i += 1) { const a = linea[i], b = linea[(i + 14) % NL], g = a.dx * b.dz - a.dz * b.dx; if (Math.abs(g) > .52 && (selva ? !a.n : a.x < 215) && (!pan.length || a.s - pan[pan.length - 1].s > 44)) pan.push({ s: a.s, d: Math.sign(g) }); }
     const tex = d => { const [c, k] = lienzo(256, 96); k.fillStyle = '#0b2b3a'; k.fillRect(0, 0, 256, 96); k.fillStyle = '#ffe9c9'; for (let i = 0; i < 3; i++) { const X = 36 + i * 72, q = d > 0 ? 1 : -1; k.beginPath(); const C = X + 20; k.moveTo(C - 18 * q, 10); k.lineTo(C + 8 * q, 10); k.lineTo(C + 34 * q, 48); k.lineTo(C + 8 * q, 86); k.lineTo(C - 18 * q, 86); k.lineTo(C + 8 * q, 48); k.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: .6 }); };
     const mm = { 1: tex(1), '-1': tex(-1) }, g = new THREE.PlaneGeometry(6.4, 2.4), gp = new THREE.CylinderGeometry(.1, .1, 3), mp = std(0x4a4038);
@@ -290,6 +292,6 @@ export function haceEscena(base, U, r) { const selva = cual === 'selva', cielo0 
       if (h > 5) continue; G.position.set(q.x, Math.max(h, 0), q.z); G.rotation.y = Math.atan2(ap.x - q.x, ap.z - q.z); escena.add(G);
     }
   }
-  const util = { GLSL_CIELO, LUZ, FIN, sombraCaja: res.sombraCaja, lienzo, res, lm, aL, mL }; res.decorado = (cual === 'coliseo' ? haceColiseo : selva ? haceSelva : haceDecorado)(escena, U, util); lmT.needsUpdate = true;
+  const util = { GLSL_CIELO, LUZ, FIN, sombraCaja: res.sombraCaja, lienzo, res, lm, aL, mL }; res.decorado = { bruma: haceDecorado, coliseo: haceColiseo, selva: haceSelva, parque: haceParque, venecia: haceVenecia }[cual](escena, U, util); lmT.needsUpdate = true;
   return res;
 } }

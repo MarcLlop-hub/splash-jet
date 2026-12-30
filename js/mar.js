@@ -45,12 +45,15 @@ export class Mar {
       uniforms: this.u,
       vertexShader: /* glsl */`precision highp float; uniform float hRef; ${GLSL_OLAS}
       uniform sampler2D mapa,est; uniform vec2 cen,vc; varying vec3 w; varying vec4 pn; varying vec2 ma;
+      #ifdef CANAL
+      attribute vec2 fl; varying vec2 vf;
+      #endif
       float E(vec2 p){ return texture2D(est,p/${LADO.toFixed(1)}+${(0.5 / N).toFixed(6)}).r; }
       void main(){ 
 #ifdef CANAL
-vec2 p=position.xz; float y0=position.y;
+vec2 p=position.xz; float y0=position.y; vf=fl; float des=fl.x*fl.x+fl.y*fl.y>1e-5?3.4:1.;
 #else
-vec2 p=position.xz+cen; float y0=0.;
+vec2 p=position.xz+cen; float y0=0.; const float des=1.;
 #endif
  vec2 uv=(p-(${TMIN.toFixed(1)}))/${TLADO.toFixed(1)}; uv=(uv*${T.toFixed(1)}+.5)/${(T + 1).toFixed(1)};
         ma=texture2D(mapa,uv).rg; float D=distance(p,cameraPosition.xz);
@@ -58,10 +61,13 @@ vec2 p=position.xz+cen; float y0=0.;
         for(int i=0;i<olas.length();i++){ vec4 o=olas[i]; float f=dot(o.xy,p)-o.w, k=length(o.xy), e=exp(sin(f)-1.)*o.z, q=clamp(1.6-D*k*.011,0.,1.);
           r.x+=(e-.466*o.z)*q; r.yz+=e*cos(f)*o.xy*q; }
         r*=1.55*ma.g;
-        vec2 b=abs(p-vc); float v=1.-smoothstep(${(LADO / 2 - 9).toFixed(1)},${(LADO / 2 - 3).toFixed(1)},max(b.x,b.y)); if(abs(y0-hRef)>1.) v=0.; // la estela solo va en el agua donde está la moto
+        vec2 b=abs(p-vc); float v=1.-smoothstep(${(LADO / 2 - 9).toFixed(1)},${(LADO / 2 - 3).toFixed(1)},max(b.x,b.y)); if(abs(y0-hRef)>des) v=0.; // la estela solo va en el agua donde está la moto
         if(v>0.){ const float c=${CELDA}; r.x+=E(p)*v; r.yz+=vec2(E(p+vec2(c,0.))-E(p-vec2(c,0.)),E(p+vec2(0.,c))-E(p-vec2(0.,c)))/(2.*c)*v; }
         w=vec3(p.x,y0+r.x,p.y); pn=vec4(r.yz,v,r.x); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`.replace('olas.length()', String(olas.length / 4)).replace(/vec3 lasOlas[\s\S]*?\n}/, ''),
       fragmentShader: /* glsl */`precision highp float; varying vec3 w; varying vec4 pn; varying vec2 ma; uniform sampler2D esp,det,refl,ruido,luzm,smap; uniform mat4 mSom; uniform float hSom; uniform mat4 mRef; uniform vec4 sombra; uniform float t,pic,hRef,pisc; ${GLSL_CIELO}
+      #ifdef CANAL
+      varying vec2 vf;
+      #endif
       #include <packing>
       float D4(sampler2D s, vec2 p){ return unpackRGBAToDepth(texture2D(s,p)); }
       void main(){ vec3 V=cameraPosition-w; float D=length(V); V/=D; vec2 p=w.xz;
@@ -76,14 +82,15 @@ vec2 p=position.xz+cen; float y0=0.;
         // color del cuerpo del agua según el fondo
         float pr=max(-ma.x,0.); vec3 hondo=vec3(.010,.040,.046), bajo=vec3(.085,.17,.11);
         vec3 ag=mix(bajo,hondo,1.-exp(-pr*.42)); ag=mix(ag,vec3(.34,.27,.14),exp(-pr*2.4)*.7);
-        if(pisc>1.5){ float tu=texture2D(ruido,p*.009+t*.0015).g; // río de selva: verde pardo, turbio
+        if(pisc>2.5){ float tu=texture2D(ruido,p*.007+t*.001).g; ag=mix(vec3(.018,.072,.066),vec3(.050,.128,.098),tu); } // Venecia: verde lechoso
+        else if(pisc>1.5){ float tu=texture2D(ruido,p*.009+t*.0015).g; // río de selva: verde pardo, turbio
           ag=mix(vec3(.020,.050,.030),vec3(.062,.074,.030),tu); ag=mix(ag,vec3(.15,.115,.055),exp(-max(pr,0.)*1.1)*step(abs(w.y),1.6)*.8); }
         else if(pisc>.5){ // piscina: agua clara y losas en el fondo
           vec2 lo=abs(fract((p+V.xz/max(V.y,.12)*-1.6+dd*2.)/26.)-.5); float ju=smoothstep(.485,.497,max(lo.x,lo.y));
           #ifdef CANAL
-          ag=vec3(.030,.150,.185)*(.85+.3*texture2D(ruido,p*.03).g);
+          ag=(pisc>1.2?vec3(.022,.250,.300):vec3(.030,.150,.185))*(.85+.3*texture2D(ruido,p*.03).g);
           #else
-          ag=vec3(.022,.098,.150)*(.8+.4*texture2D(ruido,p*.012).g)*(1.-.45*ju*exp(-D*.012));
+          ag=(pisc>1.2?vec3(.020,.190,.255):vec3(.022,.098,.150))*(.8+.4*texture2D(ruido,p*.012).g)*(1.-.45*ju*exp(-D*.012));
           #endif
         }
         // dispersión bajo la superficie: la luz entra por detrás de la cresta y sale verde hacia el ojo
@@ -104,6 +111,10 @@ vec2 p=position.xz+cen; float y0=0.;
         float on=sin(t*.85+ma.x*3.4+texture2D(ruido,p*.02).r*7.)*.5+.5; float ori=smoothstep(-1.05,-.05,ma.x+(dib-.5)*.5+on*.32);
         float cre=smoothstep(.75,1.7,pn.w+length(pn.xy)*1.1+(texture2D(ruido,p*.027+t*.004).b-.5)*1.5)*(.24+.2*smoothstep(.45,.8,texture2D(ruido,p*.09).g))*min(pic,1.3);
         float man=smoothstep(.50,.78,texture2D(ruido,p*vec2(.017,.026)+t*.002).g*.6+texture2D(ruido,p*.061).b*.4)*(.30+.40*min(pic,1.4))*clamp(1.2-D*.004,.2,1.); // jirones de espuma sueltos
+        #ifdef CANAL
+        float pe=length(vf); if(pe>.004){ vec2 fd=vf/pe; float la=dot(p,vec2(-fd.y,fd.x)), lo=dot(p,fd)-t*(5.+pe*70.); // agua que corre por el tobogán: hebras de espuma
+          man+=smoothstep(.004,.07,pe)*(smoothstep(.46,.70,texture2D(ruido,vec2(la*.075,lo*.011)).r*.55+texture2D(ruido,vec2(la*.21+.4,lo*.024)).g*.45)*.95+.12); }
+        #endif
         float m=clamp(e*1.5+ori*.8+cre+man,0.,1.15); float gra=texture2D(det,p*.62+d2*.1).b*.5+texture2D(ruido,p*1.1).g*.5; float f=smoothstep(.80-m*.82,1.22-m*.72,dib*.60+gr*.28+gra*.2)*smoothstep(0.02,.2,m);
         vec3 ec=vec3(.86,.9,.93)*(.5+.62*max(dot(N,sol),0.))*(.66+.32*gr+.34*gra); c=mix(c,ec,min(f,1.)*.9);
         c=mix(c,ag*1.5+vec3(.03,.075,.075),smoothstep(.05,.7,e)*(1.-f)*.45); // agua batida
@@ -121,8 +132,8 @@ vec2 p=position.xz+cen; float y0=0.;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1));
     this.malla = new THREE.Mesh(g, mat); this.malla.frustumCulled = false; this.malla.renderOrder = 1.5; escena.add(this.malla);
   }
-  // agua de los canales elevados del circuito puesto. tipo: 0 mar, 1 piscina, 2 río
-  canales(grupo, l, tipo = 0) { for (const m of this.canal) m.removeFromParent(); this.canal = l.map(g => { const m = new THREE.Mesh(g, this.matC); m.renderOrder = 1; grupo.add(m); return m; }); this.u.pisc.value = tipo; this.u.hum.value = tipo > 1 ? 1 : 0; }
+  // agua de los canales elevados del circuito puesto. tipo: 0 mar, 1 piscina, 2 río, 3 Venecia
+  canales(grupo, l, tipo = 0) { for (const m of this.canal) m.removeFromParent(); this.canal = l.map(g => { const m = new THREE.Mesh(g, this.matC); m.renderOrder = 1; grupo.add(m); return m; }); this.u.pisc.value = tipo; this.u.hum.value = tipo === 2 ? 1 : 0; }
   sella(x, z, r, f) { if (this.sellos.length < 200) this.sellos.push([x, z, r, f]); }
 
   actualiza(x, z, pic) {

@@ -1,14 +1,17 @@
 // Vueltas, boyas, medidor y fantasma.
 import { A } from './ajustes.js';
+import { ORDEN } from './moto.js';
 import { boyas, LARGO, NL, mod, cercano } from './circuito.js';
 
 const CLAVE = 'splashjet.mejor.v3';
 const CLAVEV = 'splashjet.vueltas.v1';
 export const HZ = 12; // muestras del fantasma por segundo
 
+const clave = id => ({ bruma: '', coliseo: '.coliseo2' }[id] ?? '.' + id); // el Coliseo cambió de trazado: sus marcas viejas ya no valen
+export const marcaDe = id => { try { return JSON.parse(localStorage.getItem(CLAVE + clave(id))).t || 0; } catch { return 0; } };
 export class Carrera {
   // cada circuito tiene su marca, su fantasma y sus vueltas
-  cambia(circuito, casa) { const x = { bruma: '', coliseo: '.coliseo2' }[circuito] ?? '.' + circuito; /* el Coliseo cambió de trazado: sus marcas viejas ya no valen */ this.kM = CLAVE + x; this.kV = CLAVEV + x; this.casa = casa; this.lee(); this.reinicia(); }
+  cambia(circuito, casa) { const x = clave(circuito); this.kM = CLAVE + x; this.kV = CLAVEV + x; this.casa = casa; this.lee(); this.reinicia(); }
   constructor(moto, casa = null) {
     this.moto = moto; this.casa = casa; this.avisos = [];
     this.quien = () => ({}); this.kM = CLAVE; this.kV = CLAVEV; this.lee(); this.reinicia();
@@ -66,7 +69,7 @@ export class Carrera {
     if (this.t >= this.tm) {
       this.tm += 1 / HZ;
       const r = v => Math.round(v * 100) / 100;
-      this.graba.push([r(m.x), r(m.y), r(m.z), r(m.yaw), r(m.pit), r(m.rol), Math.round(s), m.truco ? 'idau'.indexOf(m.truco.id === 'arr' ? 'u' : m.truco.id[0]) + 1 + r(m.tTruco / m.truco.t) * .99 : 0]);
+      this.graba.push([r(m.x), r(m.y), r(m.z), r(m.yaw), r(m.pit), r(m.rol), Math.round(s), m.truco ? ORDEN.indexOf(m.truco.id) + r(m.tTruco / m.truco.t) * .99 : 0]);
     }
     if (this.mejor) this.dif = this.diferencia(s);
   }
@@ -91,7 +94,7 @@ export class Carrera {
   }
   suceso(e) { // los que vienen de la moto
     if (e.tipo === 'trucoHecho') { const p = Math.round(e.truco.pts * A.medTruco); this.moto.puntosSalto += p; this.sube(p); this.avisa('trucoHecho', { truco: e.truco, p }); }
-    if (e.tipo === 'trucoCorto') { const p = e.vale ? Math.round(e.truco.pts * A.medTruco / 2) : 0; if (p) this.sube(p); this.avisa('trucoCorto', { truco: e.truco, p }); }
+    if (e.tipo === 'trucoCorto') { const p = e.vale ? Math.round(e.truco.pts * A.medTruco / 2) : 0; if (p) this.sube(p); this.avisa('trucoCorto', { truco: e.truco, p, mal: e.vale ? 0 : e.mal }); }
     if (e.tipo === 'scrub' || e.tipo === 'precarga') this.avisa(e.tipo, { fuerza: e.fuerza });
     if (e.tipo === 'caida') { this.racha = 0; this.sube(-15); this.avisa('caida', e); }
   }

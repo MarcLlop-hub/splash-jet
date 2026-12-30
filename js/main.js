@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import { A, MARES } from './ajustes.js';
 import { avanzaOlas, Estelas } from './agua.js';
 import { linea, NL, LARGO, boyas, rampas, mod, relieve, mapa, usa, cual, CIRCUITOS, PLANO, cercano } from './circuito.js';
-import { Moto, TURBO } from './moto.js';
-import { Carrera } from './carrera.js';
+import { Moto, TURBO, TRUCOS, ORDEN } from './moto.js';
+import { Carrera, marcaDe } from './carrera.js';
 import { Piloto } from './piloto.js';
 import { CASA } from './casa.js';
 import { CASA2 } from './casa2.js';
 import { CASA3 } from './casa3.js';
+import { CASA4 } from './casa4.js';
+import { CASA5 } from './casa5.js';
 import { haceEscena, texRuido, SOL } from './escena.js';
 import { Post } from './post.js';
 import { NIV, Nitidez } from './nitidez.js';
@@ -23,7 +25,7 @@ import { carga, guarda, hazPanel, arrastra } from './panel.js';
 const $ = s => document.querySelector(s), raiz = $('#juego'), DT = 1 / 120;
 carga();
 // ---------- pantalla de carga: cada paso de verdad mueve la barra ----------
-const CONSEJOS = ['Haz un truco en el aire y saldrás con impulso.', 'La baliza roja se pasa por su derecha. La amarilla, por su izquierda.', 'Pulgar izquierdo hacia arriba en la rampa: saltas más.', 'Inclínate hacia atrás al caer y perderás menos velocidad.', 'Un truco cortado no te tira de la moto, pero te frena un poco.', 'En los peraltes puedes subirte a la pared sin soltar gas.'];
+const CONSEJOS = ['Haz un truco en el aire y saldrás con impulso.', 'La baliza roja se pasa por su derecha. La amarilla, por su izquierda.', 'Pulgar izquierdo hacia arriba en la rampa: saltas más.', 'Inclínate hacia atrás al caer y perderás menos velocidad.', 'Acaba el truco antes de tocar el agua: si caes torcida, te frena en seco.', 'Repite el mismo gesto en el aire y harás la versión difícil.', 'Cuanto más difícil es el truco, más fuerte es el impulso.', 'En los peraltes puedes subirte a la pared sin soltar gas.'];
 const consejo = () => { $('#cargaC').textContent = CONSEJOS[Math.random() * CONSEJOS.length | 0]; }, respira = () => new Promise(f => { let y = 0; const g = () => { if (!y) { y = 1; f(); } }; requestAnimationFrame(() => setTimeout(g, 0)); setTimeout(g, 80); });
 const avance = (p, que) => { $('#cargaB').style.transform = `scaleX(${p})`; if (que) $('#cargaP').textContent = que; return respira(); }, espera = s => window.__fijo ? 0 : new Promise(f => setTimeout(f, s * 1000)); const tIni = performance.now();
 consejo(); await avance(.32, 'Pintando los rótulos');
@@ -35,13 +37,13 @@ r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.typ
 const escena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 2, .25, 2400);
 const U = { sol: { value: SOL }, t: { value: 0 }, ruido: { value: texRuido() } };
 await avance(.5, `Levantando ${CIRCUITOS[cual]}`);
-const PORT = { bruma: 40, coliseo: 975, selva: 1330 }, AGUAS = { coliseo: 1, selva: 2 }, mundos = {}; let mundo = mundos[cual] = haceEscena(escena, U, r); U.luzm.value = mundo.luz; const post = new Post(r, U); let foco = null;
+const PORT = { bruma: 40, coliseo: 975, selva: 1330, parque: 420, venecia: 530 }, AGUAS = { coliseo: 1, selva: 2, parque: 1.3, venecia: 3 }, mundos = {}; let mundo = mundos[cual] = haceEscena(escena, U, r); U.luzm.value = mundo.luz; const post = new Post(r, U); let foco = null;
 { // luz de ambiente sacada del propio cielo
   const p = new THREE.PMREMGenerator(r), e = new THREE.Scene(), c = mundo.cielo.clone(); e.add(c); escena.environment = p.fromScene(e, 0, .1, 10).texture; escena.environmentIntensity = .75;
   const s = new THREE.DirectionalLight(0xfff0dc, 3.2); s.castShadow = true; s.shadow.mapSize.set(512, 512); Object.assign(s.shadow.camera, { left: -4.2, right: 4.2, top: 4.2, bottom: -4.2, near: 1, far: 60 }); s.shadow.bias = -.0015; s.shadow.normalBias = .02; s.shadow.radius = 3; foco = s; escena.add(s, s.target, new THREE.HemisphereLight(0xbfdcf5, 0x6a7a70, 1.1));
 }
 await avance(.68, 'Llenando de agua');
-const estelas = new Estelas(), mar = new Mar(r, escena, U, estelas), moto = new Moto(estelas), CASAS = { bruma: CASA, coliseo: CASA2, selva: CASA3 }, carrera = new Carrera(moto, CASAS[cual]), piloto = new Piloto(moto, { trucos: ['der', 'izq', 'arr', 'aba'] });
+const estelas = new Estelas(), mar = new Mar(r, escena, U, estelas), moto = new Moto(estelas), CASAS = { bruma: CASA, coliseo: CASA2, selva: CASA3, parque: CASA4, venecia: CASA5 }, carrera = new Carrera(moto, CASAS[cual]), piloto = new Piloto(moto, { trucos: ['der', 'tonel', 'arr', 'trompo', 'aba', 'super', 'izq'] });
 await avance(.78, 'Sacando las motos del garaje');
 const taller = Taller.lee(), modelo = new ModeloMoto(false, taller), fant = new ModeloMoto(true), agua = new Agua(escena, U), rivales = new Rivales(estelas, c => new ModeloMoto(false, c, true).ligera()); let modo = 'crono', fin = null, gp = null, marAntes = null; mar.canales(mundo.grupo, mundo.aguas, AGUAS[cual]); carrera.cambia(cual, CASAS[cual]); escena.add(modelo.g, fant.g); fant.g.visible = false;
 let liebre = null; // moto de prueba
@@ -68,24 +70,27 @@ function avisa(a) {
   if (a.tipo === 'ya') { di('¡Ya!', 'gr', .8); son.nota([880], .3); }
   if (a.tipo === 'boya') { pulso('sube'); son.nota([660, 990], .07); }
   if (a.tipo === 'fallo') { pulso('baja'); son.nota([220, 150], .14, 'sawtooth', .16); di(`Boya fallada<small>${a.b.c === 'r' ? 'La roja se pasa por su derecha' : 'La amarilla se pasa por su izquierda'}${a.cala ? '. Motor calado' : ''}</small>`, 'mal', 1.8); }
-  if (a.tipo === 'trucoHecho') { pulso('sube'); son.nota([523, 659, 784], .07); di(`${a.truco.nombre}<small>+${a.p} de rendimiento e impulso</small>`, 'oro'); }
-  if (a.tipo === 'trucoCorto') { if (a.p) { pulso('sube'); son.nota([523, 587], .07); } di(`${a.truco.nombre} cortado<small>${a.p ? `+${a.p} de rendimiento, la mitad` : 'Has caído demasiado pronto'}</small>`, a.p ? 'oro' : '', 1.3); }
+  if (a.tipo === 'trucoHecho') { pulso('sube'); son.nota([523, 659, 784], .07); di(`${a.truco.nombre}<small>+${a.p} de rendimiento · ${['Impulso', 'Buen impulso', 'Gran impulso', '¡Impulso enorme!'][a.truco.imp > 2.5 ? 3 : a.truco.imp > 1.6 ? 2 : a.truco.imp > 1.2 ? 1 : 0]}</small>`, 'oro'); }
+  if (a.tipo === 'trucoCorto') { if (a.p) { pulso('sube'); son.nota([523, 587], .07); } if (a.mal) { pulso('baja'); son.nota([196, 130], .16, 'sawtooth', .14); } di(a.mal ? `¡Mala caída!<small>${a.truco.nombre} sin acabar: pierdes velocidad</small>` : `${a.truco.nombre} por los pelos<small>+${a.p} de rendimiento, sin impulso</small>`, a.mal ? 'mal' : 'oro', 1.5); }
   if (a.tipo === 'scrub') { son.nota([392, 587], .06); di('¡Tumbada!<small>Vuelo bajo y rápido. Endereza antes de caer</small>', 'oro', 1.1); }
   if (a.tipo === 'precarga') { son.nota([330, 660], .06); di('¡Precarga!<small>Salto más alto</small>', 'oro', 1.1); }
   if (a.tipo === 'caida') { pulso('baja'); di(`Al agua<small>${'Golpe demasiado fuerte'}</small>`, 'mal', 1.8); }
   if (a.tipo === 'vuelta' && modo !== 'crono') { if (carrera.vueltaN > VUELTAS) return acaba(); son.nota([523, 659], .1); di(`${carrera.vueltaN === VUELTAS ? 'Última vuelta' : `Vuelta ${carrera.vueltaN}`}<small>${mc(a.t)}</small>`, 'oro', 2.2); return; }
+  if (a.tipo === 'vuelta' && !panel) return acabaCrono(a);
   if (a.tipo === 'vuelta') { son.nota(a.record ? [523, 659, 784, 1046] : [523, 523], .1); di(`${mc(a.t)}<small>${a.anula ? 'Vuelta con piloto automático: no cuenta' : a.record ? (a.ant ? `Récord, ${(a.ant - a.t).toFixed(2).replace('.', ',')} s menos` : 'Tu primera marca. Ya corres contra tu fantasma') : `A ${(a.t - carrera.mejor.t).toFixed(2).replace('.', ',')} s de tu mejor vuelta`} · boyas ${a.aciertos} de ${boyas.length}</small>`, a.record ? 'oro' : '', 3.6); }
 }
 // plano del circuito
 const pl = $('#plano'), pc = pl.getContext('2d'), fondo = document.createElement('canvas'); fondo.width = fondo.height = 220; const PX = x => 110 + (x - PLANO[cual][0]) * PLANO[cual][2], PZ = z => 110 + (z - PLANO[cual][1]) * PLANO[cual][2];
 function dibujaPlano() { const k = fondo.getContext('2d'); k.clearRect(0, 0, 220, 220); k.lineJoin = 'round'; for (const [w, c] of [[13, '#04141c99'], [6, '#f6f3ea']]) { k.lineWidth = w; k.strokeStyle = c; k.beginPath(); linea.forEach((p, i) => i ? k.lineTo(PX(p.x), PZ(p.z)) : k.moveTo(PX(p.x), PZ(p.z))); k.closePath(); k.stroke(); } k.fillStyle = '#ff5a2b'; for (const p of rampas) k.fillRect(PX(p.x) - 4, PZ(p.z) - 4, 8, 8);
-  { const k = $('#entra canvas').getContext('2d'); k.clearRect(0, 0, 220, 220); k.lineJoin = 'round'; k.lineWidth = cual === 'bruma' ? 11 : 6; k.strokeStyle = '#fff'; k.beginPath(); linea.forEach((p, i) => i ? k.lineTo(PX(p.x), PZ(p.z)) : k.moveTo(PX(p.x), PZ(p.z))); k.closePath(); k.stroke(); } $('#cirN').textContent = CIRCUITOS[cual]; }
+}
 dibujaPlano();
 // cambia de circuito sin recargar: el mundo nuevo se levanta la primera vez y luego se guarda
 function ponCircuito(id) {
   if (id === cual || !CIRCUITOS[id]) return; const de = cual; usa(id); try { mundos[id] ||= haceEscena(escena, U, r); } catch (e) { usa(de); throw e; }
-  mundo.grupo.visible = false; mundo = mundos[id]; mundo.grupo.visible = true; U.luzm.value = mundo.luz; mar.mapea(); mar.canales(mundo.grupo, mundo.aguas, AGUAS[cual]); noRef = refl(); try { localStorage.setItem('splashjet.circuito', id); } catch {}
+  const viejo = mundo; mundo.grupo.visible = false; mundo = mundos[id]; mundo.grupo.visible = true; U.luzm.value = mundo.luz; mar.mapea(); mar.canales(mundo.grupo, mundo.aguas, AGUAS[cual]); noRef = refl(); try { localStorage.setItem('splashjet.circuito', id); } catch {}
   carrera.cambia(id, CASAS[id]); carrera.avisos.length = 0; estelas.limpia(); fuera = null; camY = null; if (liebre) ponLiebre(false); moto.coloca(PORT[cual]); copia(antes, moto); dibujaPlano();
+  // el circuito que se quita suelta la memoria de la tarjeta gráfica; si vuelve, se sube otra vez sola
+  viejo.grupo.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) for (const k of ['map', 'normalMap', 'roughnessMap']) m[k]?.dispose?.(); });
 }
 // prepara los materiales sin congelar la pantalla y dibuja un fotograma a escondidas: al abrirse el telón ya está todo
 async function calienta() { r.setRenderTarget(post.rt); const l = r.extensions.has('KHR_parallel_shader_compile') ? r.compileAsync(escena, cam).catch(() => {}) : r.compile(escena, cam); r.setRenderTarget(null); await Promise.race([l, new Promise(f => setTimeout(f, 5000))]); avanza(1 / 60); }
@@ -106,8 +111,8 @@ function marcador(dt, fg) {
     if (d > 260 || (d < 42 && vp.z < 1 && Math.abs(vp.x) < .8)) gu.style.display = 'none'; else { gu.style.display = ''; gu.className = b.c; x = Math.max(-.62, Math.min(.72, x)); y = Math.max(.38, Math.min(.5, y + .06)); gu.style.transform = `translate(${((x * .5 + .5) * W).toFixed(1)}px,${((-y * .5 + .5) * H).toFixed(1)}px)`; const z = Math.round(d / 5) * 5 + ' m'; if (gb.textContent !== z) gb.textContent = z; }
   }
   if ((tH -= dt) > 0) return; tH = .06;
-  pone('#vuelta', carrera.vueltaN ? 'Vuelta ' + carrera.vueltaN + (modo === 'crono' ? '' : ` de ${VUELTAS}`) : 'Salida'); pone('#crono', mm(carrera.t)); pone('#mejorE', carrera.propio ? 'Tu mejor' : 'A batir'); pone('#mejor', carrera.mejor ? mc(carrera.mejor.t) : '–'); const di_ = carrera.corre && carrera.t > 2 ? carrera.dif : null; pone('#dif', di_ == null ? '' : (di_ >= 0 ? '+' : '−') + Math.abs(di_).toFixed(1).replace('.', ',')); $('#dif').className = di_ < 0 ? 'bien' : 'mal';
-  $('#vel b').textContent = Math.round(Math.hypot(moto.vel, moto.enAire ? moto.vy : 0) * 3.6); $('#arco').style.strokeDasharray = `${moto.medidor * .75} 100`; const tb = moto.turbo > 0 && !(moto.caido > 0); ind.classList.toggle('turbo', tb); if (tb) $('#turbo').style.strokeDasharray = `${moto.turbo / TURBO * 100} 100`; const tr = moto.truco; $('#esfera').style.background = tr ? `conic-gradient(#ff3a24 ${tr && moto.tTruco / tr.t * 360}deg,#dfe6e8 0)` : ''; ind.classList.toggle('entruco', !!tr); if (tr) pone('#trucoT', tr.nombre); const cal = moto.calado > 0; ind.classList.toggle('calado', cal); pone('#medT', cal ? 'Motor calado' : tb ? 'Impulso' : 'Rendimiento'); raiz.classList.toggle('aire', moto.enAire && moto.aire > .12 && moto.vuelo > .55 && !moto.truco && moto.caido <= 0);
+  pone('#vuelta', carrera.vueltaN ? (modo === 'crono' ? 'Contrarreloj' : `Vuelta ${carrera.vueltaN} de ${VUELTAS}`) : 'Salida'); pone('#crono', mm(carrera.t)); pone('#mejorE', carrera.propio ? 'Tu mejor' : 'A batir'); pone('#mejor', carrera.mejor ? mc(carrera.mejor.t) : '–'); const di_ = carrera.corre && carrera.t > 2 ? carrera.dif : null; pone('#dif', di_ == null ? '' : (di_ >= 0 ? '+' : '−') + Math.abs(di_).toFixed(1).replace('.', ',')); $('#dif').className = di_ < 0 ? 'bien' : 'mal';
+  $('#vel b').textContent = Math.round(Math.hypot(moto.vel, moto.enAire ? moto.vy : 0) * 3.6); $('#arco').style.strokeDasharray = `${moto.medidor * .75} 100`; const tb = moto.turbo > 0 && !(moto.caido > 0); ind.classList.toggle('turbo', tb); if (tb) $('#turbo').style.strokeDasharray = `${moto.turbo / TURBO * 100} 100`; const tr = moto.truco; $('#esfera').style.background = tr ? `conic-gradient(#ff3a24 ${tr && moto.tTruco / tr.t * 360}deg,#dfe6e8 0)` : ''; ind.classList.toggle('entruco', !!tr); if (tr) pone('#trucoT', tr.nombre); const cal = moto.calado > 0; ind.classList.toggle('calado', cal); pone('#medT', cal ? 'Motor calado' : tb ? 'Impulso' : 'Rendimiento'); { const q = !!(tr && tr.pro && moto.tTruco < .8 && moto.vuelo > .5); raiz.classList.toggle('repite', q); if (q) pone('#gas .rep', `¿${TRUCOS[tr.pro].nombre}?`); } raiz.classList.toggle('aire', moto.enAire && moto.aire > .12 && moto.vuelo > .55 && !moto.truco && moto.caido <= 0);
   pc.clearRect(0, 0, 220, 220); pc.drawImage(fondo, 0, 0); const pt = (x, z, c, q) => { pc.fillStyle = '#04141c'; pc.beginPath(); pc.arc(PX(x), PZ(z), q + 3, 0, 7); pc.fill(); pc.fillStyle = c; pc.beginPath(); pc.arc(PX(x), PZ(z), q, 0, 7); pc.fill(); }; if (b) pt(b.x, b.z, b.c === 'r' ? '#ff2a20' : '#ffc400', 5); if (fg) pt(fg[0], fg[2], '#6fe0ff', 6); if (rivales.activo) { for (const q of rivales.l) pt(q.m.x, q.m.z, q.cfg.c1, 6); if ((tPue -= dt) <= 0) { tPue = .4; pone('#puesto', `${fin ? fin.pos : rivales.puesto()}.º`); } } pt(moto.x, moto.z, '#ffffff', 9);
 }
 
@@ -121,24 +126,28 @@ const ACC = {
   panel() { const p = $('#panel'); if (panel) { p.hidden = true; panel = null; raiz.classList.remove('conpanel'); if (!portada) di('Sigues tú', '', 1); return; } p.hidden = false; raiz.classList.add('conpanel'); panel = hazPanel(p, { cierra: ACC.panel, auto: v => { auto = v; }, liebre: ponLiebre, olvida: () => carrera.olvida() }); p.querySelector('#pAuto').checked = auto; p.querySelector('#pLiebre').checked = !!liebre; },
   sonido() { son.calla(!son.mudo); raiz.classList.toggle('mudo', son.mudo); },
 };
-raiz.classList.toggle('mudo', son.mudo); arrastra($('#panel'), () => ctl.vertical); arrastra($('#tabla'), () => ctl.vertical);
-$('#entra').onclick = () => ACC.entra(); $('#bPanel').onclick = ACC.panel; $('#bPausa').onclick = () => ACC.pausa();
+raiz.classList.toggle('mudo', son.mudo); arrastra($('#panel'), () => ctl.vertical); arrastra($('#tabla'), () => ctl.vertical); for (const c of document.querySelectorAll('.circs')) deslizaX(c);
+$('#bPanel').onclick = ACC.panel; $('#bPausa').onclick = () => ACC.pausa();
+// con el móvil en vertical el juego va girado y el deslizamiento del sistema va cruzado: se mueve a mano
+function deslizaX(c) { let y = null, mov = 0; c.addEventListener('touchstart', e => { mov = 0; y = ctl.vertical ? e.touches[0].clientY : null; }, { passive: true }); c.addEventListener('touchmove', e => { if (y === null) return; const q = e.touches[0].clientY; c.scrollLeft -= q - y; mov += Math.abs(q - y); y = q; }, { passive: true });
+  c.addEventListener('touchend', e => { if (y !== null && mov < 9 && e.cancelable) { e.preventDefault(); e.target.closest('button')?.click(); } }, { passive: false }); } // toque sin arrastre: cuenta siempre, aunque venga pegado a un deslizamiento
 const pantalla = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); } catch {} };
 // ---------- menú: una sola capa con varias vistas ----------
 function portadaA(v) {
   for (const s of document.querySelectorAll('#inicio [data-v]')) s.hidden = s.dataset.v !== v; raiz.dataset.vista = v;
-  if (v === 'menu') { $('#marca').textContent = `${carrera.propio ? 'Tu mejor' : 'A batir'} ${mc(carrera.mejor.t)}`; $('#ficha b').textContent = taller.num; $('#ficha span').textContent = taller.nick || 'Tu nick'; }
-  if (v === 'tiempos') pintaTiempos(); if (v === 'carrera' || v === 'gp') pintaCar(v); if (v === 'menu') { const n = Object.values(trofeos).filter(Boolean).length; $('#eCar').textContent = `Nivel ${NIVELES[sel.nivel]}`; $('#eGp').textContent = n ? `${n} de 3 trofeos` : 'Gana tu primer trofeo'; }
+  if (v === 'menu') { $('#marca').textContent = CIRCUITOS[cual]; elegido = cual; $('#ficha b').textContent = taller.num; $('#ficha span').textContent = taller.nick || 'Tu nick'; }
+  if (v === 'tiempos') pintaTiempos(); if (v === 'crono' || v === 'carrera' || v === 'gp') pintaCar(v); if (v === 'menu') { const n = Object.values(trofeos).filter(Boolean).length; $('#eCar').textContent = `Nivel ${NIVELES[sel.nivel]}`; $('#eGp').textContent = n ? `${n} de 3 trofeos` : 'Gana tu primer trofeo'; }
   for (const b of document.querySelectorAll('#rail button, #bOp')) b.setAttribute('aria-current', b.dataset.ir === v);
   if (v === 'opciones') pintaOp(); if (v === 'taller') { if (pes === 'nick' || pes === 'trofeos') pes = 'moto'; aPes(pes); giroT = 0; }
 }
-let pes = 'moto'; const pintaT = () => { const l = $('#tLista'), y = l.scrollTop; if (pes === 'trofeos') l.innerHTML = `<div class="tros">${Object.entries(NIVELES).map(([k, n]) => `<div class="${trofeos[k] ? 'si' : ''} ${k}"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H3.500c0 4 1.500 5.500 4 5.500M17 5h3.500c0 4-1.500 5.500-4 5.500M12 14v4M8 21h8M9.500 18h5V21"/></svg><b>${n}</b><span>${trofeos[k] ? (trofeos[k] > 1 ? `Ganado ${trofeos[k]} veces` : 'Ganado') : 'Por ganar'}</span></div>`).join('')}</div><p>Gana el Gran Premio en cada nivel para llevarte su trofeo.</p>`; else Taller.pintaTaller(l, pes, taller); l.scrollTop = y; for (const b of document.querySelectorAll('#tPes button')) b.setAttribute('aria-pressed', b.dataset.p === pes); };
+let elegido = cual, pes = 'moto'; const pintaT = () => { const l = $('#tLista'), y = l.scrollTop; if (pes === 'trofeos') l.innerHTML = `<div class="tros">${Object.entries(NIVELES).map(([k, n]) => `<div class="${trofeos[k] ? 'si' : ''} ${k}"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H3.500c0 4 1.500 5.500 4 5.500M17 5h3.500c0 4-1.500 5.500-4 5.500M12 14v4M8 21h8M9.500 18h5V21"/></svg><b>${n}</b><span>${trofeos[k] ? (trofeos[k] > 1 ? `Ganado ${trofeos[k]} veces` : 'Ganado') : 'Por ganar'}</span></div>`).join('')}</div><p>Gana el Gran Premio en cada nivel para llevarte su trofeo.</p>`; else Taller.pintaTaller(l, pes, taller); l.scrollTop = y; for (const b of document.querySelectorAll('#tPes button')) b.setAttribute('aria-pressed', b.dataset.p === pes); };
 const visteT = () => { Taller.guarda(taller); modelo.viste(taller); pintaT(); };
 // arrastrar por la derecha gira la moto; arrastrar por la lista la desplaza
 { const l = $('#tLista'); arrastra(l, () => ctl.vertical); let x = null; const I0 = $('#inicio'), px = e => ctl.vertical ? e.clientY : e.clientX; I0.addEventListener('pointerdown', e => { x = enTaller() && !e.target.closest('[data-v]') ? px(e) : null; }); I0.addEventListener('pointermove', e => { if (x === null || !e.buttons) return; giroT -= (px(e) - x) * .011; x = px(e); tocaT = 3; }); }
 // ---------- carrera y Gran Premio ----------
 const leeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? { ...d, ...v } : d; } catch { return d; } }, guardaJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const trofeos = leeJ('splashjet.trofeos', { amateur: 0, pro: 0, elite: 0 }), sel = leeJ('splashjet.carrera', { nivel: 'amateur', mar: 'Normal' }); if (!NIVELES[sel.nivel]) sel.nivel = 'amateur'; if (!MARES[sel.mar]) sel.mar = 'Normal';
+const FOTOS = Object.fromEntries(Object.keys(CIRCUITOS).map(k => [k, window.__fotos?.[k] || `fotos/${k}.jpg`]));
 const NMAR = { Calma: 'Mar en calma', Normal: 'Mar normal', Picada: 'Mar picado', Temporal: 'Temporal' }, miNombre = () => taller.nick || 'Tú';
 // deja el mar, los rivales y la parrilla como toca en cada modo
 function prepara() {
@@ -153,8 +162,20 @@ function acaba() {
   if (gp) { l.forEach((q, i) => { gp.puntos[q.nombre] = (gp.puntos[q.nombre] || 0) + PUNTOS[i]; }); if (gp.n === PRUEBAS.length - 1 && tablaGp()[0].nombre === 'yo') { trofeos[gp.nivel]++; guardaJ('splashjet.trofeos', trofeos); fin.trofeo = true; } }
   tFin = 2.4;
 }
+// contrarreloj: una vuelta y resultado
+function acabaCrono(a) {
+  fin = { crono: a, casa: CASAS[cual].t }; ctl.dedos([]); raiz.classList.add('fin'); son.nota(a.record ? [523, 659, 784, 1046] : [523, 659], .13); di(`${mc(a.t)}<small>${a.record ? '¡Nuevo récord!' : 'Meta'}</small>`, a.record ? 'gr oro' : 'gr', 1.9); tFin = 1.7;
+}
+function resultadoCrono() {
+  const a = fin.crono, s = x => Math.abs(x).toFixed(2).replace('.', ','), ref = a.ant || fin.casa, d = a.t - ref, l = carrera.vueltas.slice(0, 5), yo = l.findIndex(v => v.t === a.t);
+  $('#rTit').textContent = a.record ? '¡Nuevo récord!' : 'Vuelta terminada'; $('#rTiempo').hidden = false; $('#rTiempo b').textContent = mc(a.t);
+  $('#rTiempo span').textContent = `${d <= 0 ? `${s(d)} s menos que` : `A ${s(d)} s de`} ${a.ant ? 'tu mejor vuelta' : 'la marca de la casa'} · boyas ${a.aciertos} de ${boyas.length}`;
+  $('#rTabla').replaceChildren(...l.map((v, i) => fila(i === yo ? 'yo' : '', [['i', i + 1], ['b', v.num || '–'], ['span', v.nick || 'Tú'], ['small', i === yo ? 'Esta vuelta' : ''], ['strong', mc(v.t)]])));
+  $('#rSigue').textContent = 'Volver a jugar'; raiz.classList.add('pausa'); portadaA('resultado');
+}
 let tFin = 0, tPue = 0; const fila = (cl, xs) => { const e = document.createElement('li'); e.className = cl; for (const [t, x, c] of xs) { const q = document.createElement(t); q.textContent = x; if (c) q.style.background = c; e.append(q); } return e; };
 function resultado() {
+  if (fin.crono) return resultadoCrono(); $('#rTiempo').hidden = true;
   const ultima = gp && gp.n === PRUEBAS.length - 1, l = ultima ? tablaGp().map(q => ({ ...fin.l.find(x => x.nombre === q.nombre), p: q.p })) : fin.l.map(q => ({ ...q, p: gp?.puntos[q.nombre] })), pos = l.findIndex(q => q.yo) + 1;
   $('#rTit').textContent = ultima ? (fin.trofeo ? `¡Trofeo ${NIVELES[gp.nivel]}!` : `Gran Premio: ${pos}.º`) : gp ? `Prueba ${gp.n + 1} de ${PRUEBAS.length}: ${fin.pos}.º` : pos === 1 ? '¡Has ganado!' : `Has llegado ${pos}.º`;
   $('#rTabla').replaceChildren(...l.map((q, i) => fila(q.yo ? 'yo' : '', [['i', i + 1], ['b', q.yo ? taller.num : q.num], ['span', q.yo ? miNombre() : q.nombre], ['small', gp ? `${q.p} puntos` : ''], ['strong', ultima ? '' : mc(q.t)]])));
@@ -163,8 +184,10 @@ function resultado() {
 function sigueCar() { if (gp) { if (gp.n === PRUEBAS.length - 1) gp = nuevoGp(gp.nivel); else gp.n++; return eligeCircuito(PRUEBAS[gp.n][0], ACC.reinicia); } ACC.reinicia(); }
 const nuevoGp = nivel => ({ nivel, n: 0, puntos: {} });
 function pintaCar(v) {
-  const s = $(`[data-v=${v}]`), op = (g, l, x) => `<div class="op"><span>${{ nivel: 'Nivel', mar: 'Mar', circ: 'Circuito' }[g]}</span><div>${l.map(([k, n]) => `<button data-c="${g}" data-x="${k}" aria-pressed="${x === k}">${n}</button>`).join('')}</div></div>`;
-  s.querySelector('.ops').innerHTML = (v === 'carrera' ? op('circ', Object.entries(CIRCUITOS), cual) : '') + op('nivel', Object.entries(NIVELES), sel.nivel) + (v === 'carrera' ? op('mar', Object.keys(MARES).map(k => [k, k]), sel.mar) : `<ol class="pru">${PRUEBAS.map(([c, k], i) => `<li><b>${i + 1}</b>${CIRCUITOS[c]}<small>${NMAR[k]}</small></li>`).join('')}</ol>`);
+  const s = $(`[data-v=${v}]`), foto = c => `<img src="${FOTOS[c]}" alt="" width="320" height="180">`, m = id => { const t = marcaDe(id); return t ? `Tu mejor ${mc(t)}` : `A batir ${mc(CASAS[id].t)}`; };
+  s.querySelector('.circs').innerHTML = v === 'gp' ? PRUEBAS.map(([c, k], i) => `<div>${foto(c)}<i>${i + 1}</i><b>${CIRCUITOS[c]}</b><small>${NMAR[k]}</small></div>`).join('') : Object.entries(CIRCUITOS).map(([c, n]) => `<button data-c="circ" data-x="${c}" aria-pressed="${c === elegido}">${foto(c)}<b>${n}</b>${v === 'crono' ? `<small>${m(c)}</small>` : ''}</button>`).join('');
+  if (v === 'crono') return; const op = (g, l, x) => `<div class="op"><span>${{ nivel: 'Nivel', mar: 'Mar' }[g]}</span><div>${l.map(([k, n]) => `<button data-c="${g}" data-x="${k}" aria-pressed="${x === k}">${n}</button>`).join('')}</div></div>`;
+  s.querySelector('.ops').innerHTML = op('nivel', Object.entries(NIVELES), sel.nivel) + (v === 'carrera' ? op('mar', Object.keys(MARES).map(k => [k, k]), sel.mar) : '');
 }
 const marAhora = () => Object.keys(MARES).find(k => Object.entries(MARES[k]).every(([a, b]) => A[a] === b));
 function pintaTiempos() { // con textContent: el nick lo escribe quien juega
@@ -187,9 +210,9 @@ $('#inicio').addEventListener('click', e => {
   if (b.dataset.acc === 'vuelve') vuelve(); if (b.dataset.acc === 'sigue') ACC.pausa(false); if (b.dataset.acc === 'reinicia') ACC.reinicia(); if (b.dataset.acc === 'menu') ACC.menu();
   if (b.dataset.p) aPes(b.dataset.p);
   if (b.id === 'ficha') { portadaA('taller'); aPes('nick'); }
-  if (b.id === 'bCir') { const l = Object.keys(CIRCUITOS); return eligeCircuito(l[(l.indexOf(cual) + 1) % l.length]); } if (b.dataset.c === 'circ') return eligeCircuito(b.dataset.x);
-  if (b.dataset.c) { sel[b.dataset.c] = b.dataset.x; guardaJ('splashjet.carrera', sel); pintaCar(raiz.dataset.vista); }
-  if (b.id === 'vaCar') { gp = null; ACC.entra('carrera'); } if (b.id === 'vaGp') { gp = nuevoGp(sel.nivel); return eligeCircuito(PRUEBAS[0][0], () => ACC.entra('gp')); } if (b.id === 'rSigue') sigueCar();
+  if (b.dataset.c === 'circ') { elegido = b.dataset.x; for (const q of b.parentElement.children) q.setAttribute('aria-pressed', q === b); const c = b.parentElement, x = b.offsetLeft - c.offsetLeft; c.scrollLeft = Math.min(Math.max(c.scrollLeft, x + b.offsetWidth - c.clientWidth), x); return; }
+  if (b.dataset.c) { sel[b.dataset.c] = b.dataset.x; guardaJ('splashjet.carrera', sel); const c = $(`[data-v=${raiz.dataset.vista}] .circs`), x = c.scrollLeft; pintaCar(raiz.dataset.vista); c.scrollLeft = x; }
+  if (b.id === 'vaCar') { gp = null; return eligeCircuito(elegido, () => ACC.entra('carrera')); } if (b.id === 'vaCro') { gp = null; return eligeCircuito(elegido, () => ACC.entra()); } if (b.id === 'vaGp') { gp = nuevoGp(sel.nivel); return eligeCircuito(PRUEBAS[0][0], () => ACC.entra('gp')); } if (b.id === 'rSigue') sigueCar();
   if (b.dataset.k) { const k = b.dataset.k, v = b.dataset.v2; Taller.cambia(taller, k, v); visteT(); $(`#tLista [data-k=${k}][data-v2="${v}"]`)?.focus({ preventScroll: true }); }
   if (b.id === 'tAzar') { Object.assign(taller, Taller.alAzar(pes)); visteT(); }
   if (g === 'oMar') { Object.assign(A, MARES[o]); guarda(); pintaOp(); }
@@ -236,13 +259,13 @@ function camara(e, dt) {
   const l = portada ? 0 : 5; mira.set(e.x + Math.sin(giro) * l, camY + (portada ? .9 : 1.05 - 1.35 * Math.max(0, camY - e.y)), e.z + Math.cos(giro) * l); if (portada) { mira.x += Math.cos(giro) * 1.7; mira.z -= Math.sin(giro) * 1.7; } ve += ((enTaller() ? 1 : 0) - ve) * (1 - Math.exp(-dt * 5)); if (portada && ve > .01) { // taller: vuelta alrededor de la moto, encuadrada a la derecha
     if (tocaT > 0) tocaT -= dt; else giroT += dt * .22; const g = e.yaw + 2.45 + giroT, D = 4.3, lx = Math.cos(g) * 2.65, lz = -Math.sin(g) * 2.65, q = v3.set(e.x - Math.sin(g) * D + lx, e.y + 1.6, e.z - Math.cos(g) * D + lz); q.y = Math.max(q.y, moto.agua(q.x, q.z) + .6); cam.position.lerp(q, ve); mira.lerp(q.set(e.x + lx, e.y + .82, e.z + lz), ve); }
   { vm += ((portada && raiz.dataset.vista === 'menu' ? 1 : 0) - vm) * (1 - Math.exp(-dt * 5)); mira.y -= vm * 1.15; } // en el menú la moto queda por encima de las tarjetas
-  if (window.__cam) { const [a, D, al] = window.__cam, g = a === 'sol' ? Math.atan2(SOL.x, SOL.z) : e.yaw + a; cam.position.set(e.x - Math.sin(g) * D, e.y + al, e.z - Math.cos(g) * D); mira.set(e.x, e.y + (a === 'sol' ? 2.6 : .7), e.z); } cam.up.set(0, 1, 0); cam.lookAt(mira); if (!portada) cam.rotateZ(-moto.dir * (.02 + .05 * moto.lean));
+  if (window.__cam3) { cam.position.fromArray(window.__cam3); mira.fromArray(window.__cam3, 3); } else if (window.__cam) { const [a, D, al] = window.__cam, g = a === 'sol' ? Math.atan2(SOL.x, SOL.z) : e.yaw + a; cam.position.set(e.x - Math.sin(g) * D, e.y + al, e.z - Math.cos(g) * D); mira.set(e.x, e.y + (a === 'sol' ? 2.6 : .7), e.z); } cam.up.set(0, 1, 0); cam.lookAt(mira); if (!portada) cam.rotateZ(-moto.dir * (.02 + .05 * moto.lean));
   const c = A.camCampo + A.camVelocidad * cv * cv; if (Math.abs(c - campo) > .02) { campo = c; cam.fov = c; cam.updateProjectionMatrix(); }
 }
 
 // ---------- bucle ----------
-let ult = performance.now(), sf = 0, nf = 0, buenos = 0, ms = 0; const fg = new Array(8).fill(0), I = {}, mez = (a, b, k) => a + (b - a) * k, NOMF = ['', 'izq', 'der', 'aba', 'arr'];
-const interp = (d, a, m, k) => { d.x = mez(a.x, m.x, k); d.y = mez(a.y, m.y, k); d.z = mez(a.z, m.z, k); d.yaw = a.yaw + (mod(m.yaw - a.yaw + Math.PI, 2 * Math.PI) - Math.PI) * k; d.pit = mez(a.pit, m.pit, k); d.rol = mez(a.rol, m.rol, k); d.dir = m.dir; d.lean = m.lean; d.truco = m.truco && m.truco.id; d.tt = m.truco ? m.tTruco / m.truco.t : 0; d.agacha = Math.min(1, m.golpeN * .12 + (m.enAire ? 0 : Math.abs(m.vpit) * .12)); return d; };
+let ult = performance.now(), sf = 0, nf = 0, buenos = 0, ms = 0; const fg = new Array(8).fill(0), I = {}, mez = (a, b, k) => a + (b - a) * k, NOMF = ORDEN;
+const interp = (d, a, m, k) => { d.x = mez(a.x, m.x, k); d.y = mez(a.y, m.y, k); d.z = mez(a.z, m.z, k); d.yaw = a.yaw + (mod(m.yaw - a.yaw + Math.PI, 2 * Math.PI) - Math.PI) * k; d.pit = mez(a.pit, m.pit, k); d.rol = mez(a.rol, m.rol, k); d.dir = m.dir; d.lean = m.lean; d.truco = m.truco && m.truco.id; d.tt = m.truco ? m.tTruco / m.truco.t : 0; d.gi = m.torcida; d.agacha = d.gi ? 1 : Math.min(1, m.golpeN * .12 + (m.enAire ? 0 : Math.abs(m.vpit) * .12)); return d; };
 function cuadro(ahora) {
   requestAnimationFrame(cuadro); const real = (ahora - ult) / 1000; ult = ahora; if (!(real > 0) || pausa || eligiendo) return; avanza(Math.min(real, .1)); medidor(real);
 }

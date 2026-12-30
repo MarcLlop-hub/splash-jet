@@ -51,7 +51,7 @@ console.log('Vueltas completas con el piloto automático');
 const N = vueltas('Normal con trucos', {}, { trucos: ['der', 'izq', 'arr'] });
 ok('termina 3 vueltas', N.t.length === 3); ok('sin quedarse varada', N.recoloca === 0); ok('hay saltos de más de 1,5 s', N.saltos.some(t => t > 1.5)); ok('vuelta entre 58 y 95 s', N.t.every(t => t > 58 && t < 95));
 for (const k in MARES) { const r = vueltas(k, MARES[k], {}); ok('mar ' + k + ': termina', r.t.length === 3); }
-const z = vueltas('Mortal en cada salto', {}, { trucos: ['aba'] });
+const z = vueltas('Mortal en cada salto', {}, { trucos: ['aba'], loco: true });
 console.log(mal ? `\n${mal} pruebas MAL` : '\nTodo bien');
 if (process.argv.includes('--fantasma')) fs.writeFileSync(new URL('../js/casa.js', import.meta.url), '// Fantasma de la casa: una vuelta del piloto automático\nexport const CASA = ' + JSON.stringify(vueltas('casa', {}, { ritmo: .93 }, 2).mejor) + ';\n');
 process.exit(mal ? 1 : 0);

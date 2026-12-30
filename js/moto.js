@@ -10,13 +10,26 @@ const PT = [[-.55, 1.25], [.55, 1.25], [-.55, -1.2], [.55, -1.2]];
 export const BRAZO = 1.22;
 
 export const TRUCOS = {
-  izq: { id: 'izq', nombre: 'Barrido', t: 0.8, pts: 10 },
-  der: { id: 'der', nombre: 'Bandera', t: 1.05, pts: 15 },
-  arr: { id: 'arr', nombre: 'Pino', t: 1.4, pts: 24 },
-  aba: { id: 'aba', nombre: 'Mortal', t: 1.75, pts: 36 },
+  // imp: segundos de impulso; f: fuerza del impulso. Cuanto más difícil, más de las dos. pro: a qué pasa si se repite el gesto
+  izq: { id: 'izq', nombre: 'Barrido', t: 0.8, pts: 10, imp: .8, f: .6, pro: 'trompo' },
+  der: { id: 'der', nombre: 'Bandera', t: 1.05, pts: 15, imp: 1.1, f: .75, pro: 'tonel' },
+  arr: { id: 'arr', nombre: 'Pino', t: 1.4, pts: 24, imp: 1.5, f: .95, pro: 'super' },
+  aba: { id: 'aba', nombre: 'Mortal', t: 1.75, pts: 36, imp: 2, f: 1.25, pro: 'doble' },
+  trompo: { id: 'trompo', nombre: 'Trompo', t: 1.2, pts: 20, imp: 1.3, f: .85 },
+  tonel: { id: 'tonel', nombre: 'Tonel', t: 1.5, pts: 30, imp: 1.8, f: 1.1 },
+  super: { id: 'super', nombre: 'Superman', t: 1.65, pts: 33, imp: 1.9, f: 1.2 },
+  doble: { id: 'doble', nombre: 'Doble mortal', t: 2.05, pts: 60, imp: 3, f: 1.6 },
 };
+export const ORDEN = ['', 'izq', 'der', 'aba', 'arr', 'trompo', 'tonel', 'super', 'doble']; // número de cada truco en el fantasma
+const sua = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); }, PI2 = Math.PI * 2;
+// cuánto ha girado la moto entera en cada truco (k: 0..1): [cabeceo, guiñada, balanceo]
+export function giroTruco(id, k) {
+  if (id === 'aba') return [-PI2 * sua(k * .92 + .04 * k), 0, 0]; if (id === 'doble') return [-2 * PI2 * sua(k * .96 + .02), 0, 0];
+  if (id === 'trompo') return [0, PI2 * sua(k), 0]; if (id === 'tonel') return [0, 0, PI2 * sua(k)]; return [0, 0, 0];
+}
+const vuelta = a => mod(a + Math.PI, PI2) - Math.PI;
 
-export const TURBO = 2.6; // segundos de impulso que caben
+export const TURBO = 3.6; // segundos de impulso que caben
 export class Moto {
   constructor(estelas) {
     this.estelas = estelas;
@@ -33,26 +46,32 @@ export class Moto {
     this.y = this.superficie(this.x, this.z) - .2;
     for (let i = 0; i < 4; i++) this.ps[i] = NaN;
     this.lean = 0; this.dir = 0; this.gas = 0; this.aire = 0; this.enAire = false; this.truco = null; this.tTruco = 0;
-    this.caido = 0; this.calado = 0; this.varado = 0; this.enRampa = false; this.golpeN = 0; this.despega = 0; this.puntosSalto = 0; this.pide = null; this.zamb = 0; this.brio = 0; this.turbo = 0; this.gasL = 0; this.apoyo = 0; this.tumba = 0; this.carga = 0;
+    this.caido = 0; this.calado = 0; this.varado = 0; this.enRampa = false; this.golpeN = 0; this.despega = 0; this.puntosSalto = 0; this.pide = null; this.zamb = 0; this.brio = 0; this.turbo = 0; this.turboF = 1; this.torpe = 0; this.mal = null; this.gasL = 0; this.apoyo = 0; this.tumba = 0; this.carga = 0;
     this.inmune = .6;
   }
   agua(x, z) { return alturaOlas(x, z, mapa(oleaje, x, z)) + this.estelas.altura(x, z) + this.nivel(x, z); }
   // agua que tiene debajo: la del canal si está a su altura, o la de abajo si se ha quedado corta
-  nivel(x, z) { const n = nivel(x, z, this.pista); return n > this.y + 1.1 ? 0 : n; }
+  nivel(x, z) { const n = nivel(x, z, this.pista); return n > this.y + (linea[this.pista].pd === undefined ? 1.1 : 3) ? 0 : n; }
   get piso() { return this.nivel(this.x, this.z); }
   superficie(x, z) { return Math.max(this.agua(x, z), alturaRampa(x, z, this.pista), mapa(relieve, x, z)); }
   get vel() { return Math.hypot(this.vx, this.vz); }
   get kmh() { return this.vel * 3.6; }
+  // giro que le queda a la moto tras caer torcida: se endereza poco a poco
+  get torcida() { const q = this.mal; if (!q) return null; const k = 1 - sua(q.t / q.T); return q.g.map(v => v * k); }
   suceso(tipo, d) { this.sucesos.push({ tipo, ...d }); }
 
   truca(id) { // empieza un truco si está en el aire
-    if (!this.enAire || this.aire < .12 || this.truco || this.caido > 0) return false;
+    if (!this.enAire || this.aire < .12 || this.truco || this.caido > 0 || this.torpe > 0) return false;
     this.pide = null; this.truco = TRUCOS[id]; this.tTruco = 0;
     this.suceso('truco', { truco: this.truco });
     return true;
   }
   // gesto del jugador: se guarda medio segundo por si llega justo antes de despegar
-  pideTruco(id) { this.pide = { id, t: .5 }; }
+  // repetir el mismo gesto lo convierte en su versión difícil
+  pideTruco(id) {
+    if (this.truco) { if (this.truco.id === id && this.truco.pro && this.tTruco < .8) { this.truco = TRUCOS[this.truco.pro]; this.suceso('truco', { truco: this.truco }); return; } if (this.truco.pro !== id && this.truco.t - this.tTruco > .5) return; }
+    const p = this.pide; this.pide = { id: p && p.id === id && TRUCOS[id].pro ? TRUCOS[id].pro : id, t: .5 };
+  }
   // tiempo que queda en el aire, para no gastar un truco en un saltito de ola
   get vuelo() { const h = Math.max(0, this.y - this.agua(this.x, this.z)); return (this.vy + Math.sqrt(Math.max(0, this.vy * this.vy + 2 * A.gravedad * h))) / A.gravedad; }
   cae(motivo) {
@@ -63,12 +82,12 @@ export class Moto {
   paso(dt) {
     if (this.pide) { if (this.enAire && this.aire >= .12 && this.vuelo > .55) this.truca(this.pide.id); if (this.pide && (this.pide.t -= dt) <= 0) this.pide = null; }
     const C = this.ctl, m = this.medidor / 100, sinPiloto = this.caido > 0;
-    const parado = sinPiloto || this.calado > 0;
+    const parado = sinPiloto || this.calado > 0; this.torpe = Math.max(0, this.torpe - dt); if (this.mal && (this.mal.t += dt) >= this.mal.T) this.mal = null;
     this.inmune -= dt; const hunde = this.zamb > 0 ? .5 : 1; this.zamb -= dt; this.brio = Math.max(0, this.brio - dt);
     if (this.calado > 0) { this.calado -= dt; if (this.calado <= 0) this.suceso('arranca'); }
     if (sinPiloto) { this.caido -= dt; if (this.caido <= 0) { this.suceso('sube'); this.inmune = 1; } }
     const giro = sinPiloto ? 0 : cl(C.giro, -1, 1), peso = sinPiloto ? 0 : cl(C.peso, -1, 1);
-    this.gas += ((parado ? 0 : C.gas) - this.gas) * (1 - Math.exp(-dt * 14));
+    this.gas += ((parado ? 0 : this.torpe > 0 ? C.gas * .3 : C.gas) - this.gas) * (1 - Math.exp(-dt * 14));
     // transferencia de peso: al soltar gas el morro muerde y la popa se va un instante
     this.gasL += (this.gas - this.gasL) * (1 - Math.exp(-dt * (this.gas > this.gasL ? 14 : 1.9)));
     this.apoyo = cl((this.gasL - this.gas) * 1.6, 0, 1) * cl(this.vel / 18, 0, 1);
@@ -133,8 +152,9 @@ export class Moto {
     this.pit = cl(this.pit + this.vpit * dt, -.95, .95); this.rol = cl(this.rol + this.vrol * dt, -1.05, 1.05);
 
     // ---- motor y rozamiento ----
-    const tu = A.turbo * Math.min(1, this.turbo * 2.5); this.turbo = Math.max(0, this.turbo - (this.enAire ? 0 : dt)); // impulso de los trucos: se gasta en el agua, no en el aire, y se apaga suave
-    const vmax = (A.vMin + (A.vMax - A.vMin) * m + 11 * tu) / 3.6;
+    const pd = linea[this.pista].pd || 0, baja = pd && this.piso > 0 ? -pd * (fx * linea[this.pista].dx + fz * linea[this.pista].dz) : 0; // pendiente del tobogán
+    const tu = A.turbo * this.turboF * Math.min(1, this.turbo * 2.5); this.turbo = Math.max(0, this.turbo - (this.enAire ? 0 : dt)); // impulso de los trucos: se gasta en el agua, no en el aire, y se apaga suave
+    const vmax = (A.vMin + (A.vMax - A.vMin) * m + 11 * tu + 70 * Math.max(0, baja)) / 3.6;
     if (popa > 0) {
       const u = cl(vf / vmax, 0, 1.4), chorro = popa / 2;
       const acc = A.acelera * (1 + A.aceleraExtra * m) * this.gas * (1 + A.brio * Math.min(1, this.brio)) * (1 + .4 * tu);
@@ -143,7 +163,8 @@ export class Moto {
     // en el aire el chorro no empuja y pierde velocidad deprisa hasta unos 65 km/h
     if (!enAgua && vf > 18) vf -= (vf - 18) * (1 - Math.exp(-dt * A.frenaAire * (1 - .55 * Math.min(1, this.tumba * A.scrub)) * cl(this.aire / .25, 0, 1)));
     if (enAgua) {
-      const mj = mojados / 4;
+      const mj = mojados / 4; vf += (baja > 0 ? 6 : -4) * baja * dt; // cuesta abajo cae; cuesta arriba empujan los chorros de la cinta
+     
       vf -= vf * (1 - this.gas) * A.frenaSinGas * mj * dt;
       vf -= vf * this.lean * A.frenaInclinado * mj * (.25 + 1.05 * cl((vf - 15) / 9, 0, 1)) * dt;
       const g = golpe * A.frenaPicada;
@@ -193,8 +214,10 @@ export class Moto {
       this.enAire = false;
       const vy0 = -this.vy + Fy * dt;
       this.suceso('cae', { aire: antes, fuerza: vy0 });
-      if (this.truco) { // como en los arcade clásicos: el truco cortado no te tira. Si iba avanzado cuenta la mitad; si no, se pierde
-        const k = this.tTruco / this.truco.t; this.suceso('trucoCorto', { truco: this.truco, vale: k > .55 }); this.truco = null; this.tTruco = 0; this.vx *= .93; this.vz *= .93;
+      if (this.truco) { // truco sin acabar: no te tira, pero cuanto peor cae la moto, más frena y más tarda en enderezarse
+        const k = this.tTruco / this.truco.t, g = giroTruco(this.truco.id, k).map(vuelta), an = Math.max(...g.map(Math.abs)), mal = Math.max(an / Math.PI, k > .85 ? 0 : .42 * (1 - k * .4)), vale = mal < .14, q = vale ? .93 : .66 - .46 * mal;
+        this.vx *= q; this.vz *= q; if (!vale) { this.turbo = 0; this.pide = null; this.torpe = .55 + .95 * mal; this.mal = { g, t: 0, T: .45 + .75 * mal }; this.suceso('zambulle', { fuerza: .5 + .7 * mal }); }
+        this.suceso('trucoCorto', { truco: this.truco, vale, mal }); this.truco = null; this.tTruco = 0;
       }
       if (antes > .5 && !rampa) {
         // cuanto más de morro cae, más se clava: se hunde bajo la espuma, pierde velocidad y sale disparada
@@ -206,7 +229,7 @@ export class Moto {
     if (this.truco) {
       this.tTruco += dt * A.trucoRapidez;
       if (this.tTruco >= this.truco.t) {
-        this.impulsa(.9 + this.truco.t * .5); this.suceso('trucoHecho', { truco: this.truco });
+        this.impulsa(this.truco.imp, this.truco.f); this.suceso('trucoHecho', { truco: this.truco });
         this.truco = null; this.tTruco = 0;
       }
     }
@@ -250,12 +273,12 @@ export class Moto {
     this.estela(dt, mojados, vf, golpe);
   }
   // paredes de los canales y barreras flotantes; y el muro de delante si el salto se queda corto
-  impulsa(s) { if (A.turbo > 0) this.turbo = Math.min(TURBO, this.turbo + s); }
+  impulsa(s, f = 1) { if (A.turbo > 0) { this.turboF = this.turbo > 0 ? Math.max(this.turboF, f) : f; this.turbo = Math.min(TURBO, this.turbo + s); } }
   bordes(dt) {
     const p = linea[this.pista], X = this.x - p.x, Z = this.z - p.z, lat = -X * p.dz + Z * p.dx, lim = p.w - .8;
     if (Math.abs(lat) > lim && !(natural && !p.n && !p.hueco)) { const s = Math.sign(lat), q = Math.abs(lat) - lim; this.x += p.dz * s * q; this.z -= p.dx * s * q; this.choca(p.dz * s, -p.dx * s, .12, 1); }
     const a = linea[(this.pista + 1) % NL];
-    if (a.n > 0 && a.n > this.y + 1.1) { const vf = this.vx * a.dx + this.vz * a.dz; if (vf > 0) { this.vx -= a.dx * vf * 1.2; this.vz -= a.dz * vf * 1.2; if (vf > 4) this.suceso('choque', { fuerza: vf }); } this.corto += dt; if (this.corto > .5) this.recoloca(); }
+    if (a.n > 0 && a.n > this.y + (p.n && p.pd !== undefined ? 3 : 1.1)) { const vf = this.vx * a.dx + this.vz * a.dz; if (vf > 0) { this.vx -= a.dx * vf * 1.2; this.vz -= a.dz * vf * 1.2; if (vf > 4) this.suceso('choque', { fuerza: vf }); } this.corto += dt; if (this.corto > .5) this.recoloca(); }
     else this.corto = Math.max(0, this.corto - dt);
   }
   choca(nx, nz, rebota, boya) {
