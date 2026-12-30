@@ -1,0 +1,7 @@
+import { p, b, s, foto, err } from './ver.mjs';
+const J=(f,a)=>p.evaluate(f,a); const c=await p.context().newCDPSession(p);
+await J(()=>{__juego.ACC.entra();window.__sinDibujo=1;__juego.piloto.trucos=['der','izq'];__juego.ctl.lee=()=>__juego.piloto.paso()});
+const v=await J(()=>{const j=__juego,o=[];let n=0;while(j.carrera.vueltaN<3&&n++<60*260){j.avanza(1/60);if(j.carrera.ultima&&o[o.length-1]!==j.carrera.ultima)o.push(j.carrera.ultima)}return{o,propio:j.carrera.propio,mejor:j.carrera.mejor.t,kb:(localStorage.getItem('splashjet.mejor.v1')||'').length/1024|0,seg:n/60}});console.log('vueltas en navegador',JSON.stringify(v));
+await J(()=>{for(let i=0;i<200;i++){window.__sinDibujo=i<199;__juego.avanza(1/60)}});await foto('r-fantasma');console.log('dif',await J(()=>[__juego.carrera.dif,document.querySelector('#dif').textContent,document.querySelector('#mejorE').textContent]));
+await c.send('Emulation.setCPUThrottlingRate',{rate:6});console.log('JS por fotograma con CPU 6x más lenta',await J(()=>{window.__sinDibujo=1;const t=performance.now();for(let i=0;i<400;i++)__juego.avanza(1/60);return ((performance.now()-t)/400).toFixed(2)+' ms'}));await c.send('Emulation.setCPUThrottlingRate',{rate:1});
+await p.reload();await p.waitForFunction(()=>window.__juego);console.log('tras recargar conserva marca',await J(()=>[__juego.carrera.propio,__juego.carrera.mejor.t]));console.log(err.filter(e=>!/ReadPixels/.test(e)));await b.close();s.close();

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>SPLASH JET</title>
+<meta name="claude:search" content="Splash Jet, juego 3D de carreras de motos de agua en español para móvil y ordenador. Prototipo contrarreloj en un circuito de costa: olas que hacen saltar la moto, boyas rojas y amarillas, rampas con cuatro trucos, medidor de rendimiento y fantasma. Se juega con los dos pulgares o con teclado e incluye un panel para ajustar física y olas. También: jet ski, carreras arcade.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b2b3a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head><body>
+<div id="juego" class="portada">
+  <canvas id="v"></canvas>
+  <div id="zona"></div>
+  <div id="marcador">
+    <div id="tiempos"><p id="vuelta">Salida</p><p id="crono">0:00,0</p><p><span id="mejorE">Mejor</span> <b id="mejor">–</b></p><p id="dif"></p><canvas id="plano" width="220" height="220"></canvas></div>
+    <div id="mensaje" role="status"></div>
+    <div id="guia"><svg viewBox="-30 -30 60 60"><circle r="25"/><path d="M-13-6H2V-15L17 0 2 15V6H-13Z"/></svg><b></b></div>
+    <div id="indice"><p id="vel"><b>0</b> km/h</p><div id="medidor"><i></i></div><p id="medT">Rendimiento</p></div>
+    <div id="palanca"><i></i><span>Abajo: inclinarse</span></div>
+    <div id="gas"><span>Gas</span><em class="arr">Pino</em><em class="aba">Mortal</em><em class="izq">Barrido</em><em class="der">Bandera</em></div>
+  </div>
+  <nav>
+    <button id="bPanel" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+    <button id="bSon" aria-label="Sonido"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16.500 9.500 5 5m0-5-5 5"/></svg></button>
+    <button id="bRei" aria-label="Reiniciar"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.200-5.100M5 4v4h4"/></svg></button>
+    <button id="bPan" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  </nav>
+  <section id="inicio">
+    <h1>SPLASH JET</h1><p id="sub">Cala Bruma, contrarreloj</p>
+    <div class="cont tacto"><p><b>Pulgar izquierdo</b> Dirige. Hacia abajo te inclinas y giras cerrado.</p><p><b>Pulgar derecho</b> Mantén para dar gas. En el aire, desliza para hacer un truco.</p></div>
+    <div class="cont teclas"><p><b>W A D</b> o flechas para gas y dirección. <b>Espacio</b> o <b>S</b> para inclinarte.</p><p><b>I J K L</b> trucos en el aire. <b>R</b> reinicia, <b>T</b> recoloca, <b>P</b> ajustes.</p></div>
+    <p class="boy"><span class="r">Roja: pasa por su derecha</span><span class="a">Amarilla: por su izquierda</span></p>
+    <button id="entra" disabled>Cargando…</button>
+  </section>
+  <aside id="panel" hidden></aside>
+</div>
+<script>addEventListener('error',function(e){var b=document.getElementById('entra');if(b&&b.disabled)b.textContent='No se pudo cargar: '+(e.message||'falta un archivo')},true)</script>
+<script type="module" src="js/main.js"></script>
+</body></html>
