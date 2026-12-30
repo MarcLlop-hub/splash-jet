@@ -38,7 +38,7 @@ export class Mar {
 
     this.u = {
       sol: U.sol, t: U.t, ruido: U.ruido, olas: { value: Array.from({ length: olas.length / 4 }, () => new THREE.Vector4()) }, mapa: { value: tm }, est: { value: te }, esp: { value: this.fe.texture }, det: { value: texDetalle() }, refl: { value: this.rt.texture },
-      cen: { value: new THREE.Vector2() }, vc: { value: new THREE.Vector2() }, res: { value: new THREE.Vector2(1, 1) }, sombra: { value: new THREE.Vector4(0, 0, 0, 9) }, pic: { value: 1 },
+      cen: { value: new THREE.Vector2() }, vc: { value: new THREE.Vector2() }, res: { value: new THREE.Vector2(1, 1) }, mRef: { value: new THREE.Matrix4() }, sombra: { value: new THREE.Vector4(0, 0, 0, 9) }, pic: { value: 1 },
     };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u,
@@ -54,15 +54,15 @@ export class Mar {
         vec2 b=abs(p-vc); float v=1.-smoothstep(${(LADO / 2 - 9).toFixed(1)},${(LADO / 2 - 3).toFixed(1)},max(b.x,b.y));
         if(v>0.){ const float c=${CELDA}; r.x+=E(p)*v; r.yz+=vec2(E(p+vec2(c,0.))-E(p-vec2(c,0.)),E(p+vec2(0.,c))-E(p-vec2(0.,c)))/(2.*c)*v; }
         w=vec3(p.x,r.x,p.y); pn=vec4(r.yz,v,r.x); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`.replace('olas.length()', String(olas.length / 4)).replace(/vec3 lasOlas[\s\S]*?\n}/, ''),
-      fragmentShader: /* glsl */`precision highp float; varying vec3 w; varying vec4 pn; varying vec2 ma; uniform sampler2D esp,det,refl,ruido; uniform vec2 res; uniform vec4 sombra; uniform float t,pic; ${GLSL_CIELO}
+      fragmentShader: /* glsl */`precision highp float; varying vec3 w; varying vec4 pn; varying vec2 ma; uniform sampler2D esp,det,refl,ruido; uniform mat4 mRef; uniform vec4 sombra; uniform float t,pic; ${GLSL_CIELO}
       void main(){ vec3 V=cameraPosition-w; float D=length(V); V/=D; vec2 p=w.xz;
         vec2 d1=texture2D(det,p*.058+vec2(t*.020,t*.013)).rg-.5, d2=texture2D(det,p*.171+vec2(-t*.041,t*.030)).rg-.5, d3=texture2D(det,p*.0131-vec2(t*.004,0.)).rg-.5;
         float raf=.55+.9*texture2D(ruido,p*.0042+t*.002).r; // rachas de viento
         vec2 dd=(d1*.55+d2*.42*exp(-D*.022)+d3*.5)*raf*(.55+.45*min(pic,2.));
         vec3 N=normalize(vec3(-pn.x-dd.x,1.,-pn.y-dd.y));
         float nv=max(dot(N,V),.0), F=.02+.98*pow(1.-nv,5.); F=min(F,.78);
-        vec2 s=gl_FragCoord.xy/res; vec3 R=reflect(-V,N); R.y=abs(R.y);
-        vec3 vn=(viewMatrix*vec4(N.x,0.,N.z,0.)).xyz; vec2 q=vec2(s.x,1.-s.y)+vn.xz*vec2(.20,.34)*(.3+.7*exp(-D*.015)); q=clamp(q,.002,.998);
+        vec3 R=reflect(-V,N); R.y=abs(R.y);
+        vec3 vn=(viewMatrix*vec4(N.x,0.,N.z,0.)).xyz; vec4 pr4=mRef*vec4(w.x,0.,w.z,1.); vec2 q=pr4.xy/max(pr4.w,.01)*.5+.5+vn.xz*vec2(.20,.34)*(.3+.7*exp(-D*.015)); q=clamp(q,.002,.998);
         vec3 rf=mix(texture2D(refl,q).rgb,cieloBase(R),.16);
         // color del cuerpo del agua según el fondo
         float pr=max(-ma.x,0.); vec3 hondo=vec3(.004,.056,.083), bajo=vec3(.10,.30,.235);
@@ -128,6 +128,7 @@ export class Mar {
     // recorta todo lo que está bajo el agua (plano cercano oblicuo)
     const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), .15).applyMatrix4(c.matrixWorldInverse), P = c.projectionMatrix.elements, cp = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), q = new THREE.Vector4((Math.sign(cp.x) + P[8]) / P[0], (Math.sign(cp.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]);
     cp.multiplyScalar(2 / cp.dot(q)); P[2] = cp.x; P[6] = cp.y; P[10] = cp.z + 1; P[14] = cp.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+    this.u.mRef.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); // cada punto busca su reflejo con la cámara que lo dibujó
     const v = ocultos.map(o => o.visible); this.malla.visible = false; ocultos.forEach(o => { o.visible = false; });
     this.r.setRenderTarget(this.rt); this.r.clear(); this.r.render(this.escena, c); this.r.setRenderTarget(null);
     this.malla.visible = true; ocultos.forEach((o, i) => { o.visible = v[i]; });
