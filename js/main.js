@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { A, MARES } from './ajustes.js';
 import { avanzaOlas, Estelas } from './agua.js';
 import { linea, NL, LARGO, boyas, rampas, mod, relieve, mapa, usa, cual, CIRCUITOS, PLANO, cercano } from './circuito.js';
-import { Moto, TURBO, TRUCOS, ORDEN } from './moto.js';
-import { Carrera, marcaDe } from './carrera.js';
+import { Moto, TURBO, TRUCOS, ORDEN, dificil } from './moto.js';
+import { Carrera, marcaDe, mejorDe, ponMejor, usaCuenta } from './carrera.js';
+import { red } from './red.js';
 import { Piloto } from './piloto.js';
 import { CASA } from './casa.js';
 import { CASA2 } from './casa2.js';
@@ -43,7 +44,7 @@ const PORT = { bruma: 40, coliseo: 975, selva: 1330, parque: 420, venecia: 530 }
   const s = new THREE.DirectionalLight(0xfff0dc, 3.2); s.castShadow = true; s.shadow.mapSize.set(512, 512); Object.assign(s.shadow.camera, { left: -4.2, right: 4.2, top: 4.2, bottom: -4.2, near: 1, far: 60 }); s.shadow.bias = -.0015; s.shadow.normalBias = .02; s.shadow.radius = 3; foco = s; escena.add(s, s.target, new THREE.HemisphereLight(0xbfdcf5, 0x6a7a70, 1.1));
 }
 await avance(.68, 'Llenando de agua');
-const estelas = new Estelas(), mar = new Mar(r, escena, U, estelas), moto = new Moto(estelas), CASAS = { bruma: CASA, coliseo: CASA2, selva: CASA3, parque: CASA4, venecia: CASA5 }, carrera = new Carrera(moto, CASAS[cual]), piloto = new Piloto(moto, { trucos: ['der', 'tonel', 'arr', 'trompo', 'aba', 'super', 'izq'] });
+const estelas = new Estelas(), mar = new Mar(r, escena, U, estelas), moto = new Moto(estelas), CASAS = { bruma: CASA, coliseo: CASA2, selva: CASA3, parque: CASA4, venecia: CASA5 }, carrera = new Carrera(moto, CASAS[cual], cual), piloto = new Piloto(moto, { trucos: ['der', 'arr', 'aba', 'izq'] });
 await avance(.78, 'Sacando las motos del garaje');
 const taller = Taller.lee(), modelo = new ModeloMoto(false, taller), fant = new ModeloMoto(true), agua = new Agua(escena, U), rivales = new Rivales(estelas, c => new ModeloMoto(false, c, true).ligera()); let modo = 'crono', fin = null, gp = null, marAntes = null; mar.canales(mundo.grupo, mundo.aguas, AGUAS[cual]); carrera.cambia(cual, CASAS[cual]); escena.add(modelo.g, fant.g); fant.g.visible = false;
 let liebre = null; // moto de prueba
@@ -111,8 +112,8 @@ function marcador(dt, fg) {
     if (d > 260 || (d < 42 && vp.z < 1 && Math.abs(vp.x) < .8)) gu.style.display = 'none'; else { gu.style.display = ''; gu.className = b.c; x = Math.max(-.62, Math.min(.72, x)); y = Math.max(.38, Math.min(.5, y + .06)); gu.style.transform = `translate(${((x * .5 + .5) * W).toFixed(1)}px,${((-y * .5 + .5) * H).toFixed(1)}px)`; const z = Math.round(d / 5) * 5 + ' m'; if (gb.textContent !== z) gb.textContent = z; }
   }
   if ((tH -= dt) > 0) return; tH = .06;
-  pone('#vuelta', carrera.vueltaN ? (modo === 'crono' ? 'Contrarreloj' : `Vuelta ${carrera.vueltaN} de ${VUELTAS}`) : 'Salida'); pone('#crono', mm(carrera.t)); pone('#mejorE', carrera.propio ? 'Tu mejor' : 'A batir'); pone('#mejor', carrera.mejor ? mc(carrera.mejor.t) : '–'); const di_ = carrera.corre && carrera.t > 2 ? carrera.dif : null; pone('#dif', di_ == null ? '' : (di_ >= 0 ? '+' : '−') + Math.abs(di_).toFixed(1).replace('.', ',')); $('#dif').className = di_ < 0 ? 'bien' : 'mal';
-  $('#vel b').textContent = Math.round(Math.hypot(moto.vel, moto.enAire ? moto.vy : 0) * 3.6); $('#arco').style.strokeDasharray = `${moto.medidor * .75} 100`; const tb = moto.turbo > 0 && !(moto.caido > 0); ind.classList.toggle('turbo', tb); if (tb) $('#turbo').style.strokeDasharray = `${moto.turbo / TURBO * 100} 100`; const tr = moto.truco; $('#esfera').style.background = tr ? `conic-gradient(#ff3a24 ${tr && moto.tTruco / tr.t * 360}deg,#dfe6e8 0)` : ''; ind.classList.toggle('entruco', !!tr); if (tr) pone('#trucoT', tr.nombre); const cal = moto.calado > 0; ind.classList.toggle('calado', cal); pone('#medT', cal ? 'Motor calado' : tb ? 'Impulso' : 'Rendimiento'); { const q = !!(tr && tr.pro && moto.tTruco < .8 && moto.vuelo > .5); raiz.classList.toggle('repite', q); if (q) pone('#gas .rep', `¿${TRUCOS[tr.pro].nombre}?`); } raiz.classList.toggle('aire', moto.enAire && moto.aire > .12 && moto.vuelo > .55 && !moto.truco && moto.caido <= 0);
+  pone('#vuelta', carrera.vueltaN ? (modo === 'crono' ? 'Contrarreloj' : `Vuelta ${carrera.vueltaN} de ${VUELTAS}`) : 'Salida'); pone('#crono', mm(carrera.t)); pone('#mejorE', carrera.reto ? carrera.reto.nombre : carrera.propio ? 'Tu mejor' : 'A batir'); pone('#mejor', carrera.contra ? mc(carrera.contra.t) : '–'); const di_ = carrera.corre && carrera.t > 2 ? carrera.dif : null; pone('#dif', di_ == null ? '' : (di_ >= 0 ? '+' : '−') + Math.abs(di_).toFixed(1).replace('.', ',')); $('#dif').className = di_ < 0 ? 'bien' : 'mal';
+  $('#vel b').textContent = Math.round(Math.hypot(moto.vel, moto.enAire ? moto.vy : 0) * 3.6); $('#arco').style.strokeDasharray = `${moto.medidor * .75} 100`; const tb = moto.turbo > 0 && !(moto.caido > 0); ind.classList.toggle('turbo', tb); if (tb) $('#turbo').style.strokeDasharray = `${moto.turbo / TURBO * 100} 100`; const tr = moto.truco; $('#esfera').style.background = tr ? `conic-gradient(#ff3a24 ${tr && moto.tTruco / tr.t * 360}deg,#dfe6e8 0)` : ''; ind.classList.toggle('entruco', !!tr); if (tr) pone('#trucoT', tr.nombre); const cal = moto.calado > 0; ind.classList.toggle('calado', cal); pone('#medT', cal ? 'Motor calado' : tb ? 'Impulso' : 'Rendimiento'); { const h = tr && dificil(tr.id), q = !!(h && moto.tTruco < .8 && moto.vuelo > .5); raiz.classList.toggle('repite', q); if (q) pone('#gas .rep', `¿${TRUCOS[h].nombre}?`); } raiz.classList.toggle('aire', moto.enAire && moto.aire > .12 && moto.vuelo > .55 && !moto.truco && moto.caido <= 0);
   pc.clearRect(0, 0, 220, 220); pc.drawImage(fondo, 0, 0); const pt = (x, z, c, q) => { pc.fillStyle = '#04141c'; pc.beginPath(); pc.arc(PX(x), PZ(z), q + 3, 0, 7); pc.fill(); pc.fillStyle = c; pc.beginPath(); pc.arc(PX(x), PZ(z), q, 0, 7); pc.fill(); }; if (b) pt(b.x, b.z, b.c === 'r' ? '#ff2a20' : '#ffc400', 5); if (fg) pt(fg[0], fg[2], '#6fe0ff', 6); if (rivales.activo) { for (const q of rivales.l) pt(q.m.x, q.m.z, q.cfg.c1, 6); if ((tPue -= dt) <= 0) { tPue = .4; pone('#puesto', `${fin ? fin.pos : rivales.puesto()}.º`); } } pt(moto.x, moto.z, '#ffffff', 9);
 }
 
@@ -121,7 +122,7 @@ const ACC = {
   entra(m = 'crono') { if (!portada || $('#entra').disabled) return; modo = m; son.arranca(); son.calla(son.mudo); portada = false; raiz.classList.remove('portada'); portadaA('menu'); ACC.reinicia(); if (ctl.tactil || navigator.maxTouchPoints > 0) { const e = document.documentElement; try { e.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch {} } },
   reinicia() { if (portada) return; if (pausa) ACC.pausa(false); fin = null; raiz.classList.remove('fin', 'pausa'); portadaA('menu'); carrera.reinicia(); prepara(); copia(antes, moto); estelas.limpia(); fuera = null; piloto.nt = 0; di('3', 'gr', .9); son.nota([440], .14); camY = null; if (liebre) ponLiebre(true); },
   pausa(v = !pausa) { if (portada || fin) return; if (v && panel) ACC.panel(); pausa = v; ctl.dedos([]); ctl.te.clear(); raiz.classList.toggle('pausa', v); if (v) { son.motor(moto, false); portadaA('pausa'); dibuja(); } else { ult = performance.now(); portadaA('menu'); } },
-  menu() { gota = 0; pausa = false; fin = null; gp = null; modo = 'crono'; prepara(); raiz.classList.remove('fin'); portada = true; raiz.classList.remove('pausa'); raiz.classList.add('portada'); son.motor(moto, false); carrera.reinicia(); carrera.avisos.length = 0; estelas.limpia(); fuera = null; camY = null; tMsg = 0; moto.coloca(PORT[cual]); copia(antes, moto); ult = performance.now(); portadaA('menu'); },
+  menu() { gota = 0; pausa = false; fin = null; gp = null; modo = 'crono'; carrera.reto = null; prepara(); raiz.classList.remove('fin'); portada = true; raiz.classList.remove('pausa'); raiz.classList.add('portada'); son.motor(moto, false); carrera.reinicia(); carrera.avisos.length = 0; estelas.limpia(); fuera = null; camY = null; tMsg = 0; moto.coloca(PORT[cual]); copia(antes, moto); ult = performance.now(); portadaA('menu'); },
   recoloca() { if (!portada && !fin) moto.recoloca(); },
   panel() { const p = $('#panel'); if (panel) { p.hidden = true; panel = null; raiz.classList.remove('conpanel'); if (!portada) di('Sigues tú', '', 1); return; } p.hidden = false; raiz.classList.add('conpanel'); panel = hazPanel(p, { cierra: ACC.panel, auto: v => { auto = v; }, liebre: ponLiebre, olvida: () => carrera.olvida() }); p.querySelector('#pAuto').checked = auto; p.querySelector('#pLiebre').checked = !!liebre; },
   sonido() { son.calla(!son.mudo); raiz.classList.toggle('mudo', son.mudo); },
@@ -136,7 +137,7 @@ const pantalla = () => { try { document.fullscreenElement ? document.exitFullscr
 function portadaA(v) {
   for (const s of document.querySelectorAll('#inicio [data-v]')) s.hidden = s.dataset.v !== v; raiz.dataset.vista = v;
   if (v === 'menu') { $('#marca').textContent = CIRCUITOS[cual]; elegido = cual; $('#ficha b').textContent = taller.num; $('#ficha span').textContent = taller.nick || 'Tu nick'; }
-  if (v === 'tiempos') pintaTiempos(); if (v === 'crono' || v === 'carrera' || v === 'gp') pintaCar(v); if (v === 'menu') { const n = Object.values(trofeos).filter(Boolean).length; $('#eCar').textContent = `Nivel ${NIVELES[sel.nivel]}`; $('#eGp').textContent = n ? `${n} de 3 trofeos` : 'Gana tu primer trofeo'; }
+  if (v === 'tiempos') { verC = elegido; avisoR = ''; pintaTiempos(); } if (v === 'crono' || v === 'carrera' || v === 'gp') pintaCar(v); if (v === 'menu') { const n = Object.values(trofeos).filter(Boolean).length; $('#eCar').textContent = `Nivel ${NIVELES[sel.nivel]}`; $('#eGp').textContent = n ? `${n} de 3 trofeos` : 'Gana tu primer trofeo'; }
   for (const b of document.querySelectorAll('#rail button, #bOp')) b.setAttribute('aria-current', b.dataset.ir === v);
   if (v === 'opciones') pintaOp(); if (v === 'taller') { if (pes === 'nick' || pes === 'trofeos') pes = 'moto'; aPes(pes); giroT = 0; }
 }
@@ -149,10 +150,11 @@ const leeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); re
 const trofeos = leeJ('splashjet.trofeos', { amateur: 0, pro: 0, elite: 0 }), sel = leeJ('splashjet.carrera', { nivel: 'amateur', mar: 'Normal' }); if (!NIVELES[sel.nivel]) sel.nivel = 'amateur'; if (!MARES[sel.mar]) sel.mar = 'Normal';
 const FOTOS = Object.fromEntries(Object.keys(CIRCUITOS).map(k => [k, window.__fotos?.[k] || `fotos/${k}.jpg`]));
 const NMAR = { Calma: 'Mar en calma', Normal: 'Mar normal', Picada: 'Mar picado', Temporal: 'Temporal' }, miNombre = () => taller.nick || 'Tú';
+let kSom = ''; // la sombra lleva la moto y el piloto de quien hizo la vuelta
 // deja el mar, los rivales y la parrilla como toca en cada modo
 function prepara() {
   const mar = modo === 'gp' ? PRUEBAS[gp.n][1] : modo === 'carrera' ? sel.mar : null; if (mar) { marAntes ||= { olaAltura: A.olaAltura, olaPicada: A.olaPicada }; Object.assign(A, MARES[mar]); } else if (marAntes) { Object.assign(A, marAntes); marAntes = null; guarda(); }
-  raiz.classList.toggle('encarrera', !!mar); carrera.cuenta = !mar; if (!mar) { rivales.para(); for (const q of rivales.l) if (q.mod) escena.remove(q.mod.g); return; }
+  raiz.classList.toggle('encarrera', !!mar); carrera.cuenta = !mar; if (!mar) { rivales.para(); for (const q of rivales.l) if (q.mod) escena.remove(q.mod.g); const a = carrera.reto ? carrera.reto.a : carrera.propio ? carrera.mejor.a || taller : null, k = JSON.stringify(a); if (k !== kSom) { kSom = k; fant.viste(a ? Taller.valida(a) : Taller.BASE); } return; }
   if (liebre) ponLiebre(false); const nivel = modo === 'gp' ? gp.nivel : sel.nivel, resto = rivales.l.map(q => q.nombre), orden = modo === 'gp' && gp.n ? tablaGp().map(q => q.nombre) : [...resto, 'yo']; // se sale el último; en el Gran Premio, según los puntos
   rivales.empieza(moto, nivel, orden); carrera.sPrev = moto.pista / NL * LARGO; for (const q of rivales.l) escena.add(q.mod.g);
 }
@@ -164,13 +166,13 @@ function acaba() {
 }
 // contrarreloj: una vuelta y resultado
 function acabaCrono(a) {
-  fin = { crono: a, casa: CASAS[cual].t }; ctl.dedos([]); raiz.classList.add('fin'); son.nota(a.record ? [523, 659, 784, 1046] : [523, 659], .13); di(`${mc(a.t)}<small>${a.record ? '¡Nuevo récord!' : 'Meta'}</small>`, a.record ? 'gr oro' : 'gr', 1.9); tFin = 1.7;
+  fin = { crono: a, casa: CASAS[cual].t }; if (a.record && red.uid) red.sube(cual, carrera.mejor).then(() => red.lista(cual)).catch(() => {}); ctl.dedos([]); raiz.classList.add('fin'); son.nota(a.record ? [523, 659, 784, 1046] : [523, 659], .13); di(`${mc(a.t)}<small>${a.record ? '¡Nuevo récord!' : 'Meta'}</small>`, a.record ? 'gr oro' : 'gr', 1.9); tFin = 1.7;
 }
 function resultadoCrono() {
-  const a = fin.crono, s = x => Math.abs(x).toFixed(2).replace('.', ','), ref = a.ant || fin.casa, d = a.t - ref, l = carrera.vueltas.slice(0, 5), yo = l.findIndex(v => v.t === a.t);
-  $('#rTit').textContent = a.record ? '¡Nuevo récord!' : 'Vuelta terminada'; $('#rTiempo').hidden = false; $('#rTiempo b').textContent = mc(a.t);
-  $('#rTiempo span').textContent = `${d <= 0 ? `${s(d)} s menos que` : `A ${s(d)} s de`} ${a.ant ? 'tu mejor vuelta' : 'la marca de la casa'} · boyas ${a.aciertos} de ${boyas.length}`;
-  $('#rTabla').replaceChildren(...l.map((v, i) => fila(i === yo ? 'yo' : '', [['i', i + 1], ['b', v.num || '–'], ['span', v.nick || 'Tú'], ['small', i === yo ? 'Esta vuelta' : ''], ['strong', mc(v.t)]])));
+  const a = fin.crono, s = x => Math.abs(x).toFixed(2).replace('.', ','), R = carrera.reto, ref = R ? R.t : a.ant || fin.casa, d = a.t - ref, l = filasR(cual), yo = l.findIndex(v => v.yo), i0 = Math.max(0, Math.min(yo - 2, l.length - 5));
+  $('#rTit').textContent = R && d < 0 ? `¡Has ganado a ${R.nombre}!` : a.record ? '¡Nuevo récord!' : 'Vuelta terminada'; $('#rTiempo').hidden = false; $('#rTiempo b').textContent = mc(a.t);
+  $('#rTiempo span').textContent = a.sucia ? 'No se guarda: tienes el mar o los ajustes cambiados. Con el mar Normal sí cuenta.' : `${d <= 0 ? `${s(d)} s menos que` : `A ${s(d)} s de`} ${R ? R.nombre : a.ant ? 'tu mejor vuelta' : 'la marca de la casa'} · boyas ${a.aciertos} de ${boyas.length}`;
+  $('#rTabla').replaceChildren(...l.slice(i0, i0 + 5).map((v, i) => fila(v.yo ? 'yo' : '', [['i', i0 + i + 1], ['b', v.d], ['span', v.n], ['small', v.yo ? (a.record ? 'Esta vuelta' : 'Tu mejor') : ''], ['strong', mc(v.t)]])));
   $('#rSigue').textContent = 'Volver a jugar'; raiz.classList.add('pausa'); portadaA('resultado');
 }
 let tFin = 0, tPue = 0; const fila = (cl, xs) => { const e = document.createElement('li'); e.className = cl; for (const [t, x, c] of xs) { const q = document.createElement(t); q.textContent = x; if (c) q.style.background = c; e.append(q); } return e; };
@@ -190,14 +192,37 @@ function pintaCar(v) {
   s.querySelector('.ops').innerHTML = op('nivel', Object.entries(NIVELES), sel.nivel) + (v === 'carrera' ? op('mar', Object.keys(MARES).map(k => [k, k]), sel.mar) : '');
 }
 const marAhora = () => Object.keys(MARES).find(k => Object.entries(MARES[k]).every(([a, b]) => A[a] === b));
-function pintaTiempos() { // con textContent: el nick lo escribe quien juega
-  $('#tieT').textContent = `Tus mejores vueltas en ${CIRCUITOS[cual]}`; const l = [...carrera.vueltas.map(v => ({ ...v, n: v.nick || 'Sin nick', d: v.num || '–', m: Taller.FILAS.moto[0][3][v.modelo] || '' })), { t: CASAS[cual].t, n: 'Marca de la casa', d: '★', m: '', casa: 1 }].sort((a, b) => a.t - b.t);
-  $('#tabla').replaceChildren(...l.map((v, i) => { const e = document.createElement('li'); if (v.casa) e.className = 'casa'; for (const [t, x] of [['i', i + 1], ['b', v.d], ['span', v.n], ['small', v.m], ['strong', mc(v.t)]]) { const q = document.createElement(t); q.textContent = x; e.append(q); } return e; }));
+// ---------- ranking: la mejor vuelta de cada cuenta, y retar a su sombra ----------
+let verC = cual, avisoR = '', bajando = 0;
+function filasR(c) {
+  const m = mejorDe(c), l = (red.tabla[c] || []).filter(v => v.uid !== red.uid).map(v => ({ t: v.t, n: v.nick || 'Sin nick', d: v.num || '–', m: Taller.FILAS.moto[0][3][v.modelo], id: v.uid }));
+  if (m) l.push({ t: m.t, n: m.nick || miNombre(), d: m.num || taller.num, m: m.nick || taller.nick ? 'Tú' : '', yo: 1, id: 'yo' }); l.push({ t: CASAS[c].t, n: 'Marca de la casa', d: '★', m: '', casa: 1, id: 'casa' }); return l.sort((a, b) => a.t - b.t);
 }
-carrera.quien = () => ({ nick: taller.nick, num: taller.num, modelo: taller.modelo });
+function pintaTiempos(trae = true) { // con textContent: el nick lo escribe quien juega
+  const c = verC; $('#tieC').innerHTML = Object.entries(CIRCUITOS).map(([k, n]) => `<button data-r="${k}" aria-pressed="${k === c}">${n}</button>`).join('');
+  $('#tieG').hidden = !red.activa; $('#tieG').textContent = red.uid ? 'Salir de la cuenta' : 'Entrar con Google';
+  $('#tieP').textContent = avisoR || (!red.activa ? 'De momento, solo las marcas de este móvil.' : red.estado[c] === 'mal' ? 'Sin conexión con el ranking.' : !red.uid ? 'Entra con Google para que tu marca salga aquí.' : ''); $('#tieP').hidden = !$('#tieP').textContent;
+  $('#tabla').replaceChildren(...filasR(c).map((v, i) => { const e = fila(v.casa ? 'casa' : v.yo ? 'yo' : '', [['i', i + 1], ['b', v.d], ['span', v.n], ['small', v.m], ['strong', mc(v.t)]]), b = document.createElement('button'); b.textContent = v.yo ? 'Superar' : 'Retar'; b.dataset.reta = v.id; b.setAttribute('aria-label', v.yo ? 'Correr contra tu mejor vuelta' : `Retar a ${v.n}`); e.append(b); return e; }));
+  if (trae && red.activa) red.lista(c).then(() => { if (raiz.dataset.vista === 'tiempos' && verC === c) pintaTiempos(false); });
+}
+async function reta(id) {
+  if (bajando || eligiendo) return; const c = verC, v = filasR(c).find(x => x.id === id); if (!v) return; let R = null;
+  if (v.casa) R = { ...CASAS[c], a: null, nombre: 'la casa' }; else if (!v.yo) { bajando = 1; avisoR = `Buscando la sombra de ${v.n}…`; pintaTiempos(false); try { R = { ...await red.sombra(c, id), nombre: v.n }; avisoR = ''; } catch { avisoR = `No se ha podido cargar la sombra de ${v.n}. Prueba otra vez.`; } bajando = 0; if (raiz.dataset.vista !== 'tiempos') return; pintaTiempos(false); if (!R) return; }
+  gp = null; eligeCircuito(c, () => { carrera.reto = R; ACC.entra(); });
+}
+// al entrar con una cuenta: se queda la mejor de las tres (móvil sin cuenta, móvil con cuenta y ranking)
+async function junta() {
+  const u = red.uid; usaCuenta(u); if (u) for (const c of Object.keys(CIRCUITOS)) try {
+    const suelta = mejorDe(c, ''), mia = mejorDe(c, u), m = suelta && (!mia || suelta.t < mia.t) ? suelta : mia; if (m && m !== mia) ponMejor(c, m, u); if (suelta) ponMejor(c, null, '');
+    const n = await red.mia(c); if (red.uid !== u) return; if (n && (!m || n.t < m.t)) { const s = await red.sombra(c, u); ponMejor(c, { ...s, nick: n.nick, num: n.num, modelo: n.modelo }, u); } else if (m && (!n || m.t < n.t || (taller.nick && (n.nick !== taller.nick || n.num !== taller.num)))) { const q = { ...carrera.quien(), ...m }; if (taller.nick) { q.nick = taller.nick; q.num = taller.num; } ponMejor(c, q, u); await red.sube(c, q); }
+  } catch {}
+  if (portada) { carrera.lee(); if (raiz.dataset.vista === 'tiempos') pintaTiempos(); }
+}
+async function cuentaG() { avisoR = ''; try { red.uid ? await red.sale() : await red.entra(); } catch { avisoR = 'No se ha podido entrar. Prueba otra vez.'; } pintaTiempos(false); }
+carrera.quien = () => ({ nick: taller.nick, num: taller.num, modelo: taller.modelo, a: Taller.aspecto(taller) });
 const aPes = v => { pes = v; $('#tLista').scrollTop = 0; $('#tAzar').hidden = v === 'nick' || v === 'trofeos'; if (v === 'nick') { giroT = -2.05; tocaT = 8; } else if (giroT < -1) giroT = 0; pintaT(); }; // para el nick, la moto se ve de espaldas
 $('#tLista').addEventListener('input', e => { const i = e.target, k = i.dataset.k; if (!k) return; Taller.cambia(taller, k, i.value); if (k === 'nick') i.value = taller.nick; else i.value = i.value.replace(/\D/g, ''); tocaT = 8; Taller.guarda(taller); modelo.viste(taller); });
-$('#tLista').addEventListener('focusout', e => { const k = e.target.dataset.k; if (k && e.target.tagName === 'INPUT') { e.target.value = taller[k]; scrollTo(0, 0); } }); // número vacío o 0: vuelve al anterior
+$('#tLista').addEventListener('focusout', e => { const k = e.target.dataset.k; if (k && e.target.tagName === 'INPUT') { e.target.value = taller[k]; scrollTo(0, 0); if (red.uid) junta(); } }); // número vacío o 0: vuelve al anterior
 $('#tLista').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); });
 const vuelve = () => portadaA(vistaPrev === 'pausa' ? 'pausa' : 'menu');
 function pintaOp() {
@@ -208,18 +233,18 @@ $('#inicio').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const o = b.dataset.o, g = b.parentElement.id; son.nota([620], .05);
   if (b.dataset.ir) { vistaPrev = raiz.dataset.vista; portadaA(b.dataset.ir); }
   if (b.dataset.acc === 'vuelve') vuelve(); if (b.dataset.acc === 'sigue') ACC.pausa(false); if (b.dataset.acc === 'reinicia') ACC.reinicia(); if (b.dataset.acc === 'menu') ACC.menu();
-  if (b.dataset.p) aPes(b.dataset.p);
+  if (b.dataset.p) aPes(b.dataset.p); if (b.dataset.r) { verC = b.dataset.r; pintaTiempos(); } if (b.dataset.reta) reta(b.dataset.reta); if (b.id === 'tieG') cuentaG();
   if (b.id === 'ficha') { portadaA('taller'); aPes('nick'); }
   if (b.dataset.c === 'circ') { elegido = b.dataset.x; for (const q of b.parentElement.children) q.setAttribute('aria-pressed', q === b); const c = b.parentElement, x = b.offsetLeft - c.offsetLeft; c.scrollLeft = Math.min(Math.max(c.scrollLeft, x + b.offsetWidth - c.clientWidth), x); return; }
   if (b.dataset.c) { sel[b.dataset.c] = b.dataset.x; guardaJ('splashjet.carrera', sel); const c = $(`[data-v=${raiz.dataset.vista}] .circs`), x = c.scrollLeft; pintaCar(raiz.dataset.vista); c.scrollLeft = x; }
-  if (b.id === 'vaCar') { gp = null; return eligeCircuito(elegido, () => ACC.entra('carrera')); } if (b.id === 'vaCro') { gp = null; return eligeCircuito(elegido, () => ACC.entra()); } if (b.id === 'vaGp') { gp = nuevoGp(sel.nivel); return eligeCircuito(PRUEBAS[0][0], () => ACC.entra('gp')); } if (b.id === 'rSigue') sigueCar();
+  if (b.id === 'vaCar') { gp = null; carrera.reto = null; return eligeCircuito(elegido, () => ACC.entra('carrera')); } if (b.id === 'vaCro') { gp = null; carrera.reto = null; return eligeCircuito(elegido, () => ACC.entra()); } if (b.id === 'vaGp') { gp = nuevoGp(sel.nivel); carrera.reto = null; return eligeCircuito(PRUEBAS[0][0], () => ACC.entra('gp')); } if (b.id === 'rSigue') sigueCar();
   if (b.dataset.k) { const k = b.dataset.k, v = b.dataset.v2; Taller.cambia(taller, k, v); visteT(); $(`#tLista [data-k=${k}][data-v2="${v}"]`)?.focus({ preventScroll: true }); }
-  if (b.id === 'tAzar') { Object.assign(taller, Taller.alAzar(pes)); visteT(); }
+  if (b.id === 'tAzar') { Object.assign(taller, Taller.alAzar(pes)); Taller.cambia(taller, 'ropa', taller.ropa); visteT(); }
   if (g === 'oMar') { Object.assign(A, MARES[o]); guarda(); pintaOp(); }
   if (g === 'oCal') { calidad = o; try { localStorage.setItem('splashjet.calidad', o); } catch {} niv = NIVC[o]; nit.pon(niv); aplica(); if (pausa) dibuja(); pintaOp(); }
   if (g === 'oSon') { if ((o === 'no') !== son.mudo) ACC.sonido(); pintaOp(); }
   if (b.id === 'oPant') pantalla();
-  if (b.id === 'oBorra') { if (b.dataset.seguro) { delete b.dataset.seguro; carrera.olvida(); pintaOp(); } else { b.dataset.seguro = 1; b.textContent = 'Toca otra vez para borrarlo'; } } else if ($('#oBorra').dataset.seguro) { delete $('#oBorra').dataset.seguro; pintaOp(); }
+  if (b.id === 'oBorra') { if (b.dataset.seguro) { delete b.dataset.seguro; carrera.olvida(); if (red.uid) red.borra(cual).catch(() => {}); delete red.tabla[cual]; pintaOp(); } else { b.dataset.seguro = 1; b.textContent = 'Toca otra vez para borrarlo'; } } else if ($('#oBorra').dataset.seguro) { delete $('#oBorra').dataset.seguro; pintaOp(); }
 });
 addEventListener('keydown', e => { if (e.code === 'Escape') { if (raiz.dataset.vista === 'opciones' || (portada && raiz.dataset.vista !== 'menu')) vuelve(); else ACC.pausa(); } });
 for (const b of document.querySelectorAll('nav button')) b.addEventListener('click', () => b.blur());
@@ -297,7 +322,7 @@ function medidor(dt) { // baja la resolución si el móvil no llega a 60
   if (window.__fijo || calidad !== 'auto' || pausa || enTaller()) return; if (nit.mide(m)) { niv = nit.niv; aplica(); }
 }
 moto.coloca(PORT[cual]); camYaw = moto.yaw;
-const listo = async () => { await avance(.88, 'Últimos retoques'); await calienta(); await avance(1, 'Listo'); await espera(Math.max(.2, 1.4 - (performance.now() - tIni) / 1000)); avanza(1 / 60); raiz.classList.remove('carga', 'abriendo'); $('#entra').disabled = false; $('#entraT').textContent = 'Contrarreloj'; portadaA('menu'); ult = performance.now(); if (!window.__parado) requestAnimationFrame(cuadro); };
-window.__juego = { cercano, ponCircuito, get circuito() { return cual; }, rivales, get fin() { return fin; }, get gp() { return gp; }, moto, modelo, taller, carrera, avanza, ACC, A, r, estelas, ctl, piloto, cam, mar, ponLiebre, paso, get niv() { return niv; }, get pausa() { return pausa; }, get calidad() { return calidad; }, get camY() { return camY; }, get ms() { return ms; } };
+const listo = async () => { await avance(.88, 'Últimos retoques'); await calienta(); await avance(1, 'Listo'); await espera(Math.max(.2, 1.4 - (performance.now() - tIni) / 1000)); avanza(1 / 60); raiz.classList.remove('carga', 'abriendo'); $('#entra').disabled = false; $('#entraT').textContent = 'Contrarreloj'; portadaA('menu'); red.abre(junta).catch(() => {}); ult = performance.now(); if (!window.__parado) requestAnimationFrame(cuadro); };
+window.__juego = { cercano, fant, ponCircuito, get circuito() { return cual; }, rivales, get fin() { return fin; }, get gp() { return gp; }, moto, modelo, taller, carrera, avanza, ACC, A, r, estelas, ctl, piloto, cam, mar, ponLiebre, paso, get niv() { return niv; }, get pausa() { return pausa; }, get calidad() { return calidad; }, get camY() { return camY; }, get ms() { return ms; } };
 listo();
 document.addEventListener('visibilitychange', () => { if (document.hidden && !portada && !fin && !pausa && !(panel && auto)) ACC.pausa(true); if (son.c) document.hidden ? son.c.suspend() : son.c.resume(); });

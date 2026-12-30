@@ -10,22 +10,21 @@ const PT = [[-.55, 1.25], [.55, 1.25], [-.55, -1.2], [.55, -1.2]];
 export const BRAZO = 1.22;
 
 export const TRUCOS = {
-  // imp: segundos de impulso; f: fuerza del impulso. Cuanto más difícil, más de las dos. pro: a qué pasa si se repite el gesto
-  izq: { id: 'izq', nombre: 'Barrido', t: 0.8, pts: 10, imp: .8, f: .6, pro: 'trompo' },
-  der: { id: 'der', nombre: 'Bandera', t: 1.05, pts: 15, imp: 1.1, f: .75, pro: 'tonel' },
+  // imp: segundos de impulso; f: fuerza del impulso. Cuanto más difícil, más de las dos. pro: a qué pasa si se repite el gesto. off: desactivado (quitarlo para que vuelva)
+  izq: { id: 'izq', nombre: 'Barrido', t: 0.8, pts: 10, imp: .8, f: .6 },
+  der: { id: 'der', nombre: 'Bandera', t: 1.05, pts: 15, imp: 1.1, f: .75 },
   arr: { id: 'arr', nombre: 'Pino', t: 1.4, pts: 24, imp: 1.5, f: .95, pro: 'super' },
   aba: { id: 'aba', nombre: 'Mortal', t: 1.75, pts: 36, imp: 2, f: 1.25, pro: 'doble' },
-  trompo: { id: 'trompo', nombre: 'Trompo', t: 1.2, pts: 20, imp: 1.3, f: .85 },
-  tonel: { id: 'tonel', nombre: 'Tonel', t: 1.5, pts: 30, imp: 1.8, f: 1.1 },
-  super: { id: 'super', nombre: 'Superman', t: 1.65, pts: 33, imp: 1.9, f: 1.2 },
-  doble: { id: 'doble', nombre: 'Doble mortal', t: 2.05, pts: 60, imp: 3, f: 1.6 },
+  super: { id: 'super', nombre: 'Superman', t: 1.65, pts: 33, imp: 1.9, f: 1.2, off: true },
+  doble: { id: 'doble', nombre: 'Doble mortal', t: 2.05, pts: 60, imp: 3, f: 1.6, off: true },
 };
-export const ORDEN = ['', 'izq', 'der', 'aba', 'arr', 'trompo', 'tonel', 'super', 'doble']; // número de cada truco en el fantasma
+export const ORDEN = ['', 'izq', 'der', 'aba', 'arr', null, null, 'super', 'doble']; // número de cada truco en el fantasma: no se cambia, las sombras guardadas lo usan
+export const dificil = id => { const p = TRUCOS[id].pro; return p && !TRUCOS[p].off ? p : null; };
 const sua = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); }, PI2 = Math.PI * 2;
 // cuánto ha girado la moto entera en cada truco (k: 0..1): [cabeceo, guiñada, balanceo]
 export function giroTruco(id, k) {
   if (id === 'aba') return [-PI2 * sua(k * .92 + .04 * k), 0, 0]; if (id === 'doble') return [-2 * PI2 * sua(k * .96 + .02), 0, 0];
-  if (id === 'trompo') return [0, PI2 * sua(k), 0]; if (id === 'tonel') return [0, 0, PI2 * sua(k)]; return [0, 0, 0];
+  return [0, 0, 0];
 }
 const vuelta = a => mod(a + Math.PI, PI2) - Math.PI;
 
@@ -69,8 +68,9 @@ export class Moto {
   // gesto del jugador: se guarda medio segundo por si llega justo antes de despegar
   // repetir el mismo gesto lo convierte en su versión difícil
   pideTruco(id) {
-    if (this.truco) { if (this.truco.id === id && this.truco.pro && this.tTruco < .8) { this.truco = TRUCOS[this.truco.pro]; this.suceso('truco', { truco: this.truco }); return; } if (this.truco.pro !== id && this.truco.t - this.tTruco > .5) return; }
-    const p = this.pide; this.pide = { id: p && p.id === id && TRUCOS[id].pro ? TRUCOS[id].pro : id, t: .5 };
+    const pro = dificil(id);
+    if (this.truco) { if (this.truco.id === id && pro && this.tTruco < .8) { this.truco = TRUCOS[pro]; this.suceso('truco', { truco: this.truco }); return; } if (this.truco.id === id || dificil(id) === this.truco.id || this.truco.t - this.tTruco > .5) return; }
+    const p = this.pide; this.pide = { id: p && p.id === id && pro ? pro : id, t: .5 };
   }
   // tiempo que queda en el aire, para no gastar un truco en un saltito de ola
   get vuelo() { const h = Math.max(0, this.y - this.agua(this.x, this.z)); return (this.vy + Math.sqrt(Math.max(0, this.vy * this.vy + 2 * A.gravedad * h))) / A.gravedad; }

@@ -1,5 +1,5 @@
 // Vueltas, boyas, medidor y fantasma.
-import { A } from './ajustes.js';
+import { A, INICIAL } from './ajustes.js';
 import { ORDEN } from './moto.js';
 import { boyas, LARGO, NL, mod, cercano } from './circuito.js';
 
@@ -8,26 +8,34 @@ const CLAVEV = 'splashjet.vueltas.v1';
 export const HZ = 12; // muestras del fantasma por segundo
 
 const clave = id => ({ bruma: '', coliseo: '.coliseo2' }[id] ?? '.' + id); // el Coliseo cambió de trazado: sus marcas viejas ya no valen
-export const marcaDe = id => { try { return JSON.parse(localStorage.getItem(CLAVE + clave(id))).t || 0; } catch { return 0; } };
+let cuenta = ''; // la cuenta con la que se ha entrado; sin cuenta, la de este móvil
+const llave = (id, c = cuenta) => CLAVE + clave(id) + (c ? '@' + c : '');
+export const usaCuenta = c => { cuenta = c || ''; };
+export const mejorDe = (id, c = cuenta) => { try { const g = JSON.parse(localStorage.getItem(llave(id, c))); return g && g.t > 0 && Array.isArray(g.d) && g.d.length ? g : null; } catch { return null; } };
+export const ponMejor = (id, m, c = cuenta) => { try { m ? localStorage.setItem(llave(id, c), JSON.stringify(m)) : localStorage.removeItem(llave(id, c)); } catch {} };
+export const marcaDe = id => mejorDe(id)?.t || 0;
+// solo valen las vueltas con el mar normal y sin tocar los ajustes: si no, los tiempos no se pueden comparar
+export const limpia = () => Object.keys(INICIAL).every(k => /^cam|^desen/.test(k) || A[k] === INICIAL[k]);
 export class Carrera {
   // cada circuito tiene su marca, su fantasma y sus vueltas
-  cambia(circuito, casa) { const x = clave(circuito); this.kM = CLAVE + x; this.kV = CLAVEV + x; this.casa = casa; this.lee(); this.reinicia(); }
-  constructor(moto, casa = null) {
-    this.moto = moto; this.casa = casa; this.avisos = [];
-    this.quien = () => ({}); this.kM = CLAVE; this.kV = CLAVEV; this.lee(); this.reinicia();
+  cambia(circuito, casa) { this.id = circuito; this.casa = casa; this.reto = null; this.reinicia(); }
+  constructor(moto, casa = null, id = 'bruma') {
+    this.moto = moto; this.casa = casa; this.id = id; this.reto = null; this.avisos = []; // reto: {t, d, a, nombre}, la sombra de otra persona
+    this.quien = () => ({}); this.reinicia();
   }
   lee() {
-    this.mejor = this.casa; this.propio = false;
-    try { const g = JSON.parse(localStorage.getItem(this.kM)); if (g && g.t && g.d.length) { this.mejor = g; this.propio = true; } } catch {}
-    this.vueltas = []; try { const v = JSON.parse(localStorage.getItem(this.kV)); if (Array.isArray(v)) this.vueltas = v.filter(x => x && x.t > 0).slice(0, 10); } catch {}
-    if (this.propio && !this.vueltas.length) this.vueltas = [{ t: this.mejor.t }];
+    const g = mejorDe(this.id); this.mejor = g || this.casa; this.propio = !!g;
+    // antes se guardaban las diez últimas: de ahí solo se aprovecha el nombre de la mejor
+    try { const k = CLAVEV + clave(this.id), v = JSON.parse(localStorage.getItem(k)); if (v) { const q = g && !g.modelo && v.find(x => x && x.t === g.t); if (q) { Object.assign(g, { nick: q.nick, num: q.num, modelo: q.modelo }); ponMejor(this.id, g); } localStorage.removeItem(k); } } catch {}
   }
+  get contra() { return this.reto || this.mejor; }
   reinicia() {
+    this.lee(); this.limpia = true;
     this.moto.coloca(LARGO - 24); this.moto.medidor = 30;
     this.sPrev = LARGO - 24; this.vueltaN = 0; this.t = 0; this.corre = false; this.sig = 0; this.graba = []; this.aciertos = 0; this.fallos = 0;
     this.tm = 0; this.racha = 0; this.dif = null; this.salida = 3; this.iDif = 0; this.anula = false; this.ultima = null;
   }
-  olvida() { this.mejor = this.casa; this.propio = false; this.vueltas = []; try { localStorage.removeItem(this.kM); localStorage.removeItem(this.kV); } catch {} }
+  olvida() { this.mejor = this.casa; this.propio = false; ponMejor(this.id, null); }
   avisa(tipo, d = {}) { this.avisos.push({ tipo, ...d }); }
   sube(n) { this.moto.medidor = Math.max(0, Math.min(100, this.moto.medidor + n)); }
 
@@ -43,12 +51,12 @@ export class Carrera {
     // ¿cruza la línea de meta?
     if (ds > 0 && this.sPrev > LARGO / 2 && s < LARGO / 2) {
       if (this.corre && this.sig >= boyas.length) this.cierra();
-      if (!this.corre || this.sig >= boyas.length) { this.corre = true; this.vueltaN++; this.t = 0; this.tm = 0; this.sig = 0; this.graba = []; this.aciertos = this.fallos = 0; this.anula = this.auto; }
+      if (!this.corre || this.sig >= boyas.length) { this.corre = true; this.vueltaN++; this.t = 0; this.tm = 0; this.sig = 0; this.graba = []; this.limpia = true; this.aciertos = this.fallos = 0; this.anula = this.auto; }
     if (this.auto) this.anula = true;
     }
     this.sPrev = s;
     if (!this.corre) return;
-    this.t += dt;
+    this.t += dt; if (this.limpia && !limpia()) this.limpia = false;
     // boya siguiente
     const b = boyas[this.sig];
     if (b) {
@@ -71,10 +79,10 @@ export class Carrera {
       const r = v => Math.round(v * 100) / 100;
       this.graba.push([r(m.x), r(m.y), r(m.z), r(m.yaw), r(m.pit), r(m.rol), Math.round(s), m.truco ? ORDEN.indexOf(m.truco.id) + r(m.tTruco / m.truco.t) * .99 : 0]);
     }
-    if (this.mejor) this.dif = this.diferencia(s);
+    if (this.contra) this.dif = this.diferencia(s);
   }
   diferencia(s) {
-    const d = this.mejor.d; let i = this.iDif || 0;
+    const d = this.contra.d; let i = this.iDif || 0;
     if (i >= d.length || d[i][6] > s + 40) i = 0;
     while (i < d.length - 1 && d[i][6] < s && !(d[i][6] < 30 && s > LARGO - 60)) i++;
     this.iDif = i;
@@ -82,15 +90,14 @@ export class Carrera {
     return this.t - (Math.max(0, i - 1) + k) / HZ;
   }
   cierra() {
-    const t = this.t, anula = this.anula, ant = this.propio ? this.mejor.t : null, record = !anula && this.cuenta !== false && (!this.propio || t < this.mejor.t);
+    const t = this.t, anula = this.anula, ant = this.propio ? this.mejor.t : null, sucia = !this.limpia, record = !anula && !sucia && this.cuenta !== false && (!this.propio || t < this.mejor.t);
     this.ultima = t;
-    if (!anula && this.cuenta !== false) { this.vueltas = [...this.vueltas, { t, ...this.quien() }].sort((a, b) => a.t - b.t).slice(0, 10); try { localStorage.setItem(this.kV, JSON.stringify(this.vueltas)); } catch {} }
     if (record) {
-      this.mejor = { t, d: this.graba }; this.propio = true;
-      try { localStorage.setItem(this.kM, JSON.stringify(this.mejor)); } catch {}
+      this.mejor = { t, d: this.graba, ...this.quien() }; this.propio = true;
+      ponMejor(this.id, this.mejor);
     }
     this.iDif = 0;
-    this.avisa('vuelta', { t, record, anula, ant, aciertos: this.aciertos, fallos: this.fallos });
+    this.avisa('vuelta', { t, record, anula, sucia, ant, aciertos: this.aciertos, fallos: this.fallos });
   }
   suceso(e) { // los que vienen de la moto
     if (e.tipo === 'trucoHecho') { const p = Math.round(e.truco.pts * A.medTruco); this.moto.puntosSalto += p; this.sube(p); this.avisa('trucoHecho', { truco: e.truco, p }); }
@@ -100,8 +107,8 @@ export class Carrera {
   }
   // posición del fantasma ahora: [x,y,z,yaw,pit,rol,s,truco]
   fantasma(sal) {
-    if (!this.mejor || !this.corre) return null;
-    const d = this.mejor.d, u = this.t * HZ, i = Math.floor(u), k = u - i;
+    if (!this.contra || !this.corre) return null;
+    const d = this.contra.d, u = this.t * HZ, i = Math.floor(u), k = u - i;
     if (i >= d.length - 1) return null;
     const a = d[i], b = d[i + 1];
     for (let e = 0; e < 8; e++) {

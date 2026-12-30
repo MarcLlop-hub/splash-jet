@@ -11,8 +11,8 @@ const RITMO = { amateur: [.82, 25, .70, 20], pro: [.94, 40, .82, 25], elite: [1,
 const GENTE = [
   ['Mara', { ...PILOTOS.Mara, modelo: 'garbi', c1: C.Morado, c2: C.Amarillo, c3: C.Negro, dibujo: 'rayo', num: 14 }, -1.6],
   ['Nil', { ...PILOTOS.Nil, modelo: 'levante', c1: C.Azul, c2: C.Blanco, c3: C.Negro, dibujo: 'olas', num: 22 }, 1.8],
-  ['Iris', { ...PILOTOS.Iris, modelo: 'mestral', c1: C.Amarillo, c2: C.Negro, c3: C.Negro, dibujo: 'cuadros', num: 31 }, .4],
-  ['Ona', { ...PILOTOS.Mara, cabeza: 'casco', chal: C.Rosa, neo: C.Negro, ropa: 'largo', modelo: 'garbi', c1: C.Rosa, c2: C.Blanco, c3: C.Blanco, dibujo: 'liso', num: 8 }, -2.6],
+  ['Iris', { ...PILOTOS.Iris, modelo: 'mestral', c1: C.Amarillo, c2: C.Negro, c3: C.Negro, dibujo: 'tigre', num: 31 }, .4],
+  ['Ona', { ...PILOTOS.Ona, modelo: 'xaloc', c1: C.Rosa, c2: C.Blanco, c3: C.Blanco, dibujo: 'liso', num: 8 }, -2.6],
   ['Teo', { ...PILOTOS.Teo, chal: C.Verde, neo: C.Negro, modelo: 'mestral', c1: C.Verde, c2: C.Blanco, c3: C.Blanco, dibujo: 'franjas', num: 50 }, 2.9],
 ];
 const metros = m => m.pista / NL * LARGO;
@@ -29,7 +29,7 @@ export class Rivales {
   empieza(moto, nivel, orden, azar = Math.random) {
     if (this.haz) for (const r of this.l) if (!r.mod) r.mod = this.haz({ ...BASE, ...r.cfg });
     this.t = 0; this.activo = true; this.yo = { nombre: 'yo', m: moto, yo: true, d: 0, fin: 0 }; const N = RITMO[nivel], fila = this.l.map((r, i) => i).sort(() => azar() - .5);
-    fila.forEach((i, k) => { const r = this.l[i], u = k / 4; r.gas = N[0] + (N[2] - N[0]) * u; r.med = N[1] + (N[3] - N[1]) * u; r.p.trucos = azar() < .5 ? ['izq', 'der', 'trompo', 'tonel'] : null; r.sale = .05 + azar() * .3; r.evita = 0; r.fin = 0; });
+    fila.forEach((i, k) => { const r = this.l[i], u = k / 4; r.gas = N[0] + (N[2] - N[0]) * u; r.med = N[1] + (N[3] - N[1]) * u; r.p.trucos = azar() < .5 ? ['izq', 'der'] : null; r.sale = .05 + azar() * .3; r.evita = 0; r.fin = 0; });
     this.todos = [this.yo, ...this.l]; for (const r of this.todos) { const k = orden.indexOf(r.nombre), [s, lat] = parrilla(k); r.m.coloca(s, lat); r.m.medidor = r.yo ? 30 : r.med; r.s = metros(r.m); r.d = r.s - LARGO; Object.assign(r.ant ||= {}, r.m.x === undefined ? {} : { x: r.m.x, y: r.m.y, z: r.m.z, yaw: r.m.yaw, pit: r.m.pit, rol: r.m.rol }); }
   }
   para() { this.activo = false; }

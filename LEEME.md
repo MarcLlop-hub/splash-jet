@@ -57,10 +57,26 @@ Pruebas: `node pruebas/coliseo.mjs [coliseo|selva|parque|venecia]` (`--fantasma`
 
 ## Impulso y carga
 
-Hay ocho trucos (`TRUCOS` en `js/moto.js`): cuatro gestos y, repitiendo el gesto, su versión difícil (Trompo, Tonel, Superman, Doble mortal). Cada uno tiene su impulso: `imp` segundos y `f` fuerza. Si la moto toca el agua a medio truco, frena según lo torcida que esté, pierde el impulso y tarda en enderezarse; no tira al piloto.
+Hay cuatro trucos (`TRUCOS` en `js/moto.js`). Superman y Doble mortal siguen en el código pero desactivados (`off: true`): al quitar ese `off` vuelven, repitiendo el gesto de Pino o Mortal. Cada uno tiene su impulso: `imp` segundos y `f` fuerza. Si la moto toca el agua a medio truco, frena según lo torcida que esté, pierde el impulso y tarda en enderezarse; no tira al piloto.
 Un truco completo llama a `moto.impulsa()`: hasta 3,6 s con más aceleración y unos 10 km/h más de punta. Se gasta solo en el agua. Se regula en el panel (Motor, «Impulso al hacer un truco»; 0 lo quita).
 La pantalla de carga (`#carga`) avanza con pasos reales (`avance()` en `js/main.js`) y también sale al cambiar de circuito.
 
 ## Nitidez
 
 `js/nitidez.js` decide la resolución: empieza a 2 puntos por punto de pantalla, nunca baja de 1 y, si bajar no mejora los fps (ahorro de batería), vuelve a subir. Prueba: `node pruebas/nitidez.mjs`.
+
+## Garaje
+
+Piezas y colores en `js/taller.js` (solo aspecto: todas las motos corren igual). `Xaloc` es la moto de pie: su casco y su brazo están en `cascoPie`/`brazo` de `js/modelo.js` y sus posturas en `DE_PIE`. Los dibujos y acabados se pintan en `hazPintura`, los accesorios en `extra`, y el torso sin chaleco (bañador o bikini) en `lienzoPiel`.
+
+## Marcas, ranking y retos
+
+De cada circuito se guarda solo la mejor vuelta de cada cuenta, con su sombra y el aspecto de la moto y el piloto. Solo cuentan las vueltas con el mar Normal y los ajustes sin tocar (`limpia()` en `js/carrera.js`). En «Ranking» cada fila tiene «Retar»: se corre una contrarreloj contra esa sombra.
+
+El ranking entre jugadores (`js/red.js`) usa Firebase y está apagado hasta poner la configuración:
+
+1. En console.firebase.google.com, crear un proyecto y una app web, y copiar su `firebaseConfig` (con `databaseURL`) en `js/cuenta.js`.
+2. Authentication → Sign-in method: activar Google. En Settings → Authorized domains, añadir `marcllop-hub.github.io`.
+3. Realtime Database: crearla y pegar `reglas-firebase.json` en la pestaña Reglas. Cada cuenta solo puede escribir su marca, y solo si mejora.
+
+`node pruebas/ranking.mjs` lo prueba con un Firebase de mentira. El tiempo lo calcula el móvil de cada uno: las reglas evitan tocar las marcas ajenas, pero no que alguien con conocimientos mande un tiempo inventado.

@@ -24,7 +24,7 @@
     <button id="bPausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
   </nav>
   <section id="inicio">
-    <div id="rail" role="group" aria-label="Menú"><button data-ir="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5c4-2.500 7 2.500 12 0v9c-5 2.500-8-2.500-12 0"/></svg>Jugar</button><button data-ir="tiempos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Tiempos</button><button data-ir="taller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V10l9-6 9 6v10M8 20v-7h8v7M8 16.500h8"/></svg>Garaje</button><button data-ir="como"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.800v.1"/></svg>Ayuda</button></div>
+    <div id="rail" role="group" aria-label="Menú"><button data-ir="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5c4-2.500 7 2.500 12 0v9c-5 2.500-8-2.500-12 0"/></svg>Jugar</button><button data-ir="tiempos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Ranking</button><button data-ir="taller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V10l9-6 9 6v10M8 20v-7h8v7M8 16.500h8"/></svg>Garaje</button><button data-ir="como"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.800v.1"/></svg>Ayuda</button></div>
     <button id="bOp" data-ir="opciones" aria-label="Opciones"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     <div data-v="menu">
       <div id="cab"><h1>SPLASH <span>JET</span></h1><button id="ficha" aria-label="Cambiar nick y dorsal"><b></b><span></span></button></div>
@@ -34,22 +34,24 @@
         <button data-ir="gp" id="cGp"><strong>Gran Premio</strong><span>5 pruebas en<br>5 circuitos</span><em id="eGp"></em></button>
       </div>
     </div>
-    <div data-v="crono" hidden><h2>Contrarreloj</h2><div class="circs"></div><div class="lista"><button id="vaCro" class="pri">Correr</button></div></div>
+    <div data-v="crono" hidden><h2>Contrarreloj</h2><div class="circs"></div><div class="lista fila"><button id="vaCro" class="pri">Correr</button><button data-ir="tiempos">Ranking y retos</button></div></div>
     <div data-v="carrera" hidden><h2>Carrera</h2><div class="circs"></div><div class="ops"></div><div class="lista"><button id="vaCar" class="pri">Correr</button></div></div>
     <div data-v="gp" hidden><h2>Gran Premio</h2><div class="circs"></div><div class="ops"></div><div class="lista"><button id="vaGp" class="pri">Empezar</button></div></div>
     <div data-v="resultado" hidden><h2 id="rTit"></h2><p id="rTiempo" hidden><b></b><span></span></p><ol id="rTabla" class="tab"></ol><div class="lista fila"><button id="rSigue" class="pri"></button><button data-acc="menu">Menú principal</button></div></div>
     <div data-v="tiempos" hidden>
-      <h2 id="tieT"></h2>
+      <div id="tieH"><h2>Ranking</h2><button id="tieG" hidden></button></div>
+      <div id="tieC"></div>
+      <p id="tieP"></p>
       <ol id="tabla" class="tab"></ol>
     </div>
     <div data-v="taller" hidden>
-      <div id="tPes"><button data-p="moto">Moto</button><button data-p="piloto">Piloto</button><button data-p="nick">Nick</button><button data-p="trofeos">Trofeos</button><button id="tAzar">Al azar</button></div>
+      <div id="tPes"><button data-p="moto">Moto</button><button data-p="piloto">Piloto</button><button data-p="ropa">Ropa</button><button data-p="nick">Nick</button><button data-p="trofeos">Trofeos</button><button id="tAzar">Al azar</button></div>
       <div id="tLista"></div>
     </div>
     <div data-v="como" hidden>
       <h2>Cómo se juega</h2>
-      <div class="cont tacto"><p><b>Pulgar izquierdo</b> Dirige. Hacia abajo te inclinas y giras cerrado.</p><p><b>Pulgar derecho</b> Mantén para dar gas. En el aire, desliza para hacer un truco. Repite el gesto y sale el difícil.</p></div>
-      <div class="cont teclas"><p><b>W A D</b> o flechas para gas y dirección. <b>Espacio</b> o <b>S</b> para inclinarte.</p><p><b>I J K L</b> trucos en el aire; dos veces la misma, el difícil. <b>R</b> reinicia, <b>T</b> recoloca, <b>Esc</b> pausa.</p></div>
+      <div class="cont tacto"><p><b>Pulgar izquierdo</b> Dirige. Hacia abajo te inclinas y giras cerrado.</p><p><b>Pulgar derecho</b> Mantén para dar gas. En el aire, desliza para hacer un truco.</p></div>
+      <div class="cont teclas"><p><b>W A D</b> o flechas para gas y dirección. <b>Espacio</b> o <b>S</b> para inclinarte.</p><p><b>I J K L</b> trucos en el aire. <b>R</b> reinicia, <b>T</b> recoloca, <b>Esc</b> pausa.</p></div>
       <div class="cont"><p class="boy r"><b>Baliza roja</b> Pásala por su derecha.</p><p class="boy a"><b>Baliza amarilla</b> Pásala por su izquierda.</p><p><b>Rendimiento</b> Balizas y trucos lo suben y corres más. Si se vacía, se cala el motor.</p><p><b>Impulso</b> Cada truco completo te da un empujón al caer, más fuerte cuanto más difícil. Si caes a medias, frenas en seco. El anillo naranja del velocímetro dice cuánto queda.</p><p><b>En la rampa</b> Túmbala girando y sales baja y rápida. Pulgar izquierdo hacia arriba y saltas más.</p><p><b>Al caer</b> Inclínate hacia atrás: levantas el morro y pierdes menos velocidad.</p></div>
     </div>
     <div data-v="opciones" hidden>
