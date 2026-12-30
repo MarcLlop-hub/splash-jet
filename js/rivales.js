@@ -2,10 +2,11 @@
 import { linea, NL, LARGO, mod } from './circuito.js';
 import { Moto } from './moto.js';
 import { Piloto } from './piloto.js';
+import { pronto } from './lanzamiento.js';
 import { BASE, PILOTOS, COLORES as C } from './taller.js';
 
 export const VUELTAS = 3, NIVELES = { amateur: 'Amateur', pro: 'Pro', elite: 'Élite' }, PUNTOS = [10, 7, 5, 3, 2, 1];
-export const PRUEBAS = [['bruma', 'Calma'], ['parque', 'Normal'], ['venecia', 'Normal'], ['selva', 'Picada'], ['coliseo', 'Temporal']]; // las cinco del Gran Premio
+export const PRUEBAS = [['bruma', 'Calma'], ['parque', 'Normal'], ['venecia', 'Normal'], ['selva', 'Picada'], ['coliseo', 'Temporal']].filter(([c]) => !pronto('circuito', c)); // las del Gran Premio
 // [gas, rendimiento] del rival más rápido y del más lento de cada nivel
 const RITMO = { amateur: [.82, 25, .70, 20], pro: [.94, 40, .82, 25], elite: [1, 78, .92, 45] };
 const GENTE = [
@@ -27,7 +28,7 @@ export class Rivales {
   constructor(estelas, haz = null) { this.l = GENTE.map(([nombre, cfg, desvio]) => { const m = new Moto(estelas); return { nombre, cfg, desvio, m, p: new Piloto(m, { desvio }), mod: null, ant: {}, yo: false }; }); this.haz = haz; this.yo = null; this.activo = false; }
   // orden: nombres del primero al último de la parrilla ('yo' = jugador)
   empieza(moto, nivel, orden, azar = Math.random) {
-    if (this.haz) for (const r of this.l) if (!r.mod) r.mod = this.haz({ ...BASE, ...r.cfg });
+    if (this.haz) for (const r of this.l) if (!r.mod) r.mod = this.haz({ ...BASE, ...r.cfg, modelo: pronto('modelo', r.cfg.modelo) ? { llebeig: 'xaloc' }[r.cfg.modelo] || 'garbi' : r.cfg.modelo });
     this.t = 0; this.activo = true; this.yo = { nombre: 'yo', m: moto, yo: true, d: 0, fin: 0 }; const N = RITMO[nivel], fila = this.l.map((r, i) => i).sort(() => azar() - .5);
     fila.forEach((i, k) => { const r = this.l[i], u = k / 4; r.gas = N[0] + (N[2] - N[0]) * u; r.med = N[1] + (N[3] - N[1]) * u; r.p.trucos = azar() < .5 ? ['izq', 'der'] : null; r.sale = .05 + azar() * .3; r.evita = 0; r.fin = 0; });
     this.todos = [this.yo, ...this.l]; for (const r of this.todos) { const k = orden.indexOf(r.nombre), [s, lat] = parrilla(k); r.m.coloca(s, lat); r.m.medidor = r.yo ? 30 : r.med; r.s = metros(r.m); r.d = r.s - LARGO; Object.assign(r.ant ||= {}, r.m.x === undefined ? {} : { x: r.m.x, y: r.m.y, z: r.m.z, yaw: r.m.yaw, pit: r.m.pit, rol: r.m.rol }); }

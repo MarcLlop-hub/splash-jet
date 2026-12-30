@@ -14,7 +14,7 @@ export const PASO = 3; // m entre muestras del trazado
 // {x,z,dx,dz,w,o,s,n}: n = altura del agua (0 = abajo; más = canal elevado)
 export const linea = [], rampas = [], boyas = [], solidos = [], canales = [], peraltes = [];
 export let LARGO = 0, NL = 0, arco = null, meta = null, cual = '', muro = false, natural = false; // muro: hay canales; natural: las orillas son de tierra, no barreras
-export const CIRCUITOS = { bruma: 'Cala Bruma', coliseo: 'Coliseo', selva: 'Río Guacamayo', parque: 'Bahía Tobogán', venecia: 'Venecia' };
+import { CIRCUITOS } from './circuitos.js'; import { pronto } from './lanzamiento.js'; export { CIRCUITOS };
 export const PLANO = { bruma: [0, 0, .36], coliseo: [0, 5, .46], selva: [10, 0, .37], parque: [-5, 18, .44], venecia: [5, 10, .46] }; // centro y escala del mapa
 const muestrea = (L, bruto, tot) => { // reparte por igual a lo largo
   const m = Math.round(tot / PASO); LARGO = tot; NL = m; linea.length = 0;
@@ -260,4 +260,4 @@ export function usa(id) {
   meta = punto(0, 0); for (const l of [-13, 13]) { const p = punto(0, l); solidos.push({ x: p.x, z: p.z, r: 1.3, n: 0 }); }
   return true;
 }
-let ini = 'bruma'; try { ini = localStorage.getItem('splashjet.circuito') || ini; } catch {} usa(HAZ[ini] ? ini : 'bruma');
+let ini = 'bruma'; try { ini = localStorage.getItem('splashjet.circuito') || ini; } catch {} usa(HAZ[ini] && !pronto('circuito', ini) ? ini : 'bruma');

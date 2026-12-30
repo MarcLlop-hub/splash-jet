@@ -38,13 +38,13 @@ function titulo(k, t, c) {
   if (k === 'bot') return b && c.pies !== 'botas' ? 'Guantes' : t; if (k === 'c3') return { xaloc: 'Acolchado', llebeig: 'Alfombrilla', ponent: 'Botas' }[c.modelo] || t; if (k === 'extra' && c.modelo === 'ponent') return ''; return t;
 }
 
-export const ico = m => `<svg class="ico" viewBox="0 0 24 24" role="img" aria-label="${{ p: 'perlas', c: 'conchas', r: 'racha de' }[m]}"><use href="#i-${m}"/></svg>`; export const NUM = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.'); const pre = x => x ? `<small class="pre">${ico(x[0])}${NUM(x[1])}${x[0] === 'r' ? ' días' : ''}</small>` : '';
+export const ico = m => `<svg class="ico" viewBox="0 0 24 24" role="img" aria-label="${{ p: 'perlas', c: 'conchas', r: 'racha de' }[m]}"><use href="#i-${m}"/></svg>`; export const NUM = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.'); const pre = x => x ? `<small class="pre">${ico(x[0])}${NUM(x[1])}${x[0] === 'r' ? ' días' : ''}</small>` : ''; const PRE = x => x?.[0] === 's' ? '<small class="pre pr">Próximamente</small>' : pre(x);
 // pinta las filas de una pestaña y avisa con los cambios
 export function pintaTaller(caja, pes, c, precio = () => null, fil) {
   const f = (d) => {
     let [k, t, tipo, v] = d, h; t = titulo(k, t, c); if (!t || k === 'modelo') return ''; if (k === 'ropa') { v = { ...v }; if (c.fig === 'mujer') v.bano = 'Bikini'; else delete v.entero; }
     if (tipo === 'c') h = Object.entries(v).map(([n, x]) => `<button class="col" data-k="${k}" data-v2="${x}" style="--c:${x}" aria-label="${t}: ${n}" aria-pressed="${c[k] === x}"></button>`).join('');
-    else if (tipo === 'o') h = Object.entries(v).map(([x, n]) => `<button data-k="${k}" data-v2="${x}" aria-pressed="${c[k] === x}">${n}${pre(precio(k, x))}</button>`).join('');
+    else if (tipo === 'o') h = Object.entries(v).map(([x, n]) => `<button data-k="${k}" data-v2="${x}" aria-pressed="${c[k] === x}">${n}${PRE(precio(k, x))}</button>`).join('');
     else if (tipo === 'p') h = Object.entries(PILOTOS).map(([n, p]) => `<button data-k="quien" data-v2="${n}" aria-pressed="${Object.entries(p).every(([a, b]) => c[a] === b)}">${n}</button>`).join('');
     else return `<label>${t}<input id="in-${k}" data-k="${k}" aria-label="${t}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${tipo === 'n' ? 'inputmode="numeric" maxlength="3"' : 'maxlength="12" placeholder="Tu nick"'}></label>`;
     return h;

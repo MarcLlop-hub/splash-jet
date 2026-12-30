@@ -3,18 +3,22 @@
 import { FIREBASE } from './cuenta.js';
 import { limpiaNick, modeloDe } from './taller.js';
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
-let auth = null, F = null, user = null;
+let auth = null, F = null, user = null, app = null, bd = null;
 async function pide(ruta, { con = false, ...o } = {}) {
   const c = new AbortController(), id = setTimeout(() => c.abort(), 12000), [r, q = ''] = ruta.split('?'), x = [q, con ? 'auth=' + await user.getIdToken() : ''].filter(Boolean).join('&');
-  try { const v = await fetch(`${FIREBASE.databaseURL.replace(/\/$/, '')}/${r}.json${x ? '?' + x : ''}`, { ...o, signal: c.signal }); if (!v.ok) throw new Error('ranking ' + v.status); return await v.json(); } finally { clearTimeout(id); }
+  try { const v = await fetch(`${FIREBASE.databaseURL.replace(/\/$/, '')}/${r}.json${x || FIREBASE.ns ? '?' + [x, FIREBASE.ns && 'ns=' + FIREBASE.ns].filter(Boolean).join('&') : ''}`, { ...o, signal: c.signal }); if (!v.ok) throw new Error('ranking ' + v.status); return await v.json(); } finally { clearTimeout(id); }
 }
 // lo que llega de fuera lo ha escrito otra persona: se comprueba todo
 const fila = (uid, v) => v && Number.isFinite(v.t) && v.t > 20 && v.t < 900 ? { uid, t: v.t, nick: limpiaNick(v.nick), num: Number.isInteger(v.num) && v.num > 0 && v.num < 1000 ? v.num : 0, modelo: modeloDe(v.modelo) } : null;
+const persona = (uid, v) => v && typeof v === 'object' ? { uid, nick: limpiaNick(v.nick) || 'Sin nick', num: Number.isInteger(v.num) && v.num > 0 && v.num < 1000 ? v.num : 0, modelo: modeloDe(v.modelo) } : null;
+const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', leer = r => pide(r, { con: true }), parche = o => pide('', { con: true, method: 'PATCH', body: JSON.stringify(o) }), llaves = v => v && typeof v === 'object' ? Object.keys(v) : [];
+export const codigo = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), v => LETRAS[v % 32]).join(''), limpiaCod = v => String(v ?? '').toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 6);
 const lee = s => { try { return JSON.parse(s); } catch { return null; } };
+const rompe = (U, o) => ['amigos', 'peticiones', 'enviadas', 'invitaciones'].flatMap(k => [[`${k}/${U}/${o}`, null], [`${k}/${o}/${U}`, null]]);
 export const red = {
   activa: !!FIREBASE, get uid() { return user ? user.uid : ''; }, tabla: {}, estado: {},
   async abre(cambio) { // al arrancar: recupera la sesión, si la había
-    if (!FIREBASE) return; const [a, b] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js')]); F = b; auth = b.getAuth(a.initializeApp(FIREBASE)); b.onAuthStateChanged(auth, u => { user = u; cambio(); });
+    if (!FIREBASE) return; const [a, b] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js')]); F = b; app = a.initializeApp(FIREBASE); auth = b.getAuth(app); if (FIREBASE.emula) b.connectAuthEmulator(auth, FIREBASE.emula, { disableWarnings: true }); b.onAuthStateChanged(auth, u => { user = u; cambio(); });
   },
   entra() { if (!auth) return Promise.reject(new Error('sin conexión')); return F.signInWithPopup(auth, new F.GoogleAuthProvider()); },
   // correo y contraseña: van directos a Google; el juego no los guarda
@@ -27,8 +31,35 @@ export const red = {
   // borra todo lo de la cuenta y la cuenta. Google pide haber entrado hace poco: se mira antes, para no dejarla a medias
   async borraCuenta(circuitos) {
     const u = user, x = await u.getIdTokenResult(); if (Date.now() - new Date(x.authTime) > 24e4) throw Object.assign(new Error('hace tiempo'), { code: 'auth/requires-recent-login' });
-    await pide('', { con: true, method: 'PATCH', body: JSON.stringify(Object.fromEntries([[`partidas/${u.uid}`, null], ...circuitos.flatMap(c => [[`ranking/${c}/${u.uid}`, null], [`sombras/${c}/${u.uid}`, null]])])) }); await F.deleteUser(u);
+    // amigos, peticiones, código y sala: de los dos lados
+    const social = []; try { const U = u.uid, [g, ...q] = await Promise.all(['gente/' + U, 'amigos/' + U, 'peticiones/' + U, 'enviadas/' + U, 'invitaciones/' + U].map(leer)); for (const o of new Set(q.flatMap(llaves))) social.push(...rompe(U, o)); if (g) { social.push([`gente/${U}`, null]); if (g.cod) social.push([`codigos/${g.cod}`, null]); } } catch {}
+    await pide('', { con: true, method: 'PATCH', body: JSON.stringify(Object.fromEntries([[`partidas/${u.uid}`, null], ...social, ...circuitos.flatMap(c => [[`ranking/${c}/${u.uid}`, null], [`sombras/${c}/${u.uid}`, null]])])) }); await F.deleteUser(u);
   },
+  // ---------- amigos: por código, y los dos tienen que querer ----------
+  cod: '', deAmigos: {},
+  // mi ficha (lo que ven los amigos) y mi código, que se crea la primera vez
+  async ficha(q) {
+    const U = user.uid, g = await leer('gente/' + U), f = { nick: q.nick || '', num: q.num || 1, modelo: q.modelo || 'garbi' }; if (g?.cod) { this.cod = g.cod; if (g.nick !== f.nick || g.num !== f.num || g.modelo !== f.modelo) await parche({ [`gente/${U}`]: { ...f, cod: g.cod } }); return g.cod; }
+    for (let i = 0; ; i++) { const cod = codigo(6); try { await parche({ [`gente/${U}`]: { ...f, cod }, [`codigos/${cod}`]: U }); return this.cod = cod; } catch (e) { if (i > 1) throw e; } }
+  },
+  async amigos() {
+    const U = user.uid, [a, p, e, v] = await Promise.all(['amigos/', 'peticiones/', 'enviadas/', 'invitaciones/'].map(r => leer(r + U))), G = {}, ya = new Set(llaves(a)), t = Date.now() - 18e5;
+    await Promise.all([...new Set([a, p, e, v].flatMap(llaves))].slice(0, 80).map(async u => { G[u] = persona(u, await leer('gente/' + encodeURIComponent(u))); }));
+    const l = q => llaves(q).map(u => G[u]).filter(Boolean).sort((x, y) => x.nick.localeCompare(y.nick)); for (const u of llaves(a)) if (G[u] === null) this.quita(u).catch(() => {}); // cuenta borrada
+    return { a: l(a), p: l(p).filter(x => !ya.has(x.uid)), e: l(e).filter(x => !ya.has(x.uid)), v: l(v).filter(x => ya.has(x.uid) && v[x.uid].ts > t).map(x => ({ ...x, cod: limpiaCod(v[x.uid].cod) })) };
+  },
+  async avisos() { const U = user.uid, [p, v] = await Promise.all([leer('peticiones/' + U), leer('invitaciones/' + U)]), t = Date.now() - 18e5; return [...llaves(p), ...llaves(v).filter(u => v[u].ts > t).map(u => u + v[u].cod)]; },
+  async agrega(cod) { // devuelve qué ha pasado
+    const U = user.uid; if (cod.length !== 6) return 'mal'; const o = await leer('codigos/' + cod); if (typeof o !== 'string') return 'nadie'; if (o === U) return 'yo'; if (await leer(`amigos/${U}/${o}`)) return 'ya'; if (await leer(`peticiones/${U}/${o}`)) { await this.acepta(o); return 'amigos'; }
+    await parche({ [`peticiones/${o}/${U}`]: true, [`enviadas/${U}/${o}`]: true }); return 'pedido';
+  },
+  acepta(o) { const U = user.uid; return parche({ [`amigos/${U}/${o}`]: true, [`amigos/${o}/${U}`]: true, [`peticiones/${U}/${o}`]: null, [`enviadas/${o}/${U}`]: null }); },
+  quita(o) { return parche(Object.fromEntries(rompe(user.uid, o))); },
+  invita(o, cod) { return parche({ [`invitaciones/${o}/${user.uid}`]: { cod, ts: { '.sv': 'timestamp' } } }); },
+  borraInv(o) { return parche({ [`invitaciones/${user.uid}/${o}`]: null }); },
+  async listaAmigos(c) { const a = llaves(await leer('amigos/' + user.uid)).slice(0, 80); return this.deAmigos[c] = (await Promise.all(a.map(async u => fila(u, await pide(`ranking/${c}/${encodeURIComponent(u)}`))))).filter(Boolean); },
+  // conexión en directo, solo para las salas
+  async directo() { if (!bd) { const D = await import(SDK + 'firebase-database.js'), db = D.getDatabase(app); if (FIREBASE.emulaBd) D.connectDatabaseEmulator(db, ...FIREBASE.emulaBd); bd = { D, db }; } bd.D.goOnline(bd.db); return bd; },
   async lista(c) { try { const v = await pide(`ranking/${c}?orderBy="t"&limitToFirst=50`); this.tabla[c] = Object.entries(v || {}).map(([u, x]) => fila(u, x)).filter(Boolean).sort((a, b) => a.t - b.t); this.estado[c] = 'bien'; } catch { this.estado[c] = 'mal'; } return this.tabla[c] || []; },
   async mia(c) { return fila(user.uid, await pide(`ranking/${c}/${user.uid}`)); },
   async sombra(c, uid) { const v = await pide(`sombras/${c}/${encodeURIComponent(uid)}`), d = v && lee(v.d); if (!Array.isArray(d) || d.length < 100 || d.length > 9000 || !d.every(q => Array.isArray(q) && q.length === 8 && q.every(Number.isFinite))) throw new Error('sombra rota'); return { t: v.t, d, a: lee(v.a) || {} }; },
