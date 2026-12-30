@@ -91,6 +91,10 @@ Los botones de prueba y las naves libres solo salen en `*.github.io` (`LIBRE` y 
 
 `js/lanzamiento.js` decide qué está abierto. **Para lanzar algo, se borra de `PRONTO`** y se sube: circuitos, naves u objetos del piloto. `CAMINO` dice cómo se abre cada circuito jugando. En `*.github.io` o con `?todo` está todo abierto. Prueba, como lo ve la gente: `node pruebas/lanzamiento.mjs`.
 
+## Sombras y giro
+
+En contrarreloj la sombra es tu mejor vuelta; sin marca no hay sombra. Desde el Ranking se reta a otra persona. Las vueltas `js/casa*.js` ya no se enseñan: solo sirven de base para los tiempos y la sombra de los retos (medallas). Al girar el móvil (`alGirar`, `vigila` en `js/main.js`) se tapa el cambio, se miden las medidas hasta que se quedan quietas y la carrera espera. Prueba: `node pruebas/girar.mjs`.
+
 ## Ranking limpio
 
 `js/seguro.js`: nicks ofensivos (`feo`), tiempo mínimo por circuito (`MINIMO`, igual en las reglas) y comprobación de la sombra al retar (`creible`). Para moderar: en Firebase, Authentication, copiar tu UID y crear en la base de datos `admins/<UID>` = `true`; en el Ranking sale «Echar», que borra las marcas de esa cuenta y la apunta en `vetados`. Para perdonar, borrar su línea de `vetados`. El panel de física y los botones de prueba solo salen en local y en `*.github.io`; `?final` enseña el juego como en el dominio. Prueba: `node pruebas/trampas.mjs` (con el emulador). El móvil calcula el tiempo: esto frena trampas sencillas, no a alguien que fabrique una vuelta creíble.
@@ -109,7 +113,7 @@ Cada cambio en `reglas-firebase.json` hay que pegarlo en la consola. Se prueba e
 
 ## Partida y cuentas
 
-`js/partida.js` guarda una partida por cuenta (garaje, monedas, misiones, trofeos) en el móvil y en `partidas/<uid>` de Firebase; gana la más nueva. Al crear una cuenta se hereda lo del invitado. En Firebase hay que activar los accesos «Google» y «Correo electrónico/contraseña» y pegar `reglas-firebase.json`.
+`js/partida.js` guarda una partida por cuenta (garaje, monedas, misiones, trofeos) en el móvil y en `partidas/<uid>` de Firebase; gana la más nueva. Al crear una cuenta se hereda lo del invitado. El invitado con nick también sube sus récords, con una identidad anónima (`red.invitado`, `subeInv`); al entrar con cuenta se borra. Prueba: `node pruebas/invitados.mjs`, con el emulador. En Firebase hay que activar los accesos «Google», «Correo electrónico/contraseña» y «Anónimo» y pegar `reglas-firebase.json`.
 
 ## Marcas, ranking y retos
 

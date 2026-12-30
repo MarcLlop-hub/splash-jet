@@ -18,13 +18,14 @@ export const marcaDe = id => mejorDe(id)?.t || 0;
 export const limpia = (mar = false) => Object.keys(INICIAL).every(k => /^cam|^desen/.test(k) || (mar && /^ola/.test(k)) || A[k] === INICIAL[k]);
 export class Carrera {
   // cada circuito tiene su marca, su fantasma y sus vueltas
-  cambia(circuito, casa) { this.id = circuito; this.casa = casa; this.reto = null; this.reinicia(); }
-  constructor(moto, casa = null, id = 'bruma') {
-    this.moto = moto; this.casa = casa; this.id = id; this.reto = null; this.avisos = []; // reto: {t, d, a, nombre}, la sombra de otra persona
+  cambia(circuito) { this.id = circuito; this.reto = null; this.reinicia(); }
+  constructor(moto, id = 'bruma') {
+    this.moto = moto; this.id = id; this.reto = null; this.avisos = []; // reto: {t, d, a, nombre}, la sombra de otra persona
     this.quien = () => ({}); this.reinicia();
   }
   lee() {
-    const g = mejorDe(this.id); this.mejor = g || this.casa; this.propio = !!g;
+    const g = mejorDe(this.id); this.mejor = g; // la sombra de serie es tu mejor vuelta; sin marca no hay sombra
+    this.propio = !!g;
     // antes se guardaban las diez últimas: de ahí solo se aprovecha el nombre de la mejor
     try { const k = CLAVEV + clave(this.id), v = JSON.parse(localStorage.getItem(k)); if (v) { const q = g && !g.modelo && v.find(x => x && x.t === g.t); if (q) { Object.assign(g, { nick: q.nick, num: q.num, modelo: q.modelo }); ponMejor(this.id, g); } localStorage.removeItem(k); } } catch {}
   }
@@ -35,7 +36,7 @@ export class Carrera {
     this.sPrev = LARGO - 24; this.vueltaN = 0; this.t = 0; this.corre = false; this.sig = 0; this.graba = []; this.aciertos = 0; this.fallos = 0;
     this.tm = 0; this.racha = 0; this.dif = null; this.salida = 3; this.iDif = 0; this.anula = false; this.ultima = null;
   }
-  olvida() { this.mejor = this.casa; this.propio = false; ponMejor(this.id, null); }
+  olvida() { this.mejor = null; this.propio = false; ponMejor(this.id, null); }
   avisa(tipo, d = {}) { this.avisos.push({ tipo, ...d }); }
   sube(n) { this.moto.medidor = Math.max(0, Math.min(100, this.moto.medidor + n)); }
 

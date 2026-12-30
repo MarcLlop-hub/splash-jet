@@ -4,9 +4,9 @@ import { FIREBASE } from './cuenta.js';
 import { limpiaNick, modeloDe } from './taller.js';
 import { sano, MINIMO } from './seguro.js';
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
-let auth = null, F = null, user = null, app = null, bd = null;
+let auth = null, F = null, user = null, inv = null, app = null, bd = null;
 async function pide(ruta, { con = false, ...o } = {}) {
-  const c = new AbortController(), id = setTimeout(() => c.abort(), 12000), [r, q = ''] = ruta.split('?'), x = [q, con ? 'auth=' + await user.getIdToken() : ''].filter(Boolean).join('&');
+  const c = new AbortController(), id = setTimeout(() => c.abort(), 12000), [r, q = ''] = ruta.split('?'), x = [q, con ? 'auth=' + await (user || inv).getIdToken() : ''].filter(Boolean).join('&');
   try { const v = await fetch(`${FIREBASE.databaseURL.replace(/\/$/, '')}/${r}.json${x || FIREBASE.ns ? '?' + [x, FIREBASE.ns && 'ns=' + FIREBASE.ns].filter(Boolean).join('&') : ''}`, { ...o, signal: c.signal }); if (!v.ok) throw new Error('ranking ' + v.status); return await v.json(); } finally { clearTimeout(id); }
 }
 // lo que llega de fuera lo ha escrito otra persona: se comprueba todo
@@ -14,14 +14,22 @@ const fila = (uid, v, c) => v && Number.isFinite(v.t) && v.t >= MINIMO[c] && v.t
 const persona = (uid, v) => v && typeof v === 'object' ? { uid, nick: sano(limpiaNick(v.nick)) || 'Sin nick', num: Number.isInteger(v.num) && v.num > 0 && v.num < 1000 ? v.num : 0, modelo: modeloDe(v.modelo) } : null;
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', leer = r => pide(r, { con: true }), parche = o => pide('', { con: true, method: 'PATCH', body: JSON.stringify(o) }), llaves = v => v && typeof v === 'object' ? Object.keys(v) : [];
 export const codigo = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), v => LETRAS[v % 32]).join(''), limpiaCod = v => String(v ?? '').toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 6);
+const yo = () => (user || inv)?.uid || '';
 const lee = s => { try { return JSON.parse(s); } catch { return null; } };
 const rompe = (U, o) => ['amigos', 'peticiones', 'enviadas', 'invitaciones'].flatMap(k => [[`${k}/${U}/${o}`, null], [`${k}/${o}/${U}`, null]]);
 export const red = {
-  activa: !!FIREBASE, get uid() { return user ? user.uid : ''; }, tabla: {}, estado: {},
+  activa: !!FIREBASE, get uid() { return user ? user.uid : ''; }, get inv() { return inv ? inv.uid : ''; }, sinInv: false, tabla: {}, estado: {},
   async abre(cambio) { // al arrancar: recupera la sesión, si la había
-    if (!FIREBASE) return; const [a, b] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js')]); F = b; app = a.initializeApp(FIREBASE); auth = b.getAuth(app); if (FIREBASE.emula) b.connectAuthEmulator(auth, FIREBASE.emula, { disableWarnings: true }); b.onAuthStateChanged(auth, u => { user = u; cambio(); });
+    if (!FIREBASE) return; const [a, b] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js')]); F = b; app = a.initializeApp(FIREBASE); auth = b.getAuth(app); if (FIREBASE.emula) b.connectAuthEmulator(auth, FIREBASE.emula, { disableWarnings: true }); let ini = false; b.onAuthStateChanged(auth, u => { const a = user?.uid, v = inv; inv = u?.isAnonymous ? u : null; user = inv ? null : u; this.admin = false; if (v && user) this.olvidaInv(v).catch(() => {}); if (!ini || a !== user?.uid || !inv) { ini = true; cambio(); } });
   },
   entra() { if (!auth) return Promise.reject(new Error('sin conexión')); return F.signInWithPopup(auth, new F.GoogleAuthProvider()); },
+  // invitado: una identidad anónima de Firebase, solo para que su marca tenga dueño. Se crea al subir la primera. No es una cuenta: uid sigue vacío
+  async invitado() { if (user) return ''; if (inv) return inv.uid; if (!auth || this.sinInv) return ''; try { const x = await F.signInAnonymously(auth); if (!user) inv = x.user; return user ? '' : inv.uid; } catch (e) { if (/admin-restricted|operation-not-allowed/.test(e?.code)) this.sinInv = true; throw e; } },
+  // al entrar con una cuenta, las marcas de invitado pasan a ella: se quitan las sueltas y la identidad anónima
+  async olvidaInv(v) {
+    const k = await v.getIdToken(), l = Object.keys(MINIMO), ns = FIREBASE.ns ? '&ns=' + FIREBASE.ns : ''; await fetch(`${FIREBASE.databaseURL.replace(/\/$/, '')}/.json?auth=${k}${ns}`, { method: 'PATCH', body: JSON.stringify(Object.fromEntries(l.flatMap(c => [[`ranking/${c}/${v.uid}`, null], [`sombras/${c}/${v.uid}`, null]]))) });
+    await fetch(`${FIREBASE.emula ? FIREBASE.emula + '/' : 'https://'}identitytoolkit.googleapis.com/v1/accounts:delete?key=${FIREBASE.apiKey}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: k }) }); // deleteUser() del SDK cerraría la sesión nueva
+  },
   // correo y contraseña: van directos a Google; el juego no los guarda
   correo(mail, clave, nueva) { if (!auth) return Promise.reject(new Error('sin conexión')); return nueva ? F.createUserWithEmailAndPassword(auth, mail, clave) : F.signInWithEmailAndPassword(auth, mail, clave); },
   olvido(mail) { if (!auth) return Promise.reject(new Error('sin conexión')); return F.sendPasswordResetEmail(auth, mail); },
@@ -65,9 +73,9 @@ export const red = {
   // conexión en directo, solo para las salas
   async directo() { if (!bd) { const D = await import(SDK + 'firebase-database.js'), db = D.getDatabase(app); if (FIREBASE.emulaBd) D.connectDatabaseEmulator(db, ...FIREBASE.emulaBd); bd = { D, db }; } bd.D.goOnline(bd.db); return bd; },
   async lista(c) { try { const v = await pide(`ranking/${c}?orderBy="t"&limitToFirst=50`); this.tabla[c] = Object.entries(v || {}).map(([u, x]) => fila(u, x, c)).filter(Boolean).sort((a, b) => a.t - b.t); this.estado[c] = 'bien'; } catch { this.estado[c] = 'mal'; } return this.tabla[c] || []; },
-  async mia(c) { return fila(user.uid, await pide(`ranking/${c}/${user.uid}`), c); },
+  async mia(c) { const u = yo(); return fila(u, await pide(`ranking/${c}/${u}`), c); },
   async sombra(c, uid) { const v = await pide(`sombras/${c}/${encodeURIComponent(uid)}`), d = v && lee(v.d); if (!Array.isArray(d) || d.length < 100 || d.length > 9000 || !d.every(q => Array.isArray(q) && q.length === 8 && q.every(Number.isFinite))) throw new Error('sombra rota'); return { t: v.t, d, a: lee(v.a) || {} }; },
   // marca y sombra se escriben juntas: o las dos o ninguna
-  sube(c, m) { const u = user.uid; return pide('', { con: true, method: 'PATCH', body: JSON.stringify({ [`ranking/${c}/${u}`]: { t: m.t, nick: m.nick || '', num: m.num || 1, modelo: m.modelo || 'garbi' }, [`sombras/${c}/${u}`]: { t: m.t, d: JSON.stringify(m.d), a: JSON.stringify(m.a || {}) } }) }); },
-  borra(c) { const u = user.uid; return pide('', { con: true, method: 'PATCH', body: JSON.stringify({ [`ranking/${c}/${u}`]: null, [`sombras/${c}/${u}`]: null }) }); },
+  sube(c, m) { const u = yo(); return pide('', { con: true, method: 'PATCH', body: JSON.stringify({ [`ranking/${c}/${u}`]: { t: m.t, nick: m.nick || '', num: m.num || 1, modelo: m.modelo || 'garbi' }, [`sombras/${c}/${u}`]: { t: m.t, d: JSON.stringify(m.d), a: JSON.stringify(m.a || {}) } }) }); },
+  borra(c) { const u = yo(); return pide('', { con: true, method: 'PATCH', body: JSON.stringify({ [`ranking/${c}/${u}`]: null, [`sombras/${c}/${u}`]: null }) }); },
 };

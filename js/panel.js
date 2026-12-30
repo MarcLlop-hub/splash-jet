@@ -21,7 +21,7 @@ export function hazPanel(el, op) {
   $('#pMon').onclick = () => { op.monedas(); $('#pMsg').textContent = 'Monedas añadidas.'; $('#pMon').textContent = 'Añadidas. ¿Más?'; }; // solo mientras se prueba: quitar al lanzar
   $('#pCierra').onclick = () => op.cierra(); $('#pAuto').onchange = e => op.auto(e.target.checked); $('#pLiebre').onchange = e => op.liebre(e.target.checked);
   $('#pRepon').onclick = () => { Object.assign(A, INICIAL); guarda(); pinta(); $('#pMsg').textContent = 'Valores iniciales puestos.'; };
-  $('#pOlvida').onclick = () => { op.olvida(); $('#pMsg').textContent = 'Fantasma borrado. Vuelves a correr contra el de la casa.'; };
+  $('#pOlvida').onclick = () => { op.olvida(); $('#pMsg').textContent = 'Fantasma borrado. Tu próxima vuelta será tu nueva sombra.'; };
   $('#pCopia').onclick = async () => { const t = JSON.stringify(guarda()), x = $('#pTxt'); x.hidden = false; x.value = t; try { await navigator.clipboard.writeText(t); $('#pMsg').textContent = 'Copiado. Pégamelo en el chat y lo dejo de serie.'; } catch { x.select(); $('#pMsg').textContent = 'Selecciona y copia este texto.'; } };
   pinta(); return { fps: t => { $('#fps').textContent = t; } };
 }

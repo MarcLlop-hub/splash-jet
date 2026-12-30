@@ -39,7 +39,7 @@ export class Controles {
     if (!d.hecho) { d.hecho = true; d.ult = id; d.tu = t; d.h = [[t, p.x, p.y]]; this.truco(id); }
   }
   // si el móvil está en vertical, el juego se dibuja girado 90°
-  pos(e) { return this.vertical ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; }
+  pos(e) { return this.vertical ? { x: e.clientY, y: (this.ancho || innerWidth) - e.clientX } : { x: e.clientX, y: e.clientY }; }
   lee(ctl, dt) {
     const t = this.te, h = (...k) => k.some(c => t.has(c)), g = (h('KeyD', 'ArrowRight') ? 1 : 0) - (h('KeyA', 'ArrowLeft') ? 1 : 0);
     this.kg += (g - this.kg) * (1 - Math.exp(-dt * (g ? 7 : 12))); if (!g && Math.abs(this.kg) < .01) this.kg = 0;
