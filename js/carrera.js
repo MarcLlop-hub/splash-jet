@@ -8,7 +8,7 @@ export const HZ = 12; // muestras del fantasma por segundo
 
 export class Carrera {
   // cada circuito tiene su marca, su fantasma y sus vueltas
-  cambia(circuito, casa) { const x = circuito === 'bruma' ? '' : '.' + circuito; this.kM = CLAVE + x; this.kV = CLAVEV + x; this.casa = casa; this.lee(); this.reinicia(); }
+  cambia(circuito, casa) { const x = { bruma: '', coliseo: '.coliseo2' }[circuito] ?? '.' + circuito; /* el Coliseo cambió de trazado: sus marcas viejas ya no valen */ this.kM = CLAVE + x; this.kV = CLAVEV + x; this.casa = casa; this.lee(); this.reinicia(); }
   constructor(moto, casa = null) {
     this.moto = moto; this.casa = casa; this.avisos = [];
     this.quien = () => ({}); this.kM = CLAVE; this.kV = CLAVEV; this.lee(); this.reinicia();

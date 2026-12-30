@@ -1,7 +1,7 @@
 // Física de una moto de agua. Sin gráficos: también corre en las pruebas.
 import { A } from './ajustes.js';
 import { alturaOlas } from './agua.js';
-import { mapa, relieve, oleaje, alturaRampa, cercaRampa, rampas, solidos, canales, nivel, muro, linea, cercano, punto, enS, LARGO, NL, mod } from './circuito.js';
+import { mapa, relieve, oleaje, alturaRampa, cercaRampa, rampas, solidos, canales, nivel, muro, natural, linea, cercano, punto, enS, LARGO, NL, mod } from './circuito.js';
 
 const cl = (x, a, b) => x < a ? a : x > b ? b : x;
 const RAD = Math.PI / 180;
@@ -16,6 +16,7 @@ export const TRUCOS = {
   aba: { id: 'aba', nombre: 'Mortal', t: 1.75, pts: 36 },
 };
 
+export const TURBO = 2.6; // segundos de impulso que caben
 export class Moto {
   constructor(estelas) {
     this.estelas = estelas;
@@ -32,7 +33,7 @@ export class Moto {
     this.y = this.superficie(this.x, this.z) - .2;
     for (let i = 0; i < 4; i++) this.ps[i] = NaN;
     this.lean = 0; this.dir = 0; this.gas = 0; this.aire = 0; this.enAire = false; this.truco = null; this.tTruco = 0;
-    this.caido = 0; this.calado = 0; this.varado = 0; this.enRampa = false; this.golpeN = 0; this.despega = 0; this.puntosSalto = 0; this.pide = null; this.zamb = 0; this.brio = 0; this.gasL = 0; this.apoyo = 0; this.tumba = 0; this.carga = 0;
+    this.caido = 0; this.calado = 0; this.varado = 0; this.enRampa = false; this.golpeN = 0; this.despega = 0; this.puntosSalto = 0; this.pide = null; this.zamb = 0; this.brio = 0; this.turbo = 0; this.gasL = 0; this.apoyo = 0; this.tumba = 0; this.carga = 0;
     this.inmune = .6;
   }
   agua(x, z) { return alturaOlas(x, z, mapa(oleaje, x, z)) + this.estelas.altura(x, z) + this.nivel(x, z); }
@@ -132,10 +133,11 @@ export class Moto {
     this.pit = cl(this.pit + this.vpit * dt, -.95, .95); this.rol = cl(this.rol + this.vrol * dt, -1.05, 1.05);
 
     // ---- motor y rozamiento ----
-    const vmax = (A.vMin + (A.vMax - A.vMin) * m) / 3.6;
+    const tu = A.turbo * Math.min(1, this.turbo * 2.5); this.turbo = Math.max(0, this.turbo - (this.enAire ? 0 : dt)); // impulso de los trucos: se gasta en el agua, no en el aire, y se apaga suave
+    const vmax = (A.vMin + (A.vMax - A.vMin) * m + 11 * tu) / 3.6;
     if (popa > 0) {
       const u = cl(vf / vmax, 0, 1.4), chorro = popa / 2;
-      const acc = A.acelera * (1 + A.aceleraExtra * m) * this.gas * (1 + A.brio * Math.min(1, this.brio));
+      const acc = A.acelera * (1 + A.aceleraExtra * m) * this.gas * (1 + A.brio * Math.min(1, this.brio)) * (1 + .4 * tu);
       vf += (acc * (1 - Math.pow(u, 1.35)) * chorro) * dt;
     }
     // en el aire el chorro no empuja y pierde velocidad deprisa hasta unos 65 km/h
@@ -204,7 +206,7 @@ export class Moto {
     if (this.truco) {
       this.tTruco += dt * A.trucoRapidez;
       if (this.tTruco >= this.truco.t) {
-        this.suceso('trucoHecho', { truco: this.truco });
+        this.impulsa(.9 + this.truco.t * .5); this.suceso('trucoHecho', { truco: this.truco });
         this.truco = null; this.tTruco = 0;
       }
     }
@@ -248,11 +250,12 @@ export class Moto {
     this.estela(dt, mojados, vf, golpe);
   }
   // paredes de los canales y barreras flotantes; y el muro de delante si el salto se queda corto
+  impulsa(s) { if (A.turbo > 0) this.turbo = Math.min(TURBO, this.turbo + s); }
   bordes(dt) {
     const p = linea[this.pista], X = this.x - p.x, Z = this.z - p.z, lat = -X * p.dz + Z * p.dx, lim = p.w - .8;
-    if (Math.abs(lat) > lim) { const s = Math.sign(lat), q = Math.abs(lat) - lim; this.x += p.dz * s * q; this.z -= p.dx * s * q; this.choca(p.dz * s, -p.dx * s, .12, 1); }
+    if (Math.abs(lat) > lim && !(natural && !p.n && !p.hueco)) { const s = Math.sign(lat), q = Math.abs(lat) - lim; this.x += p.dz * s * q; this.z -= p.dx * s * q; this.choca(p.dz * s, -p.dx * s, .12, 1); }
     const a = linea[(this.pista + 1) % NL];
-    if (a.n > this.y + 1.1) { const vf = this.vx * a.dx + this.vz * a.dz; if (vf > 0) { this.vx -= a.dx * vf * 1.2; this.vz -= a.dz * vf * 1.2; if (vf > 4) this.suceso('choque', { fuerza: vf }); } this.corto += dt; if (this.corto > .5) this.recoloca(); }
+    if (a.n > 0 && a.n > this.y + 1.1) { const vf = this.vx * a.dx + this.vz * a.dz; if (vf > 0) { this.vx -= a.dx * vf * 1.2; this.vz -= a.dz * vf * 1.2; if (vf > 4) this.suceso('choque', { fuerza: vf }); } this.corto += dt; if (this.corto > .5) this.recoloca(); }
     else this.corto = Math.max(0, this.corto - dt);
   }
   choca(nx, nz, rebota, boya) {

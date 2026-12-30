@@ -8,14 +8,14 @@
 <link rel="stylesheet" href="estilo.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head><body>
-<div id="juego" class="portada">
+<div id="juego" class="portada carga abriendo">
   <canvas id="v"></canvas>
   <div id="zona"></div>
   <div id="marcador">
     <div id="tiempos"><div class="placa"><p id="puesto"></p><p id="vuelta">Salida</p><p id="crono">0:00,0</p><p><span id="mejorE">Mejor</span> <b id="mejor">–</b> <b id="dif"></b></p></div><canvas id="plano" width="220" height="220"></canvas></div>
     <div id="mensaje" role="status"></div>
     <div id="guia"><svg viewBox="-30 -30 60 60"><circle r="25"/><path d="M-13-6H2V-15L17 0 2 15V6H-13Z"/></svg><b></b></div>
-    <div id="indice"><div id="esfera"><svg viewBox="0 0 120 120"><circle class="fon" cx="60" cy="60" r="52" pathLength="100"/><circle id="arco" cx="60" cy="60" r="52" pathLength="100"/></svg><p id="vel"><b>0</b><span>km/h</span></p></div><p id="medT">Rendimiento</p><p id="trucoT"></p></div>
+    <div id="indice"><div id="esfera"><svg viewBox="0 0 120 120"><circle class="fon" cx="60" cy="60" r="52" pathLength="100"/><circle id="arco" cx="60" cy="60" r="52" pathLength="100"/><circle id="turbo" cx="60" cy="60" r="43" pathLength="100"/></svg><p id="vel"><b>0</b><span>km/h</span></p></div><p id="medT">Rendimiento</p><p id="trucoT"></p></div>
     <div id="palanca"><i></i><span>Abajo: inclinarse</span></div>
     <div id="gas"><span>Gas</span><em class="arr">Pino</em><em class="aba">Mortal</em><em class="izq">Barrido</em><em class="der">Bandera</em></div>
   </div>
@@ -31,7 +31,7 @@
       <div id="cartas">
         <button id="entra" disabled><canvas width="220" height="220"></canvas><strong id="entraT">Cargando…</strong><span>Contra<br>tu mejor<br>vuelta</span><em id="marca"></em></button>
         <button data-ir="carrera" id="cCar"><strong>Carrera</strong><span>3 vueltas contra<br>5 rivales</span><em id="eCar"></em></button>
-        <button data-ir="gp" id="cGp"><strong>Gran Premio</strong><span>4 pruebas en<br>2 circuitos</span><em id="eGp"></em></button>
+        <button data-ir="gp" id="cGp"><strong>Gran Premio</strong><span>4 pruebas en<br>3 circuitos</span><em id="eGp"></em></button>
       </div>
     </div>
     <div data-v="carrera" hidden><h2>Carrera</h2><div class="ops"></div><div class="lista"><button id="vaCar" class="pri">Correr</button></div></div>
@@ -49,7 +49,7 @@
       <h2>Cómo se juega</h2>
       <div class="cont tacto"><p><b>Pulgar izquierdo</b> Dirige. Hacia abajo te inclinas y giras cerrado.</p><p><b>Pulgar derecho</b> Mantén para dar gas. En el aire, desliza para hacer un truco.</p></div>
       <div class="cont teclas"><p><b>W A D</b> o flechas para gas y dirección. <b>Espacio</b> o <b>S</b> para inclinarte.</p><p><b>I J K L</b> trucos en el aire. <b>R</b> reinicia, <b>T</b> recoloca, <b>Esc</b> pausa.</p></div>
-      <div class="cont"><p class="boy r"><b>Baliza roja</b> Pásala por su derecha.</p><p class="boy a"><b>Baliza amarilla</b> Pásala por su izquierda.</p><p><b>Rendimiento</b> Balizas y trucos lo suben y corres más. Si se vacía, se cala el motor.</p><p><b>En la rampa</b> Túmbala girando y sales baja y rápida. Pulgar izquierdo hacia arriba y saltas más.</p><p><b>Al caer</b> Inclínate hacia atrás: levantas el morro y pierdes menos velocidad.</p></div>
+      <div class="cont"><p class="boy r"><b>Baliza roja</b> Pásala por su derecha.</p><p class="boy a"><b>Baliza amarilla</b> Pásala por su izquierda.</p><p><b>Rendimiento</b> Balizas y trucos lo suben y corres más. Si se vacía, se cala el motor.</p><p><b>Impulso</b> Cada truco completo te da un empujón al caer. El anillo naranja del velocímetro dice cuánto queda.</p><p><b>En la rampa</b> Túmbala girando y sales baja y rápida. Pulgar izquierdo hacia arriba y saltas más.</p><p><b>Al caer</b> Inclínate hacia atrás: levantas el morro y pierdes menos velocidad.</p></div>
     </div>
     <div data-v="opciones" hidden>
       <h2>Opciones</h2>
@@ -63,9 +63,19 @@
       <div class="lista"><button class="pri" data-acc="sigue">Seguir</button><button data-acc="reinicia">Reiniciar carrera</button><button data-ir="opciones">Opciones</button><button data-acc="menu">Menú principal</button></div>
     </div>
   </section>
-  <div id="carga" role="status"><p>Cargando <b id="cargaT"></b></p></div>
+  <div id="carga" role="status">
+    <div class="cgLogo"><p>SPLASH <span>JET</span></p><b id="cargaT"></b></div>
+    <svg class="cgPlano" viewBox="0 0 220 220" aria-hidden="true"><path id="cargaM"/></svg>
+    <div class="cgMar" aria-hidden="true">
+      <svg class="cgOla a" viewBox="0 0 2400 160" preserveAspectRatio="none"><path d="M0 60Q100 10 200 60T400 60T600 60T800 60T1000 60T1200 60T1400 60T1600 60T1800 60T2000 60T2200 60T2400 60V160H0Z"/></svg>
+      <svg class="cgMoto" viewBox="0 0 260 150"><path d="M4 118c22-6 34-4 52 2l-40 14z" fill="#fff" opacity=".75"/><path d="M34 96l22-14h70l24-20 18 2-8 18 82 16c4 12-14 28-44 28H60c-16 0-26-14-26-30z" fill="#f6f3ea"/><path d="M36 106h204c-6 10-20 20-42 20H60c-12 0-20-8-24-20z" fill="#ff5a2b"/><path d="M62 82h58l-6-12H74z" fill="#16303f"/><path d="M150 62l22-12 6 5-14 13z" fill="#16303f"/><path d="M84 72c-6-20 4-40 24-48l16 10 2 16 34 2-2 10-42 2-4 10 22 10-6 22-14-2 2-12z" fill="#ff5a2b"/><circle cx="122" cy="17" r="13" fill="#ffc400"/><path d="M121 12h16v8h-14z" fill="#16303f"/></svg>
+      <svg class="cgOla b" viewBox="0 0 2400 160" preserveAspectRatio="none"><path d="M0 60Q75 20 150 60T300 60T450 60T600 60T750 60T900 60T1050 60T1200 60T1350 60T1500 60T1650 60T1800 60T1950 60T2100 60T2250 60T2400 60V160H0Z"/></svg>
+    </div>
+    <div class="cgPie"><p id="cargaP">Preparando el agua</p><div class="cgBar"><i id="cargaB"></i></div><p id="cargaC"></p></div>
+  </div>
   <aside id="panel" hidden></aside>
 </div>
-<script>addEventListener('error',function(e){var b=document.getElementById('entra');if(b&&b.disabled)document.getElementById('entraT').textContent='No se pudo cargar: '+(e.message||'falta un archivo')},true)</script>
+<script>addEventListener('error',function(e){var b=document.getElementById('entra');if(b&&b.disabled){document.getElementById('juego').classList.add('falla');document.getElementById('cargaP').textContent='No se pudo cargar: '+(e.message||'falta un archivo')+'. Recarga la página.'}},true);
+(function(){var j=document.getElementById('juego'),w=innerWidth,h=innerHeight;if(h>w&&navigator.maxTouchPoints>0){j.classList.add('girado');j.style.cssText='width:'+h+'px;height:'+w+'px;transform:translateX('+w+'px) rotate(90deg)'}})()</script>
 <script type="module" src="js/main.js"></script>
 </body></html>

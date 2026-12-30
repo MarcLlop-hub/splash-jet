@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { A, MARES } from './ajustes.js';
 import { avanzaOlas, Estelas } from './agua.js';
-import { linea, NL, LARGO, boyas, rampas, mod, relieve, mapa, usa, cual, CIRCUITOS, PLANO, peraltes } from './circuito.js';
-import { Moto } from './moto.js';
+import { linea, NL, LARGO, boyas, rampas, mod, relieve, mapa, usa, cual, CIRCUITOS, PLANO, cercano } from './circuito.js';
+import { Moto, TURBO } from './moto.js';
 import { Carrera } from './carrera.js';
 import { Piloto } from './piloto.js';
 import { CASA } from './casa.js';
 import { CASA2 } from './casa2.js';
+import { CASA3 } from './casa3.js';
 import { haceEscena, texRuido, SOL } from './escena.js';
 import { Post } from './post.js';
 import { NIV, Nitidez } from './nitidez.js';
@@ -21,19 +22,28 @@ import { carga, guarda, hazPanel, arrastra } from './panel.js';
 
 const $ = s => document.querySelector(s), raiz = $('#juego'), DT = 1 / 120;
 carga();
+// ---------- pantalla de carga: cada paso de verdad mueve la barra ----------
+const CONSEJOS = ['Haz un truco en el aire y saldrás con impulso.', 'La baliza roja se pasa por su derecha. La amarilla, por su izquierda.', 'Pulgar izquierdo hacia arriba en la rampa: saltas más.', 'Inclínate hacia atrás al caer y perderás menos velocidad.', 'Un truco cortado no te tira de la moto, pero te frena un poco.', 'En los peraltes puedes subirte a la pared sin soltar gas.'];
+const consejo = () => { $('#cargaC').textContent = CONSEJOS[Math.random() * CONSEJOS.length | 0]; }, respira = () => new Promise(f => { let y = 0; const g = () => { if (!y) { y = 1; f(); } }; requestAnimationFrame(() => setTimeout(g, 0)); setTimeout(g, 80); });
+const avance = (p, que) => { $('#cargaB').style.transform = `scaleX(${p})`; if (que) $('#cargaP').textContent = que; return respira(); }, espera = s => window.__fijo ? 0 : new Promise(f => setTimeout(f, s * 1000)); const tIni = performance.now();
+consejo(); await avance(.32, 'Pintando los rótulos');
 // los rótulos se pintan en lienzos: hay que tener la letra cargada antes
 try { await Promise.race([document.fonts.load('italic 700 50px "Barlow Condensed"', 'SPLASH JET'), new Promise(f => setTimeout(f, 2500))]); } catch {}
+await avance(.4, 'Encendiendo motores');
 const r = new THREE.WebGLRenderer({ canvas: $('#v'), antialias: false, powerPreference: 'high-performance' });
 r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.info.autoReset = false;
 const escena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 2, .25, 2400);
 const U = { sol: { value: SOL }, t: { value: 0 }, ruido: { value: texRuido() } };
-const PORT = { bruma: 40, coliseo: 1625 }, mundos = {}; let mundo = mundos[cual] = haceEscena(escena, U, r); U.luzm.value = mundo.luz; const post = new Post(r, U); let foco = null;
+await avance(.5, `Levantando ${CIRCUITOS[cual]}`);
+const PORT = { bruma: 40, coliseo: 975, selva: 1330 }, AGUAS = { coliseo: 1, selva: 2 }, mundos = {}; let mundo = mundos[cual] = haceEscena(escena, U, r); U.luzm.value = mundo.luz; const post = new Post(r, U); let foco = null;
 { // luz de ambiente sacada del propio cielo
   const p = new THREE.PMREMGenerator(r), e = new THREE.Scene(), c = mundo.cielo.clone(); e.add(c); escena.environment = p.fromScene(e, 0, .1, 10).texture; escena.environmentIntensity = .75;
   const s = new THREE.DirectionalLight(0xfff0dc, 3.2); s.castShadow = true; s.shadow.mapSize.set(512, 512); Object.assign(s.shadow.camera, { left: -4.2, right: 4.2, top: 4.2, bottom: -4.2, near: 1, far: 60 }); s.shadow.bias = -.0015; s.shadow.normalBias = .02; s.shadow.radius = 3; foco = s; escena.add(s, s.target, new THREE.HemisphereLight(0xbfdcf5, 0x6a7a70, 1.1));
 }
-const estelas = new Estelas(), mar = new Mar(r, escena, U, estelas), moto = new Moto(estelas), CASAS = { bruma: CASA, coliseo: CASA2 }, carrera = new Carrera(moto, CASAS[cual]), piloto = new Piloto(moto, { trucos: ['der', 'izq', 'arr', 'aba'] });
-const taller = Taller.lee(), modelo = new ModeloMoto(false, taller), fant = new ModeloMoto(true), agua = new Agua(escena, U), rivales = new Rivales(estelas, c => new ModeloMoto(false, c, true).ligera()); let modo = 'crono', fin = null, gp = null, marAntes = null; mar.canales(mundo.grupo, mundo.aguas); carrera.cambia(cual, CASAS[cual]); escena.add(modelo.g, fant.g); fant.g.visible = false;
+await avance(.68, 'Llenando de agua');
+const estelas = new Estelas(), mar = new Mar(r, escena, U, estelas), moto = new Moto(estelas), CASAS = { bruma: CASA, coliseo: CASA2, selva: CASA3 }, carrera = new Carrera(moto, CASAS[cual]), piloto = new Piloto(moto, { trucos: ['der', 'izq', 'arr', 'aba'] });
+await avance(.78, 'Sacando las motos del garaje');
+const taller = Taller.lee(), modelo = new ModeloMoto(false, taller), fant = new ModeloMoto(true), agua = new Agua(escena, U), rivales = new Rivales(estelas, c => new ModeloMoto(false, c, true).ligera()); let modo = 'crono', fin = null, gp = null, marAntes = null; mar.canales(mundo.grupo, mundo.aguas, AGUAS[cual]); carrera.cambia(cual, CASAS[cual]); escena.add(modelo.g, fant.g); fant.g.visible = false;
 let liebre = null; // moto de prueba
 const son = new Sonido(); let portada = true, pausa = false, vistaPrev = null, panel = null, auto = true, t = 0;
 
@@ -58,7 +68,7 @@ function avisa(a) {
   if (a.tipo === 'ya') { di('¡Ya!', 'gr', .8); son.nota([880], .3); }
   if (a.tipo === 'boya') { pulso('sube'); son.nota([660, 990], .07); }
   if (a.tipo === 'fallo') { pulso('baja'); son.nota([220, 150], .14, 'sawtooth', .16); di(`Boya fallada<small>${a.b.c === 'r' ? 'La roja se pasa por su derecha' : 'La amarilla se pasa por su izquierda'}${a.cala ? '. Motor calado' : ''}</small>`, 'mal', 1.8); }
-  if (a.tipo === 'trucoHecho') { pulso('sube'); son.nota([523, 659, 784], .07); di(`${a.truco.nombre}<small>+${a.p} de rendimiento</small>`, 'oro'); }
+  if (a.tipo === 'trucoHecho') { pulso('sube'); son.nota([523, 659, 784], .07); di(`${a.truco.nombre}<small>+${a.p} de rendimiento e impulso</small>`, 'oro'); }
   if (a.tipo === 'trucoCorto') { if (a.p) { pulso('sube'); son.nota([523, 587], .07); } di(`${a.truco.nombre} cortado<small>${a.p ? `+${a.p} de rendimiento, la mitad` : 'Has caído demasiado pronto'}</small>`, a.p ? 'oro' : '', 1.3); }
   if (a.tipo === 'scrub') { son.nota([392, 587], .06); di('¡Tumbada!<small>Vuelo bajo y rápido. Endereza antes de caer</small>', 'oro', 1.1); }
   if (a.tipo === 'precarga') { son.nota([330, 660], .06); di('¡Precarga!<small>Salto más alto</small>', 'oro', 1.1); }
@@ -74,10 +84,17 @@ dibujaPlano();
 // cambia de circuito sin recargar: el mundo nuevo se levanta la primera vez y luego se guarda
 function ponCircuito(id) {
   if (id === cual || !CIRCUITOS[id]) return; const de = cual; usa(id); try { mundos[id] ||= haceEscena(escena, U, r); } catch (e) { usa(de); throw e; }
-  mundo.grupo.visible = false; mundo = mundos[id]; mundo.grupo.visible = true; U.luzm.value = mundo.luz; mar.mapea(); mar.canales(mundo.grupo, mundo.aguas); noRef = refl(); try { localStorage.setItem('splashjet.circuito', id); } catch {}
+  mundo.grupo.visible = false; mundo = mundos[id]; mundo.grupo.visible = true; U.luzm.value = mundo.luz; mar.mapea(); mar.canales(mundo.grupo, mundo.aguas, AGUAS[cual]); noRef = refl(); try { localStorage.setItem('splashjet.circuito', id); } catch {}
   carrera.cambia(id, CASAS[id]); carrera.avisos.length = 0; estelas.limpia(); fuera = null; camY = null; if (liebre) ponLiebre(false); moto.coloca(PORT[cual]); copia(antes, moto); dibujaPlano();
 }
-let eligiendo = 0; function eligeCircuito(id, luego) { if (id === cual) return luego?.(); if (eligiendo) return; eligiendo = 1; raiz.classList.add('carga'); $('#cargaT').textContent = CIRCUITOS[id]; setTimeout(() => { try { ponCircuito(id); } finally { eligiendo = 0; raiz.classList.remove('carga'); ult = performance.now(); portadaA(raiz.dataset.vista); } luego?.(); }, 60); }
+// prepara los materiales sin congelar la pantalla y dibuja un fotograma a escondidas: al abrirse el telón ya está todo
+async function calienta() { r.setRenderTarget(post.rt); const l = r.extensions.has('KHR_parallel_shader_compile') ? r.compileAsync(escena, cam).catch(() => {}) : r.compile(escena, cam); r.setRenderTarget(null); await Promise.race([l, new Promise(f => setTimeout(f, 5000))]); avanza(1 / 60); }
+let eligiendo = 0;
+async function eligeCircuito(id, luego) {
+  if (id === cual) return luego?.(); if (eligiendo) return; eligiendo = 1; const t0 = performance.now(), b = $('#cargaB'), era = pausa; b.style.transition = 'none'; $('#cargaT').textContent = CIRCUITOS[id]; $('#cargaM').setAttribute('d', ''); consejo(); raiz.classList.add('carga'); await avance(.06, 'Recogiendo las boyas'); b.style.transition = '';
+  try { await avance(.3, `Levantando ${CIRCUITOS[id]}`); ponCircuito(id); $('#cargaM').setAttribute('d', linea.map((p, i) => `${i ? 'L' : 'M'}${PX(p.x).toFixed(1)} ${PZ(p.z).toFixed(1)}`).join('') + 'Z'); await avance(.75, 'Llenando de agua'); pausa = false; await calienta(); await avance(1, 'Listo'); await espera(Math.max(.25, 1.1 - (performance.now() - t0) / 1000)); }
+  finally { pausa = era; eligiendo = 0; ult = performance.now(); portadaA(raiz.dataset.vista); } luego?.(); raiz.classList.remove('carga');
+}
 const pone = (() => { const m = new Map(); return (id, v) => { if (m.get(id) !== v) { m.set(id, v); $(id).textContent = v; } }; })();
 const gu = $('#guia'), gb = gu.querySelector('b'), vp = new THREE.Vector3(); let tH = 0;
 function marcador(dt, fg) {
@@ -90,7 +107,7 @@ function marcador(dt, fg) {
   }
   if ((tH -= dt) > 0) return; tH = .06;
   pone('#vuelta', carrera.vueltaN ? 'Vuelta ' + carrera.vueltaN + (modo === 'crono' ? '' : ` de ${VUELTAS}`) : 'Salida'); pone('#crono', mm(carrera.t)); pone('#mejorE', carrera.propio ? 'Tu mejor' : 'A batir'); pone('#mejor', carrera.mejor ? mc(carrera.mejor.t) : '–'); const di_ = carrera.corre && carrera.t > 2 ? carrera.dif : null; pone('#dif', di_ == null ? '' : (di_ >= 0 ? '+' : '−') + Math.abs(di_).toFixed(1).replace('.', ',')); $('#dif').className = di_ < 0 ? 'bien' : 'mal';
-  $('#vel b').textContent = Math.round(Math.hypot(moto.vel, moto.enAire ? moto.vy : 0) * 3.6); $('#arco').style.strokeDasharray = `${moto.medidor * .75} 100`; const tr = moto.truco; $('#esfera').style.background = tr ? `conic-gradient(#ff3a24 ${tr && moto.tTruco / tr.t * 360}deg,#dfe6e8 0)` : ''; ind.classList.toggle('entruco', !!tr); if (tr) pone('#trucoT', tr.nombre); const cal = moto.calado > 0; ind.classList.toggle('calado', cal); pone('#medT', cal ? 'Motor calado' : 'Rendimiento'); raiz.classList.toggle('aire', moto.enAire && moto.aire > .12 && moto.vuelo > .55 && !moto.truco && moto.caido <= 0);
+  $('#vel b').textContent = Math.round(Math.hypot(moto.vel, moto.enAire ? moto.vy : 0) * 3.6); $('#arco').style.strokeDasharray = `${moto.medidor * .75} 100`; const tb = moto.turbo > 0 && !(moto.caido > 0); ind.classList.toggle('turbo', tb); if (tb) $('#turbo').style.strokeDasharray = `${moto.turbo / TURBO * 100} 100`; const tr = moto.truco; $('#esfera').style.background = tr ? `conic-gradient(#ff3a24 ${tr && moto.tTruco / tr.t * 360}deg,#dfe6e8 0)` : ''; ind.classList.toggle('entruco', !!tr); if (tr) pone('#trucoT', tr.nombre); const cal = moto.calado > 0; ind.classList.toggle('calado', cal); pone('#medT', cal ? 'Motor calado' : tb ? 'Impulso' : 'Rendimiento'); raiz.classList.toggle('aire', moto.enAire && moto.aire > .12 && moto.vuelo > .55 && !moto.truco && moto.caido <= 0);
   pc.clearRect(0, 0, 220, 220); pc.drawImage(fondo, 0, 0); const pt = (x, z, c, q) => { pc.fillStyle = '#04141c'; pc.beginPath(); pc.arc(PX(x), PZ(z), q + 3, 0, 7); pc.fill(); pc.fillStyle = c; pc.beginPath(); pc.arc(PX(x), PZ(z), q, 0, 7); pc.fill(); }; if (b) pt(b.x, b.z, b.c === 'r' ? '#ff2a20' : '#ffc400', 5); if (fg) pt(fg[0], fg[2], '#6fe0ff', 6); if (rivales.activo) { for (const q of rivales.l) pt(q.m.x, q.m.z, q.cfg.c1, 6); if ((tPue -= dt) <= 0) { tPue = .4; pone('#puesto', `${fin ? fin.pos : rivales.puesto()}.º`); } } pt(moto.x, moto.z, '#ffffff', 9);
 }
 
@@ -227,7 +244,7 @@ function camara(e, dt) {
 let ult = performance.now(), sf = 0, nf = 0, buenos = 0, ms = 0; const fg = new Array(8).fill(0), I = {}, mez = (a, b, k) => a + (b - a) * k, NOMF = ['', 'izq', 'der', 'aba', 'arr'];
 const interp = (d, a, m, k) => { d.x = mez(a.x, m.x, k); d.y = mez(a.y, m.y, k); d.z = mez(a.z, m.z, k); d.yaw = a.yaw + (mod(m.yaw - a.yaw + Math.PI, 2 * Math.PI) - Math.PI) * k; d.pit = mez(a.pit, m.pit, k); d.rol = mez(a.rol, m.rol, k); d.dir = m.dir; d.lean = m.lean; d.truco = m.truco && m.truco.id; d.tt = m.truco ? m.tTruco / m.truco.t : 0; d.agacha = Math.min(1, m.golpeN * .12 + (m.enAire ? 0 : Math.abs(m.vpit) * .12)); return d; };
 function cuadro(ahora) {
-  requestAnimationFrame(cuadro); const real = (ahora - ult) / 1000; ult = ahora; if (!(real > 0) || pausa) return; avanza(Math.min(real, .1)); medidor(real);
+  requestAnimationFrame(cuadro); const real = (ahora - ult) / 1000; ult = ahora; if (!(real > 0) || pausa || eligiendo) return; avanza(Math.min(real, .1)); medidor(real);
 }
 function avanza(dt) {
   const t0 = performance.now(); t += dt; U.t.value = t; if (!portada && !fin && !(panel && auto)) { ctl.enAire = moto.enAire; ctl.lee(moto.ctl, dt); }
@@ -256,8 +273,8 @@ function medidor(dt) { // baja la resolución si el móvil no llega a 60
   if (dt > .25 || document.hidden) return; sf += dt; nf++; if (sf < .7) return; const m = sf / nf * 1000; sf = nf = 0; if (panel) panel.fps(`${Math.round(1000 / m)} fps · resolución ${Math.round(r.getPixelRatio() * 100) / 100}× · ${r.info.render.calls} dibujos · ${Math.round(r.info.render.triangles / 1000)} mil triángulos · procesador ${ms.toFixed(1)} ms`);
   if (window.__fijo || calidad !== 'auto' || pausa || enTaller()) return; if (nit.mide(m)) { niv = nit.niv; aplica(); }
 }
-moto.coloca(PORT[cual]); camYaw = moto.yaw; post.pinta(escena, cam, P0);
-const listo = () => { avanza(1 / 60); $('#entra').disabled = false; $('#entraT').textContent = 'Contrarreloj'; portadaA('menu'); ult = performance.now(); if (!window.__parado) requestAnimationFrame(cuadro); };
-window.__juego = { peraltes, ponCircuito, get circuito() { return cual; }, rivales, get fin() { return fin; }, get gp() { return gp; }, moto, modelo, taller, carrera, avanza, ACC, A, r, estelas, ctl, piloto, cam, mar, ponLiebre, paso, get niv() { return niv; }, get pausa() { return pausa; }, get calidad() { return calidad; }, get camY() { return camY; }, get ms() { return ms; } };
-requestAnimationFrame(listo);
+moto.coloca(PORT[cual]); camYaw = moto.yaw;
+const listo = async () => { await avance(.88, 'Últimos retoques'); await calienta(); await avance(1, 'Listo'); await espera(Math.max(.2, 1.4 - (performance.now() - tIni) / 1000)); avanza(1 / 60); raiz.classList.remove('carga', 'abriendo'); $('#entra').disabled = false; $('#entraT').textContent = 'Contrarreloj'; portadaA('menu'); ult = performance.now(); if (!window.__parado) requestAnimationFrame(cuadro); };
+window.__juego = { cercano, ponCircuito, get circuito() { return cual; }, rivales, get fin() { return fin; }, get gp() { return gp; }, moto, modelo, taller, carrera, avanza, ACC, A, r, estelas, ctl, piloto, cam, mar, ponLiebre, paso, get niv() { return niv; }, get pausa() { return pausa; }, get calidad() { return calidad; }, get camY() { return camY; }, get ms() { return ms; } };
+listo();
 document.addEventListener('visibilitychange', () => { if (document.hidden && !portada && !fin && !pausa && !(panel && auto)) ACC.pausa(true); if (son.c) document.hidden ? son.c.suspend() : son.c.resume(); });

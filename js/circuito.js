@@ -13,9 +13,9 @@ const P = [
 export const PASO = 3; // m entre muestras del trazado
 // {x,z,dx,dz,w,o,s,n}: n = altura del agua (0 = abajo; más = canal elevado)
 export const linea = [], rampas = [], boyas = [], solidos = [], canales = [], peraltes = [];
-export let LARGO = 0, NL = 0, arco = null, meta = null, cual = '', muro = false;
-export const CIRCUITOS = { bruma: 'Cala Bruma', coliseo: 'Coliseo' };
-export const PLANO = { bruma: [0, 0, .36], coliseo: [0, 17, .56] }; // centro y escala del mapa
+export let LARGO = 0, NL = 0, arco = null, meta = null, cual = '', muro = false, natural = false; // muro: hay canales; natural: las orillas son de tierra, no barreras
+export const CIRCUITOS = { bruma: 'Cala Bruma', coliseo: 'Coliseo', selva: 'Río Guacamayo' };
+export const PLANO = { bruma: [0, 0, .36], coliseo: [0, 5, .46], selva: [10, 0, .37] }; // centro y escala del mapa
 const muestrea = (L, bruto, tot) => { // reparte por igual a lo largo
   const m = Math.round(tot / PASO); LARGO = tot; NL = m; linea.length = 0;
   let j = 0;
@@ -31,7 +31,7 @@ const muestrea = (L, bruto, tot) => { // reparte por igual a lo largo
   }
 };
 const cierra = bruto => { const L = [0]; for (let i = 1; i <= bruto.length; i++) { const a = bruto[i - 1], b = bruto[i % bruto.length]; L.push(L[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); } muestrea(L, bruto, L[L.length - 1]); };
-function trazaBruma() {
+function trazaCurvas(P) {
   const n = P.length, bruto = [];
   const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
   for (let i = 0; i < n; i++) for (let k = 0; k < 60; k++) {
@@ -44,26 +44,33 @@ function trazaBruma() {
 // ---------- Coliseo: rectas y curvas redondas ----------
 // esquinas: x, z, radio, medio ancho de la recta que sale de ella
 const Q = [
-  [165, 160, 21, 14], [-165, 160, 26, 11], [-165, -125, 26, 10], [-60, -125, 22, 10], [-60, -75, 22, 10], [20, -75, 22, 10], [20, -125, 22, 10], [165, -125, 24, 10], [165, -65, 22, 10], [45, -65, 20, 10],
-  [45, -25, 20, 10], [165, -25, 20, 10], [165, 15, 20, 12], [-110, 15, 24, 13], [-110, -45, 24, 12], [120, -45, 24, 12], [120, 75, 24, 11], [-20, 75, 21, 10], [-20, 117, 21, 11], [165, 117, 21, 13],
+  [-212, -128, 32, 14], [-212, 140, 34, 12], [172, 140, 26, 10], [172, 78, 26, 12], [-118, 78, 26, 12], [-118, 4, 26, 12], [205, 4, 20, 10], [205, -140, 24, 10],
+  [160, -140, 20, 10], [118, -72, 18, 11], [48, -178, 26, 11], [48, 42, 22, 10], [-22, 42, 22, 10], [-22, -58, 24, 11],
 ];
-const X0 = 95; // la meta, en la primera recta
+const M0 = [-212, -36]; // la meta, en la primera recta
 let tramo = []; // por recta: s, punto y dirección con que empieza
 function trazaColiseo() {
   const n = Q.length, bruto = [], cab = []; tramo = [];
   const dir = k => { const a = Q[k % n], b = Q[(k + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
-  bruto.push([X0, Q[0][1], Q[0][3], .42]);
-  for (let k = 1; k <= n; k++) {
-    const q = Q[k % n], R = q[2], a = dir(k - 1), b = dir(k), g = a[0] * b[1] - a[1] * b[0], e = [q[0] - a[0] * R, q[1] - a[1] * R], c = [e[0] - a[1] * R * g, e[1] + a[0] * R * g], w0 = Q[k - 1][3], w1 = q[3];
-    for (let i = 0; i <= 24; i++) { const t = i / 24 * Math.PI / 2, u = Math.sin(t), v = 1 - Math.cos(t); bruto.push([e[0] + a[0] * R * u + b[0] * R * v, e[1] + a[1] * R * u + b[1] * R * v, w0 + (w1 - w0) * i / 24, .42]); }
+  bruto.push([...M0, Q[0][3], .42]);
+  for (let k = 1; k <= n; k++) { // redondea cada esquina, tenga el ángulo que tenga
+    const q = Q[k % n], R = q[2], a = dir(k - 1), b = dir(k), g = Math.sign(a[0] * b[1] - a[1] * b[0]), an = Math.acos(a[0] * b[0] + a[1] * b[1]), l = R * Math.tan(an / 2), e = [q[0] - a[0] * l, q[1] - a[1] * l], w0 = Q[k - 1][3], w1 = q[3], N = Math.ceil(an * 16);
+    for (let i = 0; i <= N; i++) { const t = i / N * an, u = R * Math.sin(t), v = R * (1 - Math.cos(t)) * g; bruto.push([e[0] + a[0] * u - a[1] * v, e[1] + a[1] * u + a[0] * v, w0 + (w1 - w0) * i / N, .42]); }
     cab.push([k % n, bruto.length - 1, b]);
   }
   cierra(bruto);
   const L = [0]; for (let i = 1; i < bruto.length; i++) L.push(L[i - 1] + Math.hypot(bruto[i][0] - bruto[i - 1][0], bruto[i][1] - bruto[i - 1][1]));
-  for (const [k, i, d] of cab) tramo[k] = { s: L[i], x: bruto[i][0], z: bruto[i][1], d, fin: k ? 0 : 1 };
+  for (const [k, i, d] of cab) tramo[k] = { s: L[i], x: bruto[i][0], z: bruto[i][1], d };
 }
 // distancia s de un punto de la recta k (la que sale de la esquina k)
-const enTramo = (k, x, z) => { if (k === 0 && x <= X0) return X0 - x; const t = tramo[k]; return t.s + (x - t.x) * t.d[0] + (z - t.z) * t.d[1]; };
+const enTramo = (k, x, z) => { const t = tramo[k]; if (k === 0) { const m = (x - M0[0]) * t.d[0] + (z - M0[1]) * t.d[1]; if (m >= 0) return m; } return t.s + (x - t.x) * t.d[0] + (z - t.z) * t.d[1]; };
+
+// ---------- Río Guacamayo: río de selva con un acueducto en ruinas y una cascada ----------
+// x, z, medio ancho, oleaje
+const PS = [
+  [130, -232, 23, .5], [10, -236, 24, .5], [-110, -214, 25, .55], [-214, -150, 21, .5], [-196, -66, 18, .35], [-108, -48, 17, .3], [-66, 18, 17, .3], [-128, 84, 18, .35], [-226, 108, 23, .5], [-258, 190, 23, .5], [-176, 246, 21, .45], [-84, 212, 17, .4],
+  [-22, 204, 13, .35], [40, 204, 11.5, .3], [100, 204, 11.5, .3], [160, 204, 14, .4], [226, 196, 32, .7], [284, 122, 38, .75], [232, 36, 23, .5], [138, 22, 17, .35], [62, -28, 17, .3], [94, -106, 18, .35], [190, -108, 19, .4], [262, -150, 21, .45], [224, -218, 22, .5],
+];
 
 // altura del agua en un punto, visto desde el tramo de pista en que está cada uno (hay tramos que cruzan por debajo de otros)
 const cercaDe = (x, z, i) => { const p = linea[i]; return linea[mod(i + Math.round(((x - p.x) * p.dx + (z - p.z) * p.dz) * NL / LARGO), NL)]; };
@@ -130,6 +137,20 @@ function relieveBruma() {
   for (let q = 0; q < relieve.length; q++) oleaje[q] *= .12 + .88 * suave(0.2, -4, relieve[q]);
   guardado.bruma = [relieve.slice(), oleaje.slice()];
 }
+export const CASCADA = [312, 172]; // donde cae la grande, enfrente del salto del acueducto
+function relieveSelva() {
+  if (guardado.selva) { relieve.set(guardado.selva[0]); oleaje.set(guardado.selva[1]); return; }
+  const an = T + 1;
+  for (let j = 0; j < an; j++) for (let i = 0; i < an; i++) {
+    const x = TMIN + i * TCEL, z = TMIN + j * TCEL; let d = 1e9, o = 0, so = 0;
+    for (let k = 0; k < NL; k += 2) { const p = linea[k], q = Math.hypot(p.x - x, p.z - z), e = q - p.w; if (e < d) d = e; const w = 1 / (1 + q * q * q * 1e-3); o += p.o * w; so += w; }
+    const n = fbm(x * .015 + 31, z * .015 + 8), n2 = fbm(x * .05 + 4, z * .05), lejos = suave(290, 430, Math.max(Math.abs(x), Math.abs(z)));
+    let h = -6 * suave(0, -11, d); if (d > 0) h = suave(0, 6, d) * 1.2 + suave(5, 40, d) * (2.5 + 17 * suave(.36, .72, n) + 4 * n2 + 24 * lejos) + (n2 - .5) * 2.4 * suave(3, 12, d);
+    const c = suave(CASCADA[0] - 9, CASCADA[0] + 5, x + (n2 - .5) * 9) * suave(66, 34, Math.abs(z - CASCADA[1])) * suave(0, 6, d); h -= .35; if (c > 0) h = Math.max(h, 31 * c - .35 + n2 * 3 * c);
+    relieve[j * an + i] = h; oleaje[j * an + i] = cl(o / so, 0, 1.2) * (.12 + .88 * suave(.2, -4, h));
+  }
+  guardado.selva = [relieve.slice(), oleaje.slice()];
+}
 export function mapa(campo, x, z) {
   const u = cl((x - TMIN) / TCEL, 0, T - .001), v = cl((z - TMIN) / TCEL, 0, T - .001), i = u | 0, j = v | 0, a = u - i, b = v - j, q = j * (T + 1) + i;
   return (campo[q] * (1 - a) + campo[q + 1] * a) * (1 - b) + (campo[q + T + 1] * (1 - a) + campo[q + T + 2] * a) * b;
@@ -156,7 +177,7 @@ const ponBoyas = l => { for (const [s, c, lat] of l.sort((a, b) => a[0] - b[0]))
 
 const HAZ = {
   bruma() {
-    trazaBruma(); relieveBruma(); muro = false;
+    trazaCurvas(P); relieveBruma(); muro = natural = false;
     // s, desvío lateral, largo, ancho, alto
     for (const r of [[205, 0, 17, 24, 3.1], [478, 0, 17, 26, 3.3], [1296, 0, 16, 17, 2.8], [1950, 0, 17, 21, 3.1]]) ponRampa(...r);
     ponBoyas([
@@ -168,25 +189,33 @@ const HAZ = {
     for (const l of [-17, 17]) { const p = punto(668, l); solidos.push({ x: p.x, z: p.z, r: 6, n: 0 }); }
   },
   coliseo() {
-    trazaColiseo(); muro = true; arco = null; relieve.fill(-4); oleaje.fill(.42);
+    trazaColiseo(); muro = true; natural = false; arco = null; relieve.fill(-4); oleaje.fill(.42);
     const e = enTramo;
-    // canales: dónde empieza, dónde acaba y a qué altura va el agua. Acaban en una rampa que salta al siguiente
-    for (const [a, b, n] of [
-      [e(0, -92, 160), e(1, -165, 70), 2.8], [e(1, -165, -27), e(2, -120, -125), 3], [e(2, -107, -125), e(6, 74, -125), 4.6], [e(6, 89, -125), e(8, 121, -65), 6.2],
-      [e(8, 106, -65), e(10, 97, -25), 6.4], [e(10, 111, -25), e(12, 76, 15), 6.4], [e(16, 43, 75), e(18, 62, 117), 2.8],
-    ]) { canales.push({ s0: a, s1: b, n }); for (const p of linea) if (p.s >= a && p.s <= b) p.n = n; }
-    canales.forEach((c, i) => { const d = canales[i + 1]; if (d && d.s0 - c.s1 < 25) for (const p of linea) if (p.s > c.s1 && p.s < d.s0) p.hueco = 1; });
+    // canales: dónde empieza, dónde acaba y a qué altura va el agua. Acaban en una rampa que salta a lo siguiente
+    ponCanales([[e(1, -92, 140), e(1, -22, 140), 2.8], [e(1, 78, 140), e(3, 104, 78), 2.8], [e(5, 142, 4), e(6, 205, -33), 2.8], [e(6, 205, -48), e(10, 48, -62), 4.7], [e(10, 48, -47), e(13, -78, -78), 6.2]]);
     const R = (s, h = 1.8, l = 14) => ponRampa(s, 0, l, 2 * enS(s).w - (enS(s).n ? .2 : 3), h);
-    R(e(0, 20, 160)); R(e(0, -62, 160)); R(e(1, -165, 5));
-    for (const c of canales) R(c.s1 - 14, 1.8);
-    R(e(14, -45, -45)); R(e(16, 72, 75));
-    for (const [a, b, lado] of [[e(12, -72, 15), e(14, -72, -45), -1], [e(15, 120, 40), e(16, 97, 75), -1], [e(18, 130, 117), LARGO - (136 - X0), -1]]) peraltes.push({ s0: a, s1: b, lado });
+    R(e(0, -212, 22)); R(e(1, -125, 140)); R(e(1, 45, 140)); R(e(3, 10, 78)); R(e(5, 109, 4));
+    for (const c of canales) R(c.s1 - 14);
+    for (const [a, b, lado] of [[e(0, -212, 98), e(1, -170, 140), 1], [e(3, -84, 78), e(5, -84, 4), -1], [e(13, -160, -108), e(0, -212, -82), 1]]) peraltes.push({ s0: a, s1: b, lado });
     ponBoyas([
-      [e(0, 55, 160), 'a', 5], [e(0, -30, 160), 'r', -5], [e(1, -165, 28), 'a', 4], [e(9, 45, -45), 'a', 3], [e(12, 30, 15), 'r', -5], [e(12, -25, 15), 'a', 5],
-      [e(14, 20, -45), 'r', -5], [e(14, 65, -45), 'a', 5], [e(15, 120, 5), 'r', -4], [e(18, 108, 117), 'r', -4],
+      [e(0, -212, 72), 'a', 4], [e(1, 15, 140), 'r', -4], [e(3, 60, 78), 'a', 5], [e(3, -40, 78), 'r', -5], [e(5, -50, 4), 'a', 5], [e(5, 10, 4), 'r', -5], [e(5, 70, 4), 'a', 5],
+      [e(9, 84, -123), 'r', -3], [e(10, 48, 0), 'a', 3], [e(12, -22, -8), 'r', -3],
     ]);
   },
+  selva() {
+    trazaCurvas(PS); relieveSelva(); muro = natural = true; arco = null;
+    const e = (x, z) => linea[cercano(x, z).i].s; // aquí los sitios se dan por el mapa
+    ponCanales([[e(-24, 204), e(60, 204), 2], [e(72, 204), e(152, 204), 4]]);
+    const R = (s, l, a, h) => ponRampa(s, 0, l, a, h);
+    R(e(40, -236), 15, 20, 2); R(e(-198, -112), 13, 16, 1.4); R(e(-150, 94), 14, 17, 1.6); R(e(-51, 206), 14, 20, 1.8); for (const c of canales) { const s = c.s1 - 14; R(s, 14, 2 * enS(s).w - .2, 1.8); } R(e(118, 10), 14, 16, 1.5);
+    ponBoyas([[e(-50, -230), 'a', 8], [e(-160, -190), 'r', -7], [e(-150, -58), 'a', 5], [e(-74, -18), 'a', 5], [e(-90, 58), 'a', 5], [e(-250, 152), 'r', -7], [e(-250, 210), 'r', -7], [e(-130, 236), 'r', -6],
+      [e(272, 150), 'a', 11], [e(258, 66), 'r', -7], [e(170, 26), 'r', -5], [e(62, -20), 'a', 5], [e(130, -112), 'a', 5], [e(225, -122), 'r', -6], [e(236, -208), 'a', 6]]);
+  },
 };
+function ponCanales(l) {
+  for (const [a, b, n] of l) { canales.push({ s0: a, s1: b, n }); for (const p of linea) if (p.s >= a && p.s <= b) p.n = n; }
+  canales.forEach((c, i) => { const d = canales[i + 1]; if (d && d.s0 - c.s1 < 25) for (const p of linea) if (p.s > c.s1 && p.s < d.s0) p.hueco = 1; });
+}
 // deja puesto uno de los circuitos: todo lo de arriba pasa a ser suyo
 export function usa(id) {
   if (id === cual || !HAZ[id]) return false; cual = id; for (const l of [rampas, boyas, solidos, canales, peraltes]) l.length = 0; HAZ[id]();

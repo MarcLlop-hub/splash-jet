@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { olas, GLSL_OLAS, N, CELDA, LADO } from './agua.js';
 import { relieve, oleaje, T, TMIN, TLADO, azar } from './circuito.js';
-import { GLSL_CIELO } from './escena.js';
+import { CIELO_MAR as GLSL_CIELO } from './escena.js';
 const mf = THREE.DataUtils.toHalfFloat;
 
 function texDetalle() { // pendientes de rizos, sin costura
@@ -39,7 +39,7 @@ export class Mar {
 
     this.u = {
       sol: U.sol, t: U.t, ruido: U.ruido, olas: { value: Array.from({ length: olas.length / 4 }, () => new THREE.Vector4()) }, mapa: { value: tm }, est: { value: te }, esp: { value: this.fe.texture }, det: { value: texDetalle() }, refl: { value: this.rt.texture },
-      cen: { value: new THREE.Vector2() }, vc: { value: new THREE.Vector2() }, res: { value: new THREE.Vector2(1, 1) }, mRef: { value: new THREE.Matrix4() }, sombra: { value: new THREE.Vector4(0, 0, 0, 9) }, luzm: U.luzm, smap: { value: null }, mSom: { value: new THREE.Matrix4() }, hSom: { value: 0 }, pic: { value: 1 }, hRef: { value: 0 }, pisc: { value: 0 },
+      cen: { value: new THREE.Vector2() }, vc: { value: new THREE.Vector2() }, res: { value: new THREE.Vector2(1, 1) }, mRef: { value: new THREE.Matrix4() }, sombra: { value: new THREE.Vector4(0, 0, 0, 9) }, luzm: U.luzm, smap: { value: null }, mSom: { value: new THREE.Matrix4() }, hSom: { value: 0 }, pic: { value: 1 }, hRef: { value: 0 }, pisc: { value: 0 }, hum: { value: 0 },
     };
     const haz = canal => new THREE.ShaderMaterial({ defines: canal ? { CANAL: 1 } : {},
       uniforms: this.u,
@@ -76,7 +76,9 @@ vec2 p=position.xz+cen; float y0=0.;
         // color del cuerpo del agua según el fondo
         float pr=max(-ma.x,0.); vec3 hondo=vec3(.010,.040,.046), bajo=vec3(.085,.17,.11);
         vec3 ag=mix(bajo,hondo,1.-exp(-pr*.42)); ag=mix(ag,vec3(.34,.27,.14),exp(-pr*2.4)*.7);
-        if(pisc>.5){ // piscina: agua clara y losas en el fondo
+        if(pisc>1.5){ float tu=texture2D(ruido,p*.009+t*.0015).g; // río de selva: verde pardo, turbio
+          ag=mix(vec3(.020,.050,.030),vec3(.062,.074,.030),tu); ag=mix(ag,vec3(.15,.115,.055),exp(-max(pr,0.)*1.1)*step(abs(w.y),1.6)*.8); }
+        else if(pisc>.5){ // piscina: agua clara y losas en el fondo
           vec2 lo=abs(fract((p+V.xz/max(V.y,.12)*-1.6+dd*2.)/26.)-.5); float ju=smoothstep(.485,.497,max(lo.x,lo.y));
           #ifdef CANAL
           ag=vec3(.030,.150,.185)*(.85+.3*texture2D(ruido,p*.03).g);
@@ -119,8 +121,8 @@ vec2 p=position.xz+cen; float y0=0.;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1));
     this.malla = new THREE.Mesh(g, mat); this.malla.frustumCulled = false; this.malla.renderOrder = 1.5; escena.add(this.malla);
   }
-  // agua de los canales elevados del circuito puesto
-  canales(grupo, l) { for (const m of this.canal) m.removeFromParent(); this.canal = l.map(g => { const m = new THREE.Mesh(g, this.matC); m.renderOrder = 1; grupo.add(m); return m; }); this.u.pisc.value = l.length ? 1 : 0; }
+  // agua de los canales elevados del circuito puesto. tipo: 0 mar, 1 piscina, 2 río
+  canales(grupo, l, tipo = 0) { for (const m of this.canal) m.removeFromParent(); this.canal = l.map(g => { const m = new THREE.Mesh(g, this.matC); m.renderOrder = 1; grupo.add(m); return m; }); this.u.pisc.value = tipo; this.u.hum.value = tipo > 1 ? 1 : 0; }
   sella(x, z, r, f) { if (this.sellos.length < 200) this.sellos.push([x, z, r, f]); }
 
   actualiza(x, z, pic) {

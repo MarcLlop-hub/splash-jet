@@ -52,8 +52,13 @@ Pruebas: `node pruebas/carrera.mjs` (sin gráficos) y `node pruebas/modos.mjs <c
 
 ## Circuitos
 
-`js/circuito.js` guarda los dos: **Cala Bruma** y **Coliseo** (canales elevados, saltos, peraltes y cruces por debajo). `usa(id)` deja puesto uno; `js/coliseo.js` dibuja el segundo. Cada circuito tiene su récord y su fantasma.
-Pruebas: `node pruebas/coliseo.mjs` (`--fantasma` rehace la marca de la casa), `node pruebas/carrera.mjs coliseo` y `node pruebas/ver2.mjs <carpeta> 0|1|2`.
+`js/circuito.js` guarda los tres: **Cala Bruma**, **Coliseo** (canales elevados, peraltes y cruces por debajo; trazado propio) y **Río Guacamayo** (río de selva, acueducto en ruinas y cascada). `usa(id)` deja puesto uno; `js/coliseo.js` y `js/selva.js` dibujan los suyos. Cada circuito tiene su récord y su fantasma.
+Pruebas: `node pruebas/coliseo.mjs [coliseo|selva]` (`--fantasma` rehace la marca de la casa), `node pruebas/carrera.mjs [coliseo|selva]` y `node pruebas/ver2.mjs <carpeta> <coliseo|selva> 0|1|2`.
+
+## Impulso y carga
+
+Un truco completo llama a `moto.impulsa()`: hasta 2,6 s con más aceleración y unos 10 km/h más de punta. Se gasta solo en el agua. Se regula en el panel (Motor, «Impulso al hacer un truco»; 0 lo quita).
+La pantalla de carga (`#carga`) avanza con pasos reales (`avance()` en `js/main.js`) y también sale al cambiar de circuito.
 
 ## Nitidez
 
