@@ -11,7 +11,7 @@ const lleva = (s, seg, x = '') => p.evaluate(([s, seg, x]) => { const j = __jueg
 const pinta = (n = 25) => p.evaluate(n => { for (let i = 0; i < n; i++) { window.__sinDibujo = i < n - 1; __juego.piloto.paso(); const c = { ...__juego.moto.ctl }; __juego.ctl.lee = q => { __juego.piloto.paso(); }; __juego.avanza(1 / 60); } }, n);
 export { p, b, s, foto, lleva, pinta, err };
 if (process.argv[1].endsWith('ver.mjs')) {
-  await pinta(20); await foto('0-portada'); for (const v of ['como','opciones']) { await p.tap(`[data-ir=${v}]`); await foto('0-'+v); await p.tap(`[data-v=${v}] [data-acc=vuelve]`); } await p.evaluate(() => __juego.ACC.entra()); await pinta(20); await foto('1-salida');
+  await pinta(20); await foto('0-portada'); for (const v of ['como','opciones','tiempos','menu']) { await p.tap(`[data-ir=${v}]`); await foto('0-'+v); } await p.evaluate(() => __juego.ACC.entra()); await pinta(20); await foto('1-salida');
   for (const [n, s, seg, x, q] of [['2-recta', 30, 1.6, '', 30], ['3-boya', 385, .6, '', 30], ['4-rampa', 440, .9, '', 25], ['5-truco', 440, 1.6, 'der', 62], ['6-arco', 620, .5, '', 30], ['7-canal', 1090, .8, '', 40], ['8-curva', 1590, .7, '', 50], ['9-meta', 1900, .3, '', 30]]) { await lleva(s, seg, x); await pinta(q); await foto(n); }
   console.log(await p.evaluate(() => ({ ...__juego.r.info.render, ms: __juego.ms }))); console.log(err.length ? [...new Set(err)].join('\n') : 'sin errores'); await b.close(); s.close();
 }

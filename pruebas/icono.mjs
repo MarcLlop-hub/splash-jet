@@ -1,0 +1,16 @@
+// Dibuja el icono de la pantalla de inicio con la moto del juego: node pruebas/icono.mjs
+import fs from 'node:fs'; const { p, b, s } = await import('./ver.mjs'); const D = new URL('../iconos/', import.meta.url).pathname;
+const png = await p.evaluate(async () => {
+  const T = await import('three'), { ModeloMoto } = await import('./js/modelo.js'), Q = await import('./js/taller.js'), N = 1024, r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(N, N, false); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1;
+  const e = new T.Scene(), m = new ModeloMoto(false, { ...Q.BASE, ...Q.PILOTOS.Nil, modelo: 'garbi', c1: Q.COLORES.Rojo, c2: Q.COLORES.Blanco, c3: Q.COLORES.Negro, dibujo: 'franjas', chal: Q.COLORES.Azul, neo: Q.COLORES.Negro, num: 7 }); m.pon({ x: 0, y: 0, z: 0, yaw: 0, pit: .42, rol: -.2, dir: -.3, lean: .3 }, 1); e.add(m.g);
+  const pm = new T.PMREMGenerator(r), am = new T.Scene(); am.background = new T.Color(0x35617f); am.add(new T.Mesh(new T.SphereGeometry(3, 16, 8), new T.MeshBasicMaterial({ color: 0xffffff })).translateY(12)); e.environment = pm.fromScene(am, .05).texture; const l = new T.DirectionalLight(0xfff0d0, 3.4); l.position.set(4, 6, 5); e.add(l); const l2 = new T.DirectionalLight(0xffc400, 2); l2.position.set(-5, 3, -4); e.add(l2);
+  const c = new T.PerspectiveCamera(22, 1, .1, 50); c.position.set(4.6, 1.35, 6.2); c.lookAt(0, .86, .1); r.render(e, c); const moto = r.domElement;
+  const k = document.createElement('canvas'); k.width = k.height = N; const g = k.getContext('2d'); let q = g.createLinearGradient(0, 0, 0, N); q.addColorStop(0, '#0a3f8f'); q.addColorStop(.62, '#19b3c8'); g.fillStyle = q; g.fillRect(0, 0, N, N);
+  g.fillStyle = '#ffc400'; g.beginPath(); g.arc(520, 430, 335, 0, 7); g.fill();
+  const ola = (y, a, f, d, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, N); for (let x = 0; x <= N; x += 8) g.lineTo(x, y + Math.sin(x / N * f + d) * a); g.lineTo(N, N); g.fill(); };
+  ola(735, 42, 6, .6, '#0f7fae'); g.drawImage(moto, 0, 0);
+  // salpicadura: gotas gordas desde la popa y espuma sobre la ola
+  let z = 7; const R = () => (z = z * 16807 % 2147483647) / 2147483647; g.fillStyle = '#fff'; for (let i = 0; i < 46; i++) { const u = R(), a = -1.25 + R() * 1.1, d = 60 + u * 330, w = 40 * (1 - u) + 9; g.beginPath(); g.arc(800 + Math.cos(a) * d, 812 + Math.sin(a) * d * .8, w, 0, 7); g.fill(); }
+  ola(838, 34, 7.5, 2.4, '#fff'); ola(868, 34, 7.5, 2.4, '#0b4f8a'); ola(945, 22, 9, .4, '#083a6b'); return k.toDataURL('image/png'); });
+await p.setViewportSize({ width: 1024, height: 1024 }); for (const n of [180, 192, 512]) { const u = await p.evaluate(async ([u, n]) => { const i = new Image(); i.src = u; await i.decode(); let c = i, w = 1024; while (w / 2 >= n) { const k = document.createElement('canvas'); k.width = k.height = w /= 2; k.getContext('2d').drawImage(c, 0, 0, w, w); c = k; } const k = document.createElement('canvas'); k.width = k.height = n; const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, n, n); return k.toDataURL('image/png'); }, [png, n]); fs.writeFileSync(`${D}icono-${n}.png`, Buffer.from(u.split(',')[1], 'base64')); }
+await b.close(); s.close();

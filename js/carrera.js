@@ -3,6 +3,7 @@ import { A } from './ajustes.js';
 import { boyas, LARGO, NL, mod, cercano } from './circuito.js';
 
 const CLAVE = 'splashjet.mejor.v3';
+const CLAVEV = 'splashjet.vueltas.v1';
 export const HZ = 12; // muestras del fantasma por segundo
 
 export class Carrera {
@@ -10,14 +11,16 @@ export class Carrera {
     this.moto = moto; this.casa = casa; this.avisos = [];
     this.mejor = casa; this.propio = false;
     try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g && g.t && g.d.length) { this.mejor = g; this.propio = true; } } catch {}
-    this.reinicia();
+    this.vueltas = []; try { const v = JSON.parse(localStorage.getItem(CLAVEV)); if (Array.isArray(v)) this.vueltas = v.filter(x => x && x.t > 0).slice(0, 10); } catch {}
+    if (this.propio && !this.vueltas.length) this.vueltas = [{ t: this.mejor.t }];
+    this.quien = () => ({}); this.reinicia();
   }
   reinicia() {
     this.moto.coloca(LARGO - 24); this.moto.medidor = 30;
     this.sPrev = LARGO - 24; this.vueltaN = 0; this.t = 0; this.corre = false; this.sig = 0; this.graba = []; this.aciertos = 0; this.fallos = 0;
     this.tm = 0; this.racha = 0; this.dif = null; this.salida = 3; this.iDif = 0; this.anula = false; this.ultima = null;
   }
-  olvida() { this.mejor = this.casa; this.propio = false; try { localStorage.removeItem(CLAVE); } catch {} }
+  olvida() { this.mejor = this.casa; this.propio = false; this.vueltas = []; try { localStorage.removeItem(CLAVE); localStorage.removeItem(CLAVEV); } catch {} }
   avisa(tipo, d = {}) { this.avisos.push({ tipo, ...d }); }
   sube(n) { this.moto.medidor = Math.max(0, Math.min(100, this.moto.medidor + n)); }
 
@@ -72,8 +75,9 @@ export class Carrera {
     return this.t - (Math.max(0, i - 1) + k) / HZ;
   }
   cierra() {
-    const t = this.t, anula = this.anula, ant = this.propio ? this.mejor.t : null, record = !anula && (!this.propio || t < this.mejor.t);
+    const t = this.t, anula = this.anula, ant = this.propio ? this.mejor.t : null, record = !anula && this.cuenta !== false && (!this.propio || t < this.mejor.t);
     this.ultima = t;
+    if (!anula && this.cuenta !== false) { this.vueltas = [...this.vueltas, { t, ...this.quien() }].sort((a, b) => a.t - b.t).slice(0, 10); try { localStorage.setItem(CLAVEV, JSON.stringify(this.vueltas)); } catch {} }
     if (record) {
       this.mejor = { t, d: this.graba }; this.propio = true;
       try { localStorage.setItem(CLAVE, JSON.stringify(this.mejor)); } catch {}

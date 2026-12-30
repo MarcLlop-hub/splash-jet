@@ -21,7 +21,7 @@ function junta(l) {
   for (const g of l) { const n = g.attributes.position.count; for (const k in A) { const a = g.attributes[k].array; for (let i = 0; i < a.length; i++) A[k].push(a[i]); } for (let i = 0; i < n; i++) z.push(g.userData.zona || 0); const x = g.index.array; for (let i = 0; i < x.length; i++) ix.push(b + x[i]); b += n; g.dispose(); }
   const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k], k === 'uv' ? 2 : 3)); g.setAttribute('zona', new THREE.Float32BufferAttribute(z, 1)); g.setIndex(ix); return g;
 }
-const bola = (r, x, y, z, sx = 1, sy = 1, sz = 1, c = '#111417', zona = 0, det = 14, gira = null) => { const g = new THREE.SphereGeometry(r, det, Math.max(6, det * .7 | 0)); g.scale(sx, sy, sz); if (gira) { g.rotateX(gira[0]); g.rotateY(gira[1]); g.rotateZ(gira[2]); } g.translate(x, y, z); return pinta(g, c, zona); };
+const bola = (r, x, y, z, sx = 1, sy = 1, sz = 1, c = '#111417', zona = 0, det = 14, gira = null) => { det = Math.max(6, det * basto | 0); const g = new THREE.SphereGeometry(r, det, Math.max(6, det * .7 | 0)); g.scale(sx, sy, sz); if (gira) { g.rotateX(gira[0]); g.rotateY(gira[1]); g.rotateZ(gira[2]); } g.translate(x, y, z); return pinta(g, c, zona); };
 
 // ---- cascos ----
 // w = media manga, b = altura de la borda, k = quilla, l = ancho del cuerpo central, t = su altura. Zonas de pintura: 1 principal, 2 secundaria, 3 asiento, 4 moqueta
@@ -37,8 +37,8 @@ const FORMA = {
     l: [[-1.7, 0.37], [-1.2, 0.334], [-0.5, 0.264], [-0.05, 0.282], [0.3, 0.44], [0.75, 0.528], [1.15, 0.493], [1.45, 0.352], [1.74, 0.07]], t: [[-1.7, .50], [-1.32, .50], [-1.15, .58], [-.5, .59], [-.05, .69], [.25, .94], [.55, 1.02], [.95, .98], [1.3, .88], [1.55, .79], [1.74, .71]], e: .6, asiento: 1.08 },
 };
 const gBase = {}; // una geometría por modelo, compartida
-function casco(id) {
-  if (gBase[id]) return gBase[id]; const F = FORMA[id], z0 = F.w[0][0], z1 = F.w[F.w.length - 1][0], n = 36, Z = i => { const u = i / n; return mez(z0, z1, 1 - Math.pow(1 - u, 1.7)); }, quilla = [[z0, .05], [.4, 0], [1.1, .13], [1.5, .34], [z1, .56]];
+function casco(id, simple = false) {
+  const clave = id + (simple ? '-' : ''); if (gBase[clave]) return gBase[clave]; const F = FORMA[id], z0 = F.w[0][0], z1 = F.w[F.w.length - 1][0], n = simple ? 18 : 36, lados = simple ? 10 : 16, Z = i => { const u = i / n; return mez(z0, z1, 1 - Math.pow(1 - u, 1.7)); }, quilla = [[z0, .05], [.4, 0], [1.1, .13], [1.5, .34], [z1, .56]];
   const S = z => { const w = curva(F.w, z), b = curva(F.b, z), k = Math.min(b - .09, curva(quilla, z)), y1 = mez(k, b - .1, .5), c = sv((z - .02) / .5), r = sv((z0 + .52 - z) / .16), l = Math.min(curva(F.l, z), w * .9), t = Math.max(b + .035, curva(F.t, z)), piso = mez(b - .17, b + .035, Math.max(c, r)), alza = .06 * (1 - r) * (1 - sv((z - 1.2) / .5) * .6); return { w, b, k, y1, c, r, l, t, piso, alza, xi: mez(w * .73, l, c), yi: mez(piso, mez(b + .1, t, .16) - .02, c) }; };
   const G = [], tira = (m, f, o) => { G.push(malla(n, m, (i, j) => { const z = Z(i), q = f(S(z), j / m, z); return [q[0], q[1], z]; }, { ...o, inv: true })); G.push(malla(n, m, (i, j) => { const z = Z(i), q = f(S(z), j / m, z); return [-q[0], q[1], z]; }, o)); };
   const osc = (a, b) => (i, j) => { const v = mez(a, b, j); return [v, v, v]; };
@@ -48,7 +48,7 @@ function casco(id) {
   tira(4, (s, u) => { const a = u * Math.PI - Math.PI / 2; return [s.w + .034 * Math.cos(a) * Math.min(1, s.w * 6), s.b - .045 + .055 * Math.sin(a) * Math.min(1, .3 + s.w * 4)]; }, { tono: () => rgb('#14181b') });
   tira(6, (s, u) => { const a = u * Math.PI * .5; return [mez(s.w * .985, s.xi, Math.pow(u, 1.15)), u < .6 ? s.b + .01 + s.alza * Math.sin(u / .6 * Math.PI / 2) : mez(s.b + .01 + s.alza, s.yi, sv((u - .6) / .4))]; }, { zona: 2, tono: (i, j) => { const z = Z(i), v = j === 6 ? mez(.5, 1, S(z).c) : 1; return [v, v, v]; } });
   tira(2, (s, u) => [mez(s.xi, s.l, u), s.yi], { zona: 4, tono: (i, j) => { const v = j === 1 ? 1 : .6; return [v, v, v]; } });
-  G.push(malla(n, 16, (i, j) => { const z = Z(i), s = S(z), a = j / 16 * Math.PI, C = Math.cos(a), N = Math.sin(a), e = mez(F.e, 1, sv((z - 1.1) / .6)); return [Math.sign(C) * Math.pow(Math.abs(C), e) * s.l, s.yi + (s.t - s.yi) * Math.pow(N, e), z]; }, { zona: 1, inv: false, tono: (i, j) => { const a = Math.sin(j / 16 * Math.PI), v = mez(.6, 1, sv(a * 2.2)); return [v, v, v]; } }));
+  G.push(malla(n, lados, (i, j) => { const z = Z(i), s = S(z), a = j / lados * Math.PI, C = Math.cos(a), N = Math.sin(a), e = mez(F.e, 1, sv((z - 1.1) / .6)); return [Math.sign(C) * Math.pow(Math.abs(C), e) * s.l, s.yi + (s.t - s.yi) * Math.pow(N, e), z]; }, { zona: 1, inv: false, tono: (i, j) => { const a = Math.sin(j / lados * Math.PI), v = mez(.6, 1, sv(a * 2.2)); return [v, v, v]; } }));
   // popa: espejo pintado, con plataforma, tobera, escapes y asa
   const s = S(z0), anillo = [[0, s.k], [s.w * .48, mez(s.k, s.y1, .34)], [s.w * .88, s.y1], [s.w, s.b - .1], [s.w * .985, s.b + .01], [s.w * .6, s.b + .035], [0, s.t]], R = [...anillo, ...anillo.slice(1, -1).reverse().map(q => [-q[0], q[1]])], m = R.length;
   G.push(malla(2, m, (i, j) => { const q = R[j % m], e = [1, .93, 0][i]; return [q[0] * e, .3 + (q[1] - .3) * e, z0 - [0, .035, .05][i]]; }, { zona: 1, inv: false, tono: i => { const v = i ? .92 : .7; return [v, v, v]; } }));
@@ -62,7 +62,7 @@ function casco(id) {
   // consola, pantalla, parabrisas, espejos y tomas de aire
   const yc = curva(F.t, .42); G.push(bola(.3, 0, yc - .02, .36, 1.05, .36, 1.05, '#14181b', 0, 18), caja(.24, .012, .13, 0, yc + .078, .24, '#0b2f3a', -.35)); const pb = new THREE.SphereGeometry(.3, 18, 8, 0, 6.2832, 0, 1.35); pb.scale(1.02, .62, .74); pb.rotateX(.5); pb.translate(0, yc - .035, .56); G.push(pinta(pb, '#0a1a22'));
   for (const q of [-1, 1]) { const x = curva(F.l, .62) * .9; G.push(bola(.1, q * (x + .03), yc + .015, .6, 1.35, .62, .8, '#fff', 1, 14, [0, q * .3, q * .15]), caja(.17, .075, .012, q * (x + .035), yc + .015, .515, '#9fb6c2'), bola(.06, q * x * .66, curva(F.t, .9) - .05, .9, .8, .5, 2.9, '#101417', 0, 12, [.12, q * -.22, q * -.3])); }
-  return gBase[id] = junta(G);
+  return gBase[clave] = junta(G);
 }
 function manillar() { if (gBase.man) return gBase.man; const col = new THREE.CylinderGeometry(.07, .11, .3, 10); col.translate(0, -.1, 0); const bar = new THREE.CylinderGeometry(.028, .028, .6, 8); bar.rotateZ(Math.PI / 2); const l = [pinta(col, '#1d2327'), pinta(bar, '#59636b')]; for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(.04, .04, .19, 10); g.rotateZ(Math.PI / 2); g.translate(s * .37, 0, 0); l.push(pinta(g, '#0c0e10'), bola(.045, s * .47, 0, 0, .5, 1, 1, '#fff', 1, 8)); const p = new THREE.BoxGeometry(.15, .014, .02); p.rotateY(s * .15); p.translate(s * .35, -.01, .075); l.push(pinta(p, '#8b959c')); } const pad = new THREE.CapsuleGeometry(.06, .16, 4, 10); pad.rotateZ(Math.PI / 2); pad.translate(0, .015, 0); l.push(pinta(pad, '#fff', 1)); return gBase.man = junta(l); }
 
@@ -91,7 +91,7 @@ function hazPintura() {
         vec2 h=vec2(z-.72,y-.74); float r=length(h*vec2(.92,1.)); if(r<.14&&ax>.12){ pi=mix(pi,c2,bo(.125-r)); pi=mix(pi,cn,bo(.125-r)*bo(r-.112)); vec2 q=h/.19; if(vO.x>0.) q.x=-q.x; if(abs(q.x)<.5&&abs(q.y)<.5) pi=mix(pi,cn,texture2D(rot,vec2(q.x*.5+.25,q.y*.5+.25)).r); }
         // faros
         float hz=z+ax*.55-1.46, fa=min(.05-abs(hz),min(ax-.13,.34-ax)); if(z>1.05&&z<1.6&&y>.6){ pi=mix(pi,vec3(.015,.02,.025),bo(fa)); pi=mix(pi,vec3(.8,.93,1.),bo(min(.012-abs(hz-.01),fa-.012))); } }
-      diffuseColor.rgb*=pi*vColor;`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.85,mate);').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=1.-mate;');
+      diffuseColor.rgb*=pi*vColor;`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.85,mate);').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=1.-mate;\n#endif');
   };
   m.userData.viste = c => {
     u.c1.value.set(c.c1); u.c2.value.set(c.c2); u.c3.value.set(c.c3); u.dib.value = DIB.indexOf(c.dibujo); u.ct.value.set(c.dibujo === 'olas' ? (claro(c.c2) ? '#14202c' : '#ffffff') : claro(c.c1) ? '#14202c' : '#ffffff'); u.cn.value.set(claro(c.c2) ? '#14202c' : '#ffffff');
@@ -102,11 +102,12 @@ function hazPintura() {
 // ---- piloto ----
 const CUERPO = { ancho: [1.16, 1.2], medio: [1.02, 1.05], fino: [.9, .9] };
 // miembro de largo 1 (y de -.5 a .5): P = [y, rx, rz, dz]; tono(y) -> color
-function miembro(P, tono, n = 14, m = 12, uv = null) { n = Math.max(6, n * .75 | 0); m = Math.max(8, m * .8 | 0); const y0 = P[0][0], y1 = P[P.length - 1][0], k = i => P.map(q => [q[0], q[i]]), X = k(1), Z = k(2), D = k(3).map(q => [q[0], q[1] || 0]); return malla(n, m, (i, j) => { const y = mez(y0, y1, i / n), a = j / m * Math.PI * 2; return [Math.cos(a) * curva(X, y), y, Math.sin(a) * curva(Z, y) + curva(D, y)]; }, { cierra: true, inv: false, tono: (i, j) => tono(mez(y0, y1, i / n), j / m), uv: uv && ((i, j) => [j / m, i / n]) }); }
+let basto = 1; // < 1: piezas más simples, para los rivales
+function miembro(P, tono, n = 14, m = 12, uv = null) { n = Math.max(5, n * .75 * basto | 0); m = Math.max(6, m * .8 * basto | 0); const y0 = P[0][0], y1 = P[P.length - 1][0], k = i => P.map(q => [q[0], q[i]]), X = k(1), Z = k(2), D = k(3).map(q => [q[0], q[1] || 0]); return malla(n, m, (i, j) => { const y = mez(y0, y1, i / n), a = j / m * Math.PI * 2; return [Math.cos(a) * curva(X, y), y, Math.sin(a) * curva(Z, y) + curva(D, y)]; }, { cierra: true, inv: false, tono: (i, j) => tono(mez(y0, y1, i / n), j / m), uv: uv && ((i, j) => [j / m, i / n]) }); }
 function lienzoChaleco(k, c) { // cilindro desplegado: x = 0,25 delante, 0,75 espalda
   const W = 512, H = 256, neg = '#15191d', B = rgb(c.chal), tx = claro(c.chal) ? '#14202c' : '#ffffff'; k.fillStyle = c.chal; k.fillRect(0, 0, W, H); k.fillStyle = neg; for (const x of [0, W / 2, W]) k.fillRect(x - 30, 60, 60, H); // costados
   k.fillStyle = claro(c.chal) ? '#ffffff' : '#e9e6df'; k.fillRect(0, 52, W, 9); k.fillStyle = neg; k.fillRect(W * .25 - 3, 0, 6, H); for (const y of [104, 150, 196]) { k.fillRect(0, y, W / 2, 15); k.fillStyle = '#9aa4aa'; k.fillRect(W * .25 - 15, y - 2, 30, 19); k.fillStyle = neg; } k.fillRect(W * .5, 232, W * .5, 10); k.fillRect(0, 0, W, 14);
-  k.save(); k.translate(W * .75, 142); k.scale(-1, 1); k.fillStyle = tx; k.textAlign = 'center'; k.textBaseline = 'middle'; k.font = 'italic 700 128px "Barlow Condensed", Impact, sans-serif'; k.fillText(c.num, 0, 6, 150); k.restore();
+  k.save(); k.translate(W * .75, 142); k.scale(-1, 1); k.fillStyle = tx; k.textAlign = 'center'; k.textBaseline = 'middle'; k.font = `italic 700 ${c.nick ? 108 : 128}px "Barlow Condensed", Impact, sans-serif`; k.fillText(c.num, 0, c.nick ? -14 : 6, 150); if (c.nick) { k.font = '700 44px "Barlow Condensed", Impact, sans-serif'; k.fillText(c.nick.toUpperCase(), 0, 58, 150); } k.restore();
 }
 function cabeza(c) {
   const P = rgb(c.piel), l = [], esc = f => P.map(v => v * f); let pelo = null;
@@ -137,7 +138,8 @@ const POSE = {
 const _a = V(), _b = V(), _c = V(), _d = V(), Y = V(0, 1, 0), F0 = V(0, 0, 1), _x = V(), _z = V(), _m = new THREE.Matrix4();
 
 export class ModeloMoto {
-  constructor(fantasma = false, cfg = BASE) {
+  constructor(fantasma = false, cfg = BASE, simple = false) {
+    this.simple = simple || fantasma;
     const G = this.g = new THREE.Group(); G.rotation.order = 'YXZ'; this.gira = new THREE.Group(); this.gira.position.y = .7; G.add(this.gira); const B = new THREE.Group(); B.position.y = -.7; this.gira.add(B); this.B = B; this.fan = fantasma;
     const mf = this.mf = fantasma && new THREE.ShaderMaterial({ transparent: true, depthWrite: true, vertexShader: `varying vec3 n,v; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); v=-normalize(p.xyz); gl_Position=projectionMatrix*p; }`, fragmentShader: `varying vec3 n,v; uniform float al; void main(){ float f=pow(1.-abs(dot(normalize(n),v)),1.6); gl_FragColor=vec4(mix(vec3(.05,.72,1.),vec3(.9,1.,1.),f),(.5+.5*f)*al); }`, uniforms: { al: { value: 1 } } });
     this.pint = mf || hazPintura(); this.tela = mf || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .68, side: THREE.DoubleSide }); this.bri = mf || new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .3, clearcoat: 1, side: THREE.DoubleSide });
@@ -147,9 +149,14 @@ export class ModeloMoto {
     for (const k of ['md', 'mi', 'pd', 'pi']) this[k] = me(R, this.tela); this.cab = new THREE.Group(); R.add(this.cab); this.cabM = me(this.cab, this.bri); this.cola = me(this.cab, this.tela); this.cola.position.set(0, .07, -.15);
     this.J = { p: V(), c: V(), md: V(), mi: V(), pd: V(), pi: V(), cab: 0 }; this.sm = { lean: 0, dir: 0, alto: 0, cola: .5 }; this.viste(cfg);
   }
+  // para los rivales: sin barniz ni sombras propias, que es lo caro
+  ligera() { this.pint.clearcoat = 0; this.bri.clearcoat = 0; this.pint.roughness = .3; this.g.traverse(o => { o.castShadow = o.receiveShadow = false; }); return this; }
+  // de lejos se quitan las piezas pequeñas
+  detalle(d) { const n = d < 12 ? 0 : d < 34 ? 1 : 2; if (n === this.nd) return; this.nd = n; for (const k of ['md', 'mi', 'pd', 'pi']) this[k].visible = n < 1; for (const k of ['ad', 'ai', 'ed', 'ei', 'cu', 'cad']) this.h[k].visible = n < 2; this.man.visible = n < 2; }
   // cambia piezas y colores; solo rehace la ropa y la cabeza, el casco se comparte
   viste(c) {
-    this.cfg = { ...c }; this.cas.geometry = casco(c.modelo); this.man.geometry = manillar(); if (!this.mf) { this.pint.userData.viste(c); lienzoChaleco(this.cv.getContext('2d'), c); this.txc.needsUpdate = true; }
+    basto = this.simple ? .6 : 1;
+    this.cfg = { ...c }; this.cas.geometry = casco(c.modelo, this.simple); this.man.geometry = manillar(); if (!this.mf) { this.pint.userData.viste(c); lienzoChaleco(this.cv.getContext('2d'), c); this.txc.needsUpdate = true; }
     const [e, h] = CUERPO[c.cuerpo], neo = rgb(c.neo), piel = rgb(c.piel), neg = rgb('#15191d'), cha = rgb(c.chal), bl = rgb('#e9e6df'), lar = c.ropa === 'largo', cor = c.ropa === 'corto'; this.anc = .205 * h;
     const pon = (o, g) => { o.geometry.dispose(); o.geometry = junta([g]); }, es = P => P.map(q => [q[0], q[1] * e, q[2] * e, q[3]]), H = this.h;
     pon(H.tor, miembro([[-.62, .02, .02], [-.6, .13 * e, .1 * e], [-.5, .148 * e, .115 * e], [-.25, .152 * e, .122 * e], [.1, .188 * h, .142 * e], [.32, .208 * h, .146 * e], [.47, .185 * h, .122 * e], [.57, .11, .085], [.62, .062, .066]], () => [1, 1, 1], 22, 24, true));
@@ -161,7 +168,7 @@ export class ModeloMoto {
       pon(H['e' + s], miembro(es([[-.58, .015, .015], [-.5, .064, .068], [-.25, .066, .074, -.012], [0, .056, .06, -.008], [.3, .042, .044], [.5, .045, .05]]), y => y > .18 ? neg : cor ? piel : neo)); }
     pon(H.cu, miembro([[-.6, .066, .066], [0, .054, .056], [.6, .054, .056]], y => lar && y < -.1 ? neo : piel, 6, 10));
     const mano = s => { const l = [bola(.05, 0, 0, -.005, 1.05, .92, 1, '#15191d', 0, 10)]; for (let i = 0; i < 4; i++) l.push(bola(.02, (i - 1.5) * .023, -.012, .042, .62, 1.5, 1, i % 2 ? '#15191d' : '#242b30', 0, 7)); l.push(bola(.018, -s * .04, -.02, -.02, 1.4, .9, 1.2, '#242b30', 0, 7)); return junta(l); }, bota = () => junta([bola(.075, 0, .02, -.035, .72, 1.05, .95, '#15191d', 0, 12), bola(.08, 0, -.012, .075, .68, .56, 1.45, '#15191d', 0, 12), bola(.08, 0, -.045, .035, .74, .2, 1.95, c.chal, 0, 12)]);
-    for (const [k, g] of [['md', mano(-1)], ['mi', mano(1)], ['pd', bota()], ['pi', bota()]]) { this[k].geometry.dispose(); this[k].geometry = g; } const q = cabeza(c); this.cabM.geometry.dispose(); this.cabM.geometry = q.g; this.cabM.material = c.cabeza === 'casco' ? this.bri : this.tela; this.cola.visible = !!q.pelo; if (q.pelo) { this.cola.geometry.dispose(); this.cola.geometry = q.pelo; }
+    for (const [k, g] of [['md', mano(-1)], ['mi', mano(1)], ['pd', bota()], ['pi', bota()]]) { this[k].geometry.dispose(); this[k].geometry = g; } const q = cabeza(c); this.cabM.geometry.dispose(); this.cabM.geometry = q.g; this.cabM.material = c.cabeza === 'casco' ? this.bri : this.tela; this.cola.visible = !!q.pelo; if (q.pelo) { this.cola.geometry.dispose(); this.cola.geometry = q.pelo; } basto = 1;
   }
   _hueso(o, a, b, fr = F0) { _d.subVectors(b, a); const l = _d.length() || 1e-3; o.position.addVectors(a, b).multiplyScalar(.5); _d.divideScalar(l); _z.copy(fr).addScaledVector(_d, -fr.dot(_d)); if (_z.lengthSq() < .01) _z.set(0, -_d.z, _d.y); _z.normalize(); _x.crossVectors(_d, _z); _m.makeBasis(_x, _d, _z); o.quaternion.setFromRotationMatrix(_m); o.scale.set(1, l, 1); }
   _dos(o1, o2, a, b, l1, l2, polo) { // dos huesos con codo o rodilla hacia "polo"

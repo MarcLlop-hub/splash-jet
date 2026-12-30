@@ -41,3 +41,11 @@ Lo caro se calcula una vez al cargar (`js/horno.js`): cielo HDR con nubes ilumin
 ## Moto y piloto
 
 `js/modelo.js` construye tres motos (Levante, Garbí, Mestral) y el piloto; `js/taller.js` tiene las opciones y las guarda en el móvil. Solo cambian el aspecto: la física es la misma, así que los tiempos se pueden comparar. Prueba: `node pruebas/taller.mjs <carpeta>`.
+
+## Modos
+
+- **Contrarreloj**: contra tu fantasma. Guarda tus diez mejores vueltas (`js/carrera.js`).
+- **Carrera**: 3 vueltas contra 5 rivales (`js/rivales.js`), niveles Amateur, Pro y Élite.
+- **Gran Premio**: 4 pruebas, una por estado del mar. Puntos 10-7-5-3-2-1 y un trofeo por nivel.
+
+Pruebas: `node pruebas/carrera.mjs` (sin gráficos) y `node pruebas/modos.mjs <carpeta>`. El icono de la pantalla de inicio se dibuja con `node pruebas/icono.mjs`.

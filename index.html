@@ -4,6 +4,7 @@
 <meta name="claude:search" content="Splash Jet, juego 3D de carreras de motos de agua en español para móvil y ordenador. Prototipo contrarreloj en un circuito de costa: olas que hacen saltar la moto, boyas rojas y amarillas, rampas con cuatro trucos, medidor de rendimiento y fantasma. Se juega con los dos pulgares o con teclado e incluye un panel para ajustar física y olas. También: jet ski, carreras arcade.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0b2b3a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="iconos/icono-180.png"><link rel="icon" type="image/png" href="iconos/icono-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Splash Jet">
 <link rel="stylesheet" href="estilo.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head><body>
@@ -11,7 +12,7 @@
   <canvas id="v"></canvas>
   <div id="zona"></div>
   <div id="marcador">
-    <div id="tiempos"><div class="placa"><p id="vuelta">Salida</p><p id="crono">0:00,0</p><p><span id="mejorE">Mejor</span> <b id="mejor">–</b> <b id="dif"></b></p></div><canvas id="plano" width="220" height="220"></canvas></div>
+    <div id="tiempos"><div class="placa"><p id="puesto"></p><p id="vuelta">Salida</p><p id="crono">0:00,0</p><p><span id="mejorE">Mejor</span> <b id="mejor">–</b> <b id="dif"></b></p></div><canvas id="plano" width="220" height="220"></canvas></div>
     <div id="mensaje" role="status"></div>
     <div id="guia"><svg viewBox="-30 -30 60 60"><circle r="25"/><path d="M-13-6H2V-15L17 0 2 15V6H-13Z"/></svg><b></b></div>
     <div id="indice"><div id="esfera"><svg viewBox="0 0 120 120"><circle class="fon" cx="60" cy="60" r="52" pathLength="100"/><circle id="arco" cx="60" cy="60" r="52" pathLength="100"/></svg><p id="vel"><b>0</b><span>km/h</span></p></div><p id="medT">Rendimiento</p><p id="trucoT"></p></div>
@@ -23,12 +24,25 @@
     <button id="bPausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
   </nav>
   <section id="inicio">
+    <div id="rail" role="group" aria-label="Menú"><button data-ir="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5c4-2.500 7 2.500 12 0v9c-5 2.500-8-2.500-12 0"/></svg>Jugar</button><button data-ir="tiempos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Tiempos</button><button data-ir="taller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V10l9-6 9 6v10M8 20v-7h8v7M8 16.500h8"/></svg>Garaje</button><button data-ir="como"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.800v.1"/></svg>Ayuda</button></div>
+    <button id="bOp" data-ir="opciones" aria-label="Opciones"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     <div data-v="menu">
-      <h1>SPLASH <span>JET</span></h1><p id="marca"></p>
-      <div class="lista"><button id="entra" class="pri" disabled>Cargando…</button><button data-ir="taller">Moto y piloto</button><button data-ir="como">Cómo se juega</button><button data-ir="opciones">Opciones</button></div>
+      <div id="cab"><h1>SPLASH <span>JET</span></h1><button id="ficha" aria-label="Cambiar nick y dorsal"><b></b><span></span></button></div>
+      <div id="cartas">
+        <button id="entra" disabled><canvas width="220" height="220"></canvas><strong id="entraT">Cargando…</strong><span>Cala Bruma<br>Busca tu<br>mejor vuelta</span><em id="marca"></em></button>
+        <button data-ir="carrera" id="cCar"><strong>Carrera</strong><span>3 vueltas contra<br>5 rivales</span><em id="eCar"></em></button>
+        <button data-ir="gp" id="cGp"><strong>Gran Premio</strong><span>4 pruebas,<br>del mar en calma al temporal</span><em id="eGp"></em></button>
+      </div>
+    </div>
+    <div data-v="carrera" hidden><h2>Carrera</h2><div class="ops"></div><div class="lista"><button id="vaCar" class="pri">Correr</button></div></div>
+    <div data-v="gp" hidden><h2>Gran Premio</h2><div class="ops"></div><div class="lista"><button id="vaGp" class="pri">Empezar</button></div></div>
+    <div data-v="resultado" hidden><h2 id="rTit"></h2><ol id="rTabla" class="tab"></ol><div class="lista fila"><button id="rSigue" class="pri"></button><button data-acc="menu">Menú principal</button></div></div>
+    <div data-v="tiempos" hidden>
+      <h2>Tus mejores vueltas</h2>
+      <ol id="tabla" class="tab"></ol>
     </div>
     <div data-v="taller" hidden>
-      <div id="tPes"><button data-p="moto">Moto</button><button data-p="piloto">Piloto</button><button id="tAzar">Al azar</button><button class="pri" data-acc="vuelve">Listo</button></div>
+      <div id="tPes"><button data-p="moto">Moto</button><button data-p="piloto">Piloto</button><button data-p="nick">Nick</button><button data-p="trofeos">Trofeos</button><button id="tAzar">Al azar</button></div>
       <div id="tLista"></div>
     </div>
     <div data-v="como" hidden>
@@ -36,7 +50,6 @@
       <div class="cont tacto"><p><b>Pulgar izquierdo</b> Dirige. Hacia abajo te inclinas y giras cerrado.</p><p><b>Pulgar derecho</b> Mantén para dar gas. En el aire, desliza para hacer un truco.</p></div>
       <div class="cont teclas"><p><b>W A D</b> o flechas para gas y dirección. <b>Espacio</b> o <b>S</b> para inclinarte.</p><p><b>I J K L</b> trucos en el aire. <b>R</b> reinicia, <b>T</b> recoloca, <b>Esc</b> pausa.</p></div>
       <div class="cont"><p class="boy r"><b>Baliza roja</b> Pásala por su derecha.</p><p class="boy a"><b>Baliza amarilla</b> Pásala por su izquierda.</p><p><b>Rendimiento</b> Balizas y trucos lo suben y corres más. Si se vacía, se cala el motor.</p><p><b>En la rampa</b> Túmbala girando y sales baja y rápida. Pulgar izquierdo hacia arriba y saltas más.</p><p><b>Al caer</b> Inclínate hacia atrás: levantas el morro y pierdes menos velocidad.</p></div>
-      <div class="lista"><button data-acc="vuelve">Volver</button></div>
     </div>
     <div data-v="opciones" hidden>
       <h2>Opciones</h2>
@@ -52,6 +65,6 @@
   </section>
   <aside id="panel" hidden></aside>
 </div>
-<script>addEventListener('error',function(e){var b=document.getElementById('entra');if(b&&b.disabled)b.textContent='No se pudo cargar: '+(e.message||'falta un archivo')},true)</script>
+<script>addEventListener('error',function(e){var b=document.getElementById('entra');if(b&&b.disabled)document.getElementById('entraT').textContent='No se pudo cargar: '+(e.message||'falta un archivo')},true)</script>
 <script type="module" src="js/main.js"></script>
 </body></html>

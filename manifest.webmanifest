@@ -1,0 +1,2 @@
+{"name":"Splash Jet","short_name":"Splash Jet","description":"Carreras de motos de agua","lang":"es","start_url":"./","scope":"./","display":"fullscreen","orientation":"landscape","background_color":"#062340","theme_color":"#062340",
+"icons":[{"src":"iconos/icono-192.png","sizes":"192x192","type":"image/png"},{"src":"iconos/icono-512.png","sizes":"512x512","type":"image/png"},{"src":"iconos/icono-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
