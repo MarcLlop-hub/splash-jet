@@ -159,3 +159,4 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 #puesto{display:none;font-weight:700;font-size:44px;line-height:.9;color:#ffe35a}.encarrera #puesto{display:block}.encarrera :is(#mejorE,#mejor,#dif){display:none}.encarrera #crono{font-size:24px}
 .fin #palanca,.fin #gas,.fin nav,.fin #guia,.fin.pausa #marcador{display:none!important}
 #gas .rep{left:auto;right:0;top:-34px;color:var(--sol);font-size:20px}#gas .rep::before{content:"↻ "}.aire #gas .rep{opacity:0}.repite #gas .rep{opacity:1}
+#inicio a{color:#ffd98a;font-weight:700}#inicio .hoT .priv{font-size:16px;color:#cfe3ef}#inicio .hoT a{display:block;padding:9px 0}#inicio .enl{align-self:center;padding:12px 14px;font-size:19px}
