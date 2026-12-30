@@ -5,6 +5,7 @@ import { linea, NL, LARGO, mod } from './circuito.js';
 import { Moto, TRUCOS, ORDEN } from './moto.js';
 import { parrilla } from './rivales.js';
 import { valida, limpiaNick } from './taller.js';
+import { sano } from './seguro.js';
 export const MAXIMO = 6, CADA = .125, RETRASO = .3;
 export class Sala {
   // al(que): 'r' cambian las reglas, 'j' la gente, 'fin' se ha cerrado
@@ -33,7 +34,7 @@ export class Sala {
   }
   cierra() { const c = this.cod; this.limpia(); this.cod = ''; if (c) { red.directo().then(b => b.D.goOffline(b.db)).catch(() => {}); if (c === leeVieja()) pon(''); this.al('fin'); } }
   async sale() { if (!this.cod) return; const { D, db } = this.b, r = this.ref(), mia = this.mia, u = this.yoU, j = this.ref('j/' + u), p = this.ref('p/' + u), o = this.ref(`j/${u}/on`); this.limpia(); this.cod = ''; try { await D.onDisconnect(o).cancel(); if (mia) { await D.remove(r); pon(''); } else { await D.remove(p); await D.remove(j); } } catch {} if (!this.cod) D.goOffline(db); }
-  get gente() { return Object.entries(this.j).map(([uid, v]) => ({ uid, nick: limpiaNick(v?.nick) || 'Sin nick', num: Number.isInteger(v?.num) ? v.num : 0, on: !!v?.on, l: !!v?.l, n: v?.n || 0, a: v?.a })).sort((a, b) => (b.uid === this.de) - (a.uid === this.de) || (a.uid < b.uid ? -1 : 1)); }
+  get gente() { return Object.entries(this.j).map(([uid, v]) => ({ uid, nick: sano(limpiaNick(v?.nick)) || 'Sin nick', num: Number.isInteger(v?.num) ? v.num : 0, on: !!v?.on, l: !!v?.l, n: v?.n || 0, a: v?.a })).sort((a, b) => (b.uid === this.de) - (a.uid === this.de) || (a.uid < b.uid ? -1 : 1)); }
   get corren() { return this.r?.q ? this.r.q.split(',') : []; }
   reglas(o) { return this.b.D.update(this.ref('r'), o).catch(() => {}); }
   mio(o) { return this.b.D.update(this.ref('j/' + this.yoU), o).catch(() => {}); }

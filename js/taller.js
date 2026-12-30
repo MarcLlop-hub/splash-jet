@@ -1,4 +1,5 @@
 // Lo que se puede cambiar de la moto y del piloto. Solo es aspecto: todas corren igual, para que los tiempos sean comparables.
+import { sano } from './seguro.js';
 export const COLORES = { Rojo: '#dc1f1a', Naranja: '#ff5a1c', Amarillo: '#ffc21a', Verde: '#2aa836', Turquesa: '#12b0a8', Azul: '#1a49d8', Morado: '#5b2bcf', Rosa: '#ff4f94', Blanco: '#f1eee7', Negro: '#1a1d21' };
 const PIEL = { 'Muy clara': '#f0c5a4', Clara: '#dca27c', Media: '#b9794f', Morena: '#8a5533', Oscura: '#543220' };
 const PELO = { Negro: '#16120f', Castaño: '#4a2c19', Pelirrojo: '#a3431b', Rubio: '#d8ab58', Blanco: '#e6e3dd', Azul: '#1f6fe0', Rosa: '#f0569b', Verde: '#3fae4a' };
@@ -25,7 +26,7 @@ export const limpiaNick = v => String(v ?? '').normalize('NFC').replace(/[^\p{L}
 const VIEJAS = { levante: 'garbi', mestral: 'garbi', gregal: 'llebeig' }; export const modeloDe = m => VIEJAS[m] || (Object.hasOwn(FILAS.moto[0][3], m) ? m : 'garbi');
 export const lee = () => { let g; try { g = JSON.parse(localStorage.getItem(CLAVE)); } catch {} return valida(g); };
 export const aspecto = c => Object.fromEntries(todas.filter(d => d[2] === 'c' || d[2] === 'o').map(d => [d[0], c[d[0]]]));
-export function valida(g) { const c = { ...BASE }; g = g && typeof g === 'object' ? { ...g } : {}; if (VIEJAS[g.modelo]) g.modelo = VIEJAS[g.modelo]; try { for (const d of todas) { const v = g[d[0]]; if (d[2] === 't') c.nick = typeof v === 'string' ? limpiaNick(v) : ''; else if (d[2] === 'n' ? Number.isInteger(v) && v >= 1 && v <= 999 : valores(d).includes(v)) c[d[0]] = v; } if (!g.cas) c.cas = c.chal; if (!g.fig && (c.cabeza === 'coleta' || c.cabeza === 'rizado')) c.fig = 'mujer'; } catch {} return arregla(c); }
+export function valida(g) { const c = { ...BASE }; g = g && typeof g === 'object' ? { ...g } : {}; if (VIEJAS[g.modelo]) g.modelo = VIEJAS[g.modelo]; try { for (const d of todas) { const v = g[d[0]]; if (d[2] === 't') c.nick = typeof v === 'string' ? sano(limpiaNick(v)) : ''; else if (d[2] === 'n' ? Number.isInteger(v) && v >= 1 && v <= 999 : valores(d).includes(v)) c[d[0]] = v; } if (!g.cas) c.cas = c.chal; if (!g.fig && (c.cabeza === 'coleta' || c.cabeza === 'rizado')) c.fig = 'mujer'; } catch {} return arregla(c); }
 const arregla = c => { if (c.ropa === 'entero' && c.fig !== 'mujer') c.ropa = 'bano'; return c; };
 export function guarda(c) { try { localStorage.setItem(CLAVE, JSON.stringify(c)); } catch {} }
 export function alAzar(solo, puede = () => true) { const r = {}; for (const d of FILAS[solo]) if (d[0] !== 'quien') { const v = valores(d).filter(v => puede(d[0], v)); r[d[0]] = v[Math.random() * v.length | 0]; } if (r.c1 && r.c1 === r.c2) r.c2 = r.c1 === COLORES.Blanco ? COLORES.Azul : COLORES.Blanco; return solo === 'piloto' || solo === 'ropa' ? arregla(r) : r; }
@@ -49,7 +50,7 @@ export function pintaTaller(caja, pes, c, precio = () => null, fil) {
     else return `<label>${t}<input id="in-${k}" data-k="${k}" aria-label="${t}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${tipo === 'n' ? 'inputmode="numeric" maxlength="3"' : 'maxlength="12" placeholder="Tu nick"'}></label>`;
     return h;
   };
-  if (pes === 'nick') caja.innerHTML = `<div class="nicks">${FILAS.nick.map(f).join('')}<p>Salen en la espalda del chaleco y en tus tiempos. El dorsal, también en la moto.</p></div>`;
+  if (pes === 'nick') caja.innerHTML = `<div class="nicks">${FILAS.nick.map(f).join('')}<p id="nickP">Salen en la espalda del chaleco y en tus tiempos. El dorsal, también en la moto.</p></div>`;
   else { const l = FILAS[pes].filter(d => d[0] !== 'modelo' && titulo(d[0], d[1], c)), d = l.find(d => d[0] === fil) || l[0]; caja.innerHTML = `<div class="filas" role="tablist">${l.map(q => `<button role="tab" data-f="${q[0]}" aria-selected="${q === d}">${q[2] === 'c' ? `<i style="--c:${c[q[0]]}"></i>` : ''}${titulo(q[0], q[1], c)}</button>`).join('')}</div><div class="ops1">${f(d)}</div>`; }
   for (const i of caja.querySelectorAll('input')) i.value = c[i.dataset.k];
 }

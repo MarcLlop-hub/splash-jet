@@ -11,7 +11,7 @@ export const PRECIOS = {
   cabeza: { gorra: ['c', 400], sombrero: ['c', 800] }, gafas: { mascara: ['c', 600] },
 };
 // en la web de pruebas (no en el dominio final) todas las naves están libres; ?libre lo fuerza en local
-const sitio = typeof location === 'undefined' ? { hostname: '', search: '' } : location; export const LIBRE = /\.github\.io$|claude/.test(sitio.hostname) || /[?&]libre/.test(sitio.search), PRUEBAS = LIBRE || /^(localhost|127\.)/.test(sitio.hostname);
+const sitio = typeof location === 'undefined' ? { hostname: '', search: '' } : location; export const LIBRE = /\.github\.io$|claude/.test(sitio.hostname) || /[?&]libre/.test(sitio.search), PRUEBAS = !/[?&]final/.test(sitio.search) && (LIBRE || /^(localhost|127\.)/.test(sitio.hostname)); // ?final: en local, como en el dominio
 export const PREMIO_RACHA = { 10: ['dibujo', 'arcoiris'], 20: ['modelo', 'tramuntana'], 30: ['modelo', 'ostro'] }, PERLAS_RACHA = 2; // cada diez días, si ya lo tienes, perlas
 const dias = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
 export const REGALO = 300, PREMIO = { vuelta: 40, record: 100, carrera: [150, 110, 85, 65, 50, 40], gp: 300, nivel: { amateur: 1, pro: 1.3, elite: 1.6 }, trofeo: { amateur: 3, pro: 5, elite: 8 }, casa: 2, dia: 1, semana: 1 };

@@ -2,6 +2,7 @@
 // ranking/<circuito>/<uid> = {t, nick, num, modelo}; sombras/<circuito>/<uid> = {t, d, a}: la sombra solo se baja al retar.
 import { FIREBASE } from './cuenta.js';
 import { limpiaNick, modeloDe } from './taller.js';
+import { sano, MINIMO } from './seguro.js';
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 let auth = null, F = null, user = null, app = null, bd = null;
 async function pide(ruta, { con = false, ...o } = {}) {
@@ -9,8 +10,8 @@ async function pide(ruta, { con = false, ...o } = {}) {
   try { const v = await fetch(`${FIREBASE.databaseURL.replace(/\/$/, '')}/${r}.json${x || FIREBASE.ns ? '?' + [x, FIREBASE.ns && 'ns=' + FIREBASE.ns].filter(Boolean).join('&') : ''}`, { ...o, signal: c.signal }); if (!v.ok) throw new Error('ranking ' + v.status); return await v.json(); } finally { clearTimeout(id); }
 }
 // lo que llega de fuera lo ha escrito otra persona: se comprueba todo
-const fila = (uid, v) => v && Number.isFinite(v.t) && v.t > 20 && v.t < 900 ? { uid, t: v.t, nick: limpiaNick(v.nick), num: Number.isInteger(v.num) && v.num > 0 && v.num < 1000 ? v.num : 0, modelo: modeloDe(v.modelo) } : null;
-const persona = (uid, v) => v && typeof v === 'object' ? { uid, nick: limpiaNick(v.nick) || 'Sin nick', num: Number.isInteger(v.num) && v.num > 0 && v.num < 1000 ? v.num : 0, modelo: modeloDe(v.modelo) } : null;
+const fila = (uid, v, c) => v && Number.isFinite(v.t) && v.t >= MINIMO[c] && v.t < 900 ? { uid, t: v.t, nick: sano(limpiaNick(v.nick)), num: Number.isInteger(v.num) && v.num > 0 && v.num < 1000 ? v.num : 0, modelo: modeloDe(v.modelo) } : null;
+const persona = (uid, v) => v && typeof v === 'object' ? { uid, nick: sano(limpiaNick(v.nick)) || 'Sin nick', num: Number.isInteger(v.num) && v.num > 0 && v.num < 1000 ? v.num : 0, modelo: modeloDe(v.modelo) } : null;
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', leer = r => pide(r, { con: true }), parche = o => pide('', { con: true, method: 'PATCH', body: JSON.stringify(o) }), llaves = v => v && typeof v === 'object' ? Object.keys(v) : [];
 export const codigo = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), v => LETRAS[v % 32]).join(''), limpiaCod = v => String(v ?? '').toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 6);
 const lee = s => { try { return JSON.parse(s); } catch { return null; } };
@@ -57,11 +58,14 @@ export const red = {
   quita(o) { return parche(Object.fromEntries(rompe(user.uid, o))); },
   invita(o, cod) { return parche({ [`invitaciones/${o}/${user.uid}`]: { cod, ts: { '.sv': 'timestamp' } } }); },
   borraInv(o) { return parche({ [`invitaciones/${user.uid}/${o}`]: null }); },
-  async listaAmigos(c) { const a = llaves(await leer('amigos/' + user.uid)).slice(0, 80); return this.deAmigos[c] = (await Promise.all(a.map(async u => fila(u, await pide(`ranking/${c}/${encodeURIComponent(u)}`))))).filter(Boolean); },
+  async listaAmigos(c) { const a = llaves(await leer('amigos/' + user.uid)).slice(0, 80); return this.deAmigos[c] = (await Promise.all(a.map(async u => fila(u, await pide(`ranking/${c}/${encodeURIComponent(u)}`), c)))).filter(Boolean); },
+  // quien lleva el juego (admins/<uid> = true, puesto a mano en la consola) puede echar a alguien del ranking
+  admin: false, async miraAdmin() { this.admin = false; try { this.admin = await leer('admins/' + user.uid) === true; } catch {} },
+  echa(o, circuitos) { return parche({ [`vetados/${o}`]: true, ...Object.fromEntries(circuitos.flatMap(c => [[`ranking/${c}/${o}`, null], [`sombras/${c}/${o}`, null]])) }); },
   // conexión en directo, solo para las salas
   async directo() { if (!bd) { const D = await import(SDK + 'firebase-database.js'), db = D.getDatabase(app); if (FIREBASE.emulaBd) D.connectDatabaseEmulator(db, ...FIREBASE.emulaBd); bd = { D, db }; } bd.D.goOnline(bd.db); return bd; },
-  async lista(c) { try { const v = await pide(`ranking/${c}?orderBy="t"&limitToFirst=50`); this.tabla[c] = Object.entries(v || {}).map(([u, x]) => fila(u, x)).filter(Boolean).sort((a, b) => a.t - b.t); this.estado[c] = 'bien'; } catch { this.estado[c] = 'mal'; } return this.tabla[c] || []; },
-  async mia(c) { return fila(user.uid, await pide(`ranking/${c}/${user.uid}`)); },
+  async lista(c) { try { const v = await pide(`ranking/${c}?orderBy="t"&limitToFirst=50`); this.tabla[c] = Object.entries(v || {}).map(([u, x]) => fila(u, x, c)).filter(Boolean).sort((a, b) => a.t - b.t); this.estado[c] = 'bien'; } catch { this.estado[c] = 'mal'; } return this.tabla[c] || []; },
+  async mia(c) { return fila(user.uid, await pide(`ranking/${c}/${user.uid}`), c); },
   async sombra(c, uid) { const v = await pide(`sombras/${c}/${encodeURIComponent(uid)}`), d = v && lee(v.d); if (!Array.isArray(d) || d.length < 100 || d.length > 9000 || !d.every(q => Array.isArray(q) && q.length === 8 && q.every(Number.isFinite))) throw new Error('sombra rota'); return { t: v.t, d, a: lee(v.a) || {} }; },
   // marca y sombra se escriben juntas: o las dos o ninguna
   sube(c, m) { const u = user.uid; return pide('', { con: true, method: 'PATCH', body: JSON.stringify({ [`ranking/${c}/${u}`]: { t: m.t, nick: m.nick || '', num: m.num || 1, modelo: m.modelo || 'garbi' }, [`sombras/${c}/${u}`]: { t: m.t, d: JSON.stringify(m.d), a: JSON.stringify(m.a || {}) } }) }); },

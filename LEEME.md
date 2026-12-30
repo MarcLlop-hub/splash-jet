@@ -91,6 +91,10 @@ Los botones de prueba y las naves libres solo salen en `*.github.io` (`LIBRE` y 
 
 `js/lanzamiento.js` decide qué está abierto. **Para lanzar algo, se borra de `PRONTO`** y se sube: circuitos, naves u objetos del piloto. `CAMINO` dice cómo se abre cada circuito jugando. En `*.github.io` o con `?todo` está todo abierto. Prueba, como lo ve la gente: `node pruebas/lanzamiento.mjs`.
 
+## Ranking limpio
+
+`js/seguro.js`: nicks ofensivos (`feo`), tiempo mínimo por circuito (`MINIMO`, igual en las reglas) y comprobación de la sombra al retar (`creible`). Para moderar: en Firebase, Authentication, copiar tu UID y crear en la base de datos `admins/<UID>` = `true`; en el Ranking sale «Echar», que borra las marcas de esa cuenta y la apunta en `vetados`. Para perdonar, borrar su línea de `vetados`. El panel de física y los botones de prueba solo salen en local y en `*.github.io`; `?final` enseña el juego como en el dominio. Prueba: `node pruebas/trampas.mjs` (con el emulador). El móvil calcula el tiempo: esto frena trampas sencillas, no a alguien que fabrique una vuelta creíble.
+
 ## Amigos y salas privadas
 
 `js/red.js` lleva los amigos (código de 6 letras, petición y aceptación, invitaciones) y `js/sala.js` las carreras en directo de hasta seis. Cada móvil calcula su moto y manda su posición 8 veces por segundo por Firebase; `Remotos` pinta a los demás con 0,3 s de retraso y no hay choques entre jugadores. Los puestos salen de la hora del servidor. En la sala se corre con los ajustes de serie. El plan gratuito de Firebase admite 100 conexiones en directo a la vez (solo cuentan quienes están en una sala). Enlaces: `?sala=CÓDIGO` y `?amigo=CÓDIGO`.
