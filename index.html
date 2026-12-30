@@ -23,7 +23,7 @@
     <button id="bPanel" aria-label="Ajustes de física"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     <button id="bPausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
   </nav>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-c" viewBox="0 0 24 24"><path d="M12 21.500l-3.500-1.500C4 16.500 1.800 13 2.200 9.800 2.700 5.500 7 2.500 12 2.500s9.300 3 9.800 7.300c.4 3.200-1.800 6.700-6.300 10.200z" fill="#ffb23e" stroke="none"/><path d="M12 19V5M9.700 18.500 6 7M14.300 18.500 18 7" stroke="#a4560a" stroke-width="1.700"/></symbol><symbol id="i-p" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500" fill="#e9e4ff" stroke="#8f7fe0" stroke-width="1.600"/><path d="M6.800 11a5.500 5.500 0 0 1 4.500-4.600" stroke="#fff" stroke-width="2.600"/><path d="M16.500 15.500a6 6 0 0 1-3 2" stroke="#b9acf0" stroke-width="2"/></symbol></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-r" viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-2.700-4.300M3 13.500h15a3 3 0 1 1-2.700 4.300M3 18h7.500a2 2 0 1 1-1.700 3" stroke="currentColor" stroke-width="2.200"/></symbol><symbol id="i-c" viewBox="0 0 24 24"><path d="M12 21.500l-3.500-1.500C4 16.500 1.800 13 2.200 9.800 2.700 5.500 7 2.500 12 2.500s9.300 3 9.800 7.300c.4 3.200-1.800 6.700-6.300 10.200z" fill="#ffb23e" stroke="none"/><path d="M12 19V5M9.700 18.500 6 7M14.300 18.500 18 7" stroke="#a4560a" stroke-width="1.700"/></symbol><symbol id="i-p" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500" fill="#e9e4ff" stroke="#8f7fe0" stroke-width="1.600"/><path d="M6.800 11a5.500 5.500 0 0 1 4.500-4.600" stroke="#fff" stroke-width="2.600"/><path d="M16.500 15.500a6 6 0 0 1-3 2" stroke="#b9acf0" stroke-width="2"/></symbol></svg>
   <section id="inicio">
     <div id="rail" role="group" aria-label="Menú"><button data-ir="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5c4-2.500 7 2.500 12 0v9c-5 2.500-8-2.500-12 0"/></svg>Jugar</button><button data-ir="tiempos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Ranking</button><button data-ir="misiones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v16h14V5h-3M8 3h8v4H8zM8.500 14l2.500 2.500 4.500-5"/></svg>Misiones<i id="nMis" hidden></i></button><button data-ir="taller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V10l9-6 9 6v10M8 20v-7h8v7M8 16.500h8"/></svg>Garaje</button><button data-ir="como"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.800v.1"/></svg>Ayuda</button></div>
     <button id="bOp" data-ir="opciones" aria-label="Opciones"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
@@ -36,9 +36,12 @@
       <p id="hMsg" role="status"></p>
     </div>
     <div data-v="misiones" hidden><h2>Misiones</h2><div id="mLista"></div></div>
+    <button id="nAnt" class="fle" aria-label="Nave anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 4 7.500 12l8 8"/></svg></button><button id="nSig" class="fle" aria-label="Nave siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 4l8 8-8 8"/></svg></button>
+    <div data-v="racha" hidden><h2>Tu racha</h2><div id="raLista"></div></div>
+    <div data-v="retos" hidden><h2>Retos</h2><div id="reLista"></div></div>
     <div data-v="perlas" hidden><h2>Conchas y perlas</h2><div id="pLista"></div></div>
     <div data-v="menu">
-      <div id="cab"><h1>SPLASH <span>JET</span></h1><button id="ficha" aria-label="Cambiar nick y dorsal"><b></b><span></span></button></div>
+      <div id="cab"><h1>SPLASH <span>JET</span></h1><div id="cabF"><button id="ficha" aria-label="Cambiar nick y dorsal"><b></b><span></span></button><button id="bRacha" data-ir="racha"></button><button id="bRetos" data-ir="retos"></button></div></div>
       <div id="cartas">
         <button data-ir="crono" id="entra" disabled><strong id="entraT">Cargando…</strong><span>1 vuelta contra<br>tu mejor tiempo</span><em id="marca"></em></button>
         <button data-ir="carrera" id="cCar"><strong>Carrera</strong><span>3 vueltas contra<br>5 rivales</span><em id="eCar"></em></button>

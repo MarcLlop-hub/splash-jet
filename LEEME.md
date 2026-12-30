@@ -77,9 +77,15 @@ La nitidez automática (`js/nitidez.js`) empieza a 2 puntos por punto de pantall
 
 `js/cartera.js` tiene los precios (`PRECIOS`), los premios (`PREMIO`) y las misiones (`DIA`, `SEMANA`). Conchas: la moneda fácil. Perlas: la difícil, la que se venderá al lanzar. Solo compran aspecto; nada de ahí toca la física. Lo que no está en `PRECIOS` es gratis.
 
-En carrera, icono de ajustes: el botón «+5000 conchas y +100 perlas» es solo para probar.
+En carrera, icono de ajustes: los botones «+5000 conchas y +100 perlas» y «+1 día de racha» son solo para probar.
 
-**Antes de lanzar:** quitar ese botón (`pMon` en `js/panel.js`). Y antes de vender perlas, pasar el saldo y las compras a un servidor: ahora los lleva el propio navegador y cualquiera con conocimientos puede cambiarlos.
+**Racha** (`corre()` en `js/cartera.js`): acabar una vuelta o carrera al día. Los días 10, 20 y 30 dan el dibujo Arcoíris, el Flotador Tramuntana y la Lancha Ostro (`PREMIO_RACHA`), que no se compran; después, perlas cada diez días. Se perdona un día por semana. Las naves salen tapadas con una lona hasta ganarlas.
+
+**Retos** (`js/retos.js`): cada día y cada semana salen un circuito y un mar de la fecha, iguales para todos, sin servidor. Las medallas salen de lo que tarda el piloto automático (`TIEMPO`): si cambia un circuito o la física, hay que volver a medirlo. No tocan los récords.
+
+**Garaje**: flechas para pasar de nave, sobre una plataforma con reflejo (`js/plataforma.js`). Prueba de todo: `node pruebas/retos.mjs`.
+
+**Antes de lanzar:** quitar esos botones (`pMon` y `pRac` en `js/panel.js`). Y antes de vender perlas, pasar el saldo y las compras a un servidor: ahora los lleva el propio navegador y cualquiera con conocimientos puede cambiarlos.
 
 ## Partida y cuentas
 

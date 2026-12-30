@@ -1,13 +1,16 @@
 // Conchas (la moneda fácil), perlas (la difícil), objetos que se compran y misiones. Nada de esto toca la física: solo aspecto.
 import { CIRCUITOS } from './circuito.js';
-// lo que no sale aquí es gratis. [moneda, precio]: c = conchas, p = perlas
+import { retoDe, medallaDe, PREMIO_RETO } from './retos.js';
+// lo que no sale aquí es gratis. [moneda, precio]: c = conchas, p = perlas, r = no se compra, se gana con tantos días de racha
 export const PRECIOS = {
-  modelo: { xaloc: ['c', 1500], llebeig: ['c', 3000], migjorn: ['c', 4500], ponent: ['p', 60] },
-  dibujo: { rayo: ['c', 400], olas: ['c', 400], cuadros: ['c', 500], degradado: ['c', 700], llamas: ['c', 900], camo: ['c', 900], tigre: ['p', 15] },
+  modelo: { xaloc: ['c', 1500], llebeig: ['c', 3000], migjorn: ['c', 4500], ponent: ['p', 60], tramuntana: ['r', 20], ostro: ['r', 30] },
+  dibujo: { rayo: ['c', 400], olas: ['c', 400], cuadros: ['c', 500], degradado: ['c', 700], llamas: ['c', 900], camo: ['c', 900], tigre: ['p', 15], arcoiris: ['r', 10] },
   acabado: { mate: ['c', 500], metal: ['c', 1200], camaleon: ['p', 30] },
   extra: { banderin: ['c', 300], aleta: ['c', 600], aleron: ['c', 900], pato: ['p', 20] },
   cabeza: { gorra: ['c', 400], sombrero: ['c', 800] }, gafas: { mascara: ['c', 600] },
 };
+export const PREMIO_RACHA = { 10: ['dibujo', 'arcoiris'], 20: ['modelo', 'tramuntana'], 30: ['modelo', 'ostro'] }, PERLAS_RACHA = 2; // cada diez días, si ya lo tienes, perlas
+const dias = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
 export const REGALO = 300, PREMIO = { vuelta: 40, record: 100, carrera: [150, 110, 85, 65, 50, 40], gp: 300, nivel: { amateur: 1, pro: 1.3, elite: 1.6 }, trofeo: { amateur: 3, pro: 5, elite: 8 }, casa: 2, dia: 1, semana: 1 };
 // id: [texto, qué cuenta, cuántas, conchas]
 const DIA = { trucos: ['Completa 8 trucos', 'truco', 8, 120], mortal: ['Completa 3 mortales', 'aba', 3, 150], boyas: ['Pasa bien 40 balizas', 'boya', 40, 120], vueltas: ['Termina 3 vueltas', 'vuelta', 3, 100], carrera: ['Acaba una carrera', 'carrera', 1, 120], podio: ['Queda entre los 3 primeros', 'podio', 1, 150], limpia: ['Da una vuelta sin fallar balizas', 'limpia', 1, 150], ...Object.fromEntries(Object.entries(CIRCUITOS).map(([k, n]) => ['en-' + k, [`Da una vuelta en ${n}`, 'en-' + k, 1, 120]])) };
@@ -21,9 +24,11 @@ export class Cartera {
   mete(o) {
     const v = o && typeof o === 'object' ? o : { c: REGALO }; this.c = ent(v.c); this.p = ent(v.p); this.tiene = texto(v.tiene).filter(x => { const [k, y] = x.split(':'); return Object.hasOwn(PRECIOS, k) && Object.hasOwn(PRECIOS[k], y); }); this.unicos = texto(v.unicos);
     for (const t of ['dia', 'semana']) { const q = v[t] || {}, l = Array.isArray(q.l) ? q.l.filter(x => x && Object.hasOwn(LISTA[t], x.id)).slice(0, 3).map(x => ({ id: x.id, n: ent(x.n), ya: !!x.ya })) : []; this[t] = l.length === 3 && typeof q.k === 'string' ? { k: q.k, l, ya: !!q.ya } : { k: '', l: [], ya: false }; }
+    { const q = v.racha || {}; this.racha = /^\d{4}-\d\d-\d\d$/.test(q.k) ? { n: ent(q.n, 9999), k: q.k, p: typeof q.p === 'string' ? q.p : '' } : { n: 0, k: '', p: '' }; }
+    this.retos = {}; for (const t of ['dia', 'semana']) { const q = v.retos?.[t] || {}; this.retos[t] = { k: typeof q.k === 'string' ? q.k : '', t: Number.isFinite(q.t) && q.t > 0 ? q.t : 0, m: Math.min(3, ent(q.m)) }; }
     this.renueva(); return this;
   }
-  saca() { const { c, p, tiene, unicos, dia, semana } = this; return JSON.parse(JSON.stringify({ c, p, tiene, unicos, dia, semana })); }
+  saca() { const { c, p, tiene, unicos, dia, semana, racha, retos } = this; return JSON.parse(JSON.stringify({ c, p, tiene, unicos, dia, semana, racha, retos })); }
   renueva() { // cambia solo de día; si el reloj va un día hacia atrás (un viaje), se queda como está
     const h = this.hoy(); let cambia = false; for (const [t, k, margen] of [['dia', clave(h), 1], ['semana', clave(lunes(h)), 7]]) { const a = this[t]; if (a.k === k) continue; const atras = (new Date(a.k + 'T12:00') - new Date(k + 'T12:00')) / 864e5; if (atras > 0 && atras <= margen + .1) continue; this[t] = { k, l: elige(t, k).map(id => ({ id, n: 0, ya: false })), ya: false }; cambia = true; } return cambia;
   }
@@ -37,6 +42,14 @@ export class Cartera {
   precio(k, v) { return this.esta(k, v) ? null : PRECIOS[k][v]; }
   esta(k, v) { return !(PRECIOS[k] && Object.hasOwn(PRECIOS[k], v)) || this.tiene.includes(k + ':' + v); }
   da(k, v) { if (!this.esta(k, v)) this.tiene.push(k + ':' + v); }
-  compra(k, v) { const x = this.precio(k, v); if (!x || this[x[0]] < x[1]) return false; this[x[0]] -= x[1]; this.da(k, v); return true; }
+  compra(k, v) { const x = this.precio(k, v); if (!x || x[0] === 'r' || this[x[0]] < x[1]) return false; this[x[0]] -= x[1]; this.da(k, v); return true; }
+  // racha de días corriendo. Un día sin correr se perdona, uno por semana
+  get rachaViva() { const { n, k, p } = this.racha; if (!k) return 0; const h = this.hoy(), d = dias(k, clave(h)); return d <= 1 || (d === 2 && p !== clave(lunes(h))) ? n : 0; }
+  get perdon() { return this.racha.p !== clave(lunes(this.hoy())); }
+  get corridoHoy() { return this.racha.k === clave(this.hoy()); }
+  corre() { const h = this.hoy(), k = clave(h), r = this.racha; if (r.k === k || (r.k && dias(r.k, k) < 0)) return null; const viva = this.rachaViva; if (viva && dias(r.k, k) === 2) r.p = clave(lunes(h)); r.n = viva + 1; r.k = k; const o = { n: r.n }; if (r.n % 10 === 0) { const q = PREMIO_RACHA[r.n]; if (q && !this.esta(...q)) { this.da(...q); o.gana = q; } else this.p += o.p = PERLAS_RACHA; } return o; }
+  // retos: se paga la diferencia al mejorar de medalla
+  reto(t) { this.renueva(); const r = retoDe(t, this[t].k), g = this.retos[t]; return { ...r, mio: g.k === r.k ? g.t : 0, m: g.k === r.k ? g.m : 0 }; }
+  hazReto(t, k, s) { const r = this.reto(t); if (r.k !== k) return null; const m = medallaDe(r, s), o = { m, antes: r.m, ant: r.mio, mejor: !r.mio || s < r.mio, c: 0, p: 0 }; if (m > r.m) { const P = PREMIO_RETO[t]; o.c = P[m][0] - P[r.m][0]; o.p = P[m][1] - P[r.m][1]; } this.retos[t] = { k, t: o.mejor ? s : r.mio, m: Math.max(m, r.m) }; return o; }
   depura(c, base) { for (const k in PRECIOS) if (!this.esta(k, c[k])) c[k] = base[k]; return c; }
 }

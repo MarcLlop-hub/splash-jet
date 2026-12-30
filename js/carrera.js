@@ -15,7 +15,7 @@ export const mejorDe = (id, c = cuenta) => { try { const g = JSON.parse(localSto
 export const ponMejor = (id, m, c = cuenta) => { try { m ? localStorage.setItem(llave(id, c), JSON.stringify(m)) : localStorage.removeItem(llave(id, c)); } catch {} };
 export const marcaDe = id => mejorDe(id)?.t || 0;
 // solo valen las vueltas con el mar normal y sin tocar los ajustes: si no, los tiempos no se pueden comparar
-export const limpia = () => Object.keys(INICIAL).every(k => /^cam|^desen/.test(k) || A[k] === INICIAL[k]);
+export const limpia = (mar = false) => Object.keys(INICIAL).every(k => /^cam|^desen/.test(k) || (mar && /^ola/.test(k)) || A[k] === INICIAL[k]);
 export class Carrera {
   // cada circuito tiene su marca, su fantasma y sus vueltas
   cambia(circuito, casa) { this.id = circuito; this.casa = casa; this.reto = null; this.reinicia(); }
@@ -56,7 +56,7 @@ export class Carrera {
     }
     this.sPrev = s;
     if (!this.corre) return;
-    this.t += dt; if (this.limpia && !limpia()) this.limpia = false;
+    this.t += dt; if (this.limpia && !limpia(this.conMar)) this.limpia = false;
     // boya siguiente
     const b = boyas[this.sig];
     if (b) {
