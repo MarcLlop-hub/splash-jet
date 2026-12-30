@@ -28,15 +28,9 @@ const bola = (r, x, y, z, sx = 1, sy = 1, sz = 1, c = '#111417', zona = 0, det =
 // ---- cascos ----
 // w = media manga, b = altura de la borda, k = quilla, l = ancho del cuerpo central, t = su altura. Zonas de pintura: 1 principal, 2 secundaria, 3 asiento, 4 moqueta
 const FORMA = {
-  levante: { // turismo deportivo: ancha y llena de proa
-    w: [[-1.62, 0.625], [-1.3, 0.614], [-0.4, 0.635], [0.35, 0.627], [0.85, 0.573], [1.2, 0.465], [1.5, 0.307], [1.66, 0.174], [1.72, 0.083], [1.74, 0.008]], b: [[-1.62, .43], [-.6, .43], [.4, .47], [1.1, .57], [1.74, .66]],
-    l: [[-1.62, 0.324], [-1.1, 0.297], [-0.5, 0.243], [-0.05, 0.252], [0.3, 0.378], [0.7, 0.45], [1.1, 0.396], [1.45, 0.252], [1.74, 0.045]], t: [[-1.62, .47], [-1.24, .47], [-1.1, .56], [-.5, .58], [-.05, .66], [.25, .90], [.5, .985], [.85, .93], [1.2, .82], [1.5, .74], [1.74, .68]], e: .72, asiento: 1 },
   garbi: { // de carreras: afilada, capó bajo y cola corta
     w: [[-1.52, 0.575], [-1.2, 0.573], [-0.3, 0.593], [0.35, 0.573], [0.85, 0.481], [1.25, 0.332], [1.6, 0.166], [1.77, 0.075], [1.84, 0.008]], b: [[-1.52, .42], [-.6, .41], [.4, .45], [1.1, .53], [1.84, .60]],
     l: [[-1.52, 0.276], [-1.05, 0.258], [-0.5, 0.221], [-0.05, 0.239], [0.3, 0.331], [0.7, 0.368], [1.15, 0.285], [1.5, 0.156], [1.84, 0.028]], t: [[-1.52, .46], [-1.2, .46], [-1.05, .56], [-.5, .57], [-.05, .66], [.22, .89], [.45, .95], [.8, .85], [1.2, .71], [1.55, .64], [1.84, .62]], e: .85, asiento: .92 },
-  mestral: { // la grande: cuadrada, alta y con mucho capó
-    w: [[-1.7, 0.665], [-1.4, 0.656], [-0.4, 0.672], [0.45, 0.672], [0.95, 0.631], [1.3, 0.531], [1.55, 0.382], [1.67, 0.249], [1.725, 0.116], [1.74, 0.008]], b: [[-1.7, .46], [-.6, .46], [.4, .50], [1.1, .60], [1.74, .68]],
-    l: [[-1.7, 0.37], [-1.2, 0.334], [-0.5, 0.264], [-0.05, 0.282], [0.3, 0.44], [0.75, 0.528], [1.15, 0.493], [1.45, 0.352], [1.74, 0.07]], t: [[-1.7, .50], [-1.32, .50], [-1.15, .58], [-.5, .59], [-.05, .69], [.25, .94], [.55, 1.02], [.95, .98], [1.3, .88], [1.55, .79], [1.74, .71]], e: .6, asiento: 1.08 },
 };
 const tub = (r1, r2, h, x, y, z, c) => { const g = new THREE.CylinderGeometry(r1, r2, h, 14); g.rotateX(Math.PI / 2); g.translate(x, y, z); return pinta(g, c); }, caja = (a, b, c, x, y, z, k, rx = 0, zn = 0) => { const g = new THREE.BoxGeometry(a, b, c); g.rotateX(rx); g.translate(x, y, z); return pinta(g, k, zn); };
 let raras = null; const RARAS = () => raras ||= hazRaras({ malla, bola, junta, pinta, curva, mez, sv, rgb, caja }), pieza = k => gBase[k] ||= RARAS()[k]();
@@ -106,7 +100,7 @@ function brazo(simple) {
 function extra(id, que) {
   const k = 'ex' + id + que; if (gBase[k]) return gBase[k]; const pie = id === 'xaloc', F = pie ? PIE : FORMA[id], G = [], z0 = F ? F.w[0][0] : 0, w = F ? curva(F.w, z0 + .1) : 0, yb = !F ? 0 : pie ? curva(PIE.h, z0 + .1) : curva(F.b, z0) + .04;
   // dónde va cada cosa: alerón (medio ancho, altura del pie, altura, z), bandera (x, y, z), aleta (y, z) y pato (y, z)
-  const U = { gregal: { a: [.20, .28, .22, -.70], b: [.12, .30, -.80], f: [.29, -.72], p: [.37, .72] }, llebeig: { a: [.13, .29, .22, -.78], b: [.08, .31, -.86], f: [.30, -.80], p: [.40, .80] }, migjorn: { a: [.42, 1.46, .34, HEL[2]], b: [.50, .38, -.80], f: [.83, .62], p: [.52, 1.02] }, ponent: { a: [.1, .3, .1, 0], b: [.1, .3, -.1], f: [.3, 0], p: [.3, .1] } }[id]
+  const U = { llebeig: { a: [.13, .29, .22, -.78], b: [.08, .31, -.86], f: [.30, -.80], p: [.40, .80] }, migjorn: { a: [.42, 1.46, .34, HEL[2]], b: [.50, .38, -.80], f: [.83, .62], p: [.52, 1.02] }, ponent: { a: [.1, .3, .1, 0], b: [.1, .3, -.1], f: [.3, 0], p: [.3, .1] } }[id]
     || { a: [pie ? .29 : w * .8, yb - .02, pie ? .2 : .34, z0 + .1], b: [pie ? .30 : w * .75, yb - .02, z0 + .1], f: [curva(F.t, pie ? .62 : .92) - .04, pie ? .28 : .92], p: [curva(F.t, pie ? 1.18 : 1.36) - .02, pie ? 1.18 : 1.36] };
   if (que === 'aleron') { const [X, y, H, z] = U.a; for (const q of [-1, 1]) G.push(caja(.035, H, .13, q * X, y + H / 2, z, '#fff', .18, 2), caja(.03, .16, .28, q * (X + .09), y + H + .02, z - .04, '#fff', 0, 6)); G.push(caja(X * 2 + .18, .032, .24, 0, y + H + .02, z - .04, '#fff', -.16, 2)); }
   else if (que === 'banderin') { const [x, y, z] = U.b, m = new THREE.CylinderGeometry(.011, .015, 1.25, 6); m.translate(x, y + .62, z); G.push(pinta(m, '#c9d0d4'), bola(.025, x, y + 1.26, z, 1, 1, 1, '#fff', 6, 8), malla(12, 5, (i, j) => { const u = i / 12, v = j / 5; return [x + Math.sin(u * 7) * .035 * u, y + 1.22 - (v * .3 + u * .1) + (v - .5) * u * .12, z - u * .55]; }, { zona: 2, tono: (i, j) => j < 1 || j > 4 ? [.3, .3, .3] : [1, 1, 1] })); }
@@ -118,7 +112,7 @@ function manillarPie() { if (gBase.manP) return gBase.manP; const bar = new THRE
 function manillar() { if (gBase.man) return gBase.man; const col = new THREE.CylinderGeometry(.07, .11, .3, 10); col.translate(0, -.1, 0); const bar = new THREE.CylinderGeometry(.028, .028, .6, 8); bar.rotateZ(Math.PI / 2); const l = [pinta(col, '#1d2327'), pinta(bar, '#59636b')]; for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(.04, .04, .19, 10); g.rotateZ(Math.PI / 2); g.translate(s * .37, 0, 0); l.push(pinta(g, '#0c0e10'), bola(.045, s * .47, 0, 0, .5, 1, 1, '#fff', 1, 8)); const p = new THREE.BoxGeometry(.15, .014, .02); p.rotateY(s * .15); p.translate(s * .35, -.01, .075); l.push(pinta(p, '#8b959c')); } const pad = new THREE.CapsuleGeometry(.06, .16, 4, 10); pad.rotateZ(Math.PI / 2); pad.translate(0, .015, 0); l.push(pinta(pad, '#fff', 1)); return gBase.man = junta(l); }
 
 // ---- pintura: los dibujos y rótulos se calculan en el material, nítidos a cualquier distancia ----
-const claro = c => { const [r, g, b] = rgb(c); return r * .3 + g * .6 + b * .1 > .32; }, DIB = ['liso', 'franjas', 'rayo', 'olas', 'cuadros', 'llamas', 'camo', 'tigre', 'degradado'], NOMBRE = { levante: 'LEVANTE', garbi: 'GARBÍ', mestral: 'MESTRAL', xaloc: 'XALOC', gregal: 'GREGAL', llebeig: 'LLEBEIG', migjorn: 'MIGJORN', ponent: 'PONENT' };
+const claro = c => { const [r, g, b] = rgb(c); return r * .3 + g * .6 + b * .1 > .32; }, DIB = ['liso', 'franjas', 'rayo', 'olas', 'cuadros', 'llamas', 'camo', 'tigre', 'degradado'], NOMBRE = { garbi: 'GARBÍ', xaloc: 'XALOC', llebeig: 'LLEBEIG', migjorn: 'MIGJORN', ponent: 'PONENT' };
 const ACABADO = { brillo: [.42, 0, .8], mate: [.8, 0, .02], metal: [.3, .7, .8], camaleon: [.3, .35, .8] }; // rugosidad, metal, barniz
 function hazPintura() {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const tx = new THREE.CanvasTexture(cv); tx.anisotropy = 4;

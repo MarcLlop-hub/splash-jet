@@ -41,7 +41,7 @@ export function haceDecorado(escena, U, { GLSL_CIELO, LUZ, FIN, sombraCaja }) {
   // una sola textura con las pancartas y una zona blanca para lo demás
   const c = document.createElement('canvas'); c.width = 1024; c.height = 320; const k = c.getContext('2d'); k.fillStyle = '#fff'; k.fillRect(0, 0, 1024, 320);
   k.textAlign = 'center'; k.textBaseline = 'middle';
-  [['SPLASH JET', '#e8401c', '#fff'], ['LEVANTE', '#123a9c', '#ffd21f'], ['CALA BRUMA', '#f2c21a', '#14202c'], ['COPA BRUMA', '#f4f1e8', '#c81e2c']].forEach(([t, f, l], i) => { k.fillStyle = f; k.fillRect(0, i * 64, 1024, 64); k.fillStyle = l; k.font = 'italic 700 54px "Barlow Condensed", Impact, sans-serif'; for (let x = 0; x < 3; x++) k.fillText(t, 171 + x * 341, i * 64 + 35); });
+  [['SPLASH JET', '#e8401c', '#fff'], ['LLEBEIG', '#123a9c', '#ffd21f'], ['CALA BRUMA', '#f2c21a', '#14202c'], ['COPA BRUMA', '#f4f1e8', '#c81e2c']].forEach(([t, f, l], i) => { k.fillStyle = f; k.fillRect(0, i * 64, 1024, 64); k.fillStyle = l; k.font = 'italic 700 54px "Barlow Condensed", Impact, sans-serif'; for (let x = 0; x < 3; x++) k.fillText(t, 171 + x * 341, i * 64 + 35); });
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; tx.wrapS = THREE.RepeatWrapping;
   const mat = matObra(U, tx, { GLSL_CIELO, LUZ, FIN });
   const pon = (o, x, y, z, yaw) => { const m = new THREE.Mesh(o.isBufferGeometry ? o : o.geo(), mat); m.position.set(x, y, z); m.rotation.y = yaw; escena.add(m); return m; };

@@ -69,9 +69,21 @@ La pantalla de carga (`#carga`) avanza con pasos reales (`avance()` en `js/main.
 
 Piezas y colores en `js/taller.js` (solo aspecto: todas las motos corren igual). `Xaloc` es la moto de pie: su casco y su brazo están en `cascoPie`/`brazo` de `js/modelo.js` y sus posturas en `DE_PIE`. Los dibujos y acabados se pintan en `hazPintura`, los accesorios en `extra`, y el torso sin chaleco (bañador o bikini) en `lienzoPiel`.
 
-Las naves que no son motos están en `js/raras.js`: tablas eFoil (`gregal`, `llebeig`), hovercraft (`migjorn`) y flyboard (`ponent`). `ALZA` dice cuánto suben sobre el agua y `POSTURA` cómo va el piloto. La física es la de siempre.
+Las naves que no son motos están en `js/raras.js`: tabla eFoil (`llebeig`), hovercraft (`migjorn`) y flyboard (`ponent`). `ALZA` dice cuánto suben sobre el agua y `POSTURA` cómo va el piloto. La física es la de siempre.
 
 La nitidez automática (`js/nitidez.js`) empieza a 2 puntos por punto de pantalla y prueba 2,5 cuando el móvil va sobrado; si pierde fluidez vuelve enseguida, y a la segunda deja de probar.
+
+## Monedas, tienda y misiones
+
+`js/cartera.js` tiene los precios (`PRECIOS`), los premios (`PREMIO`) y las misiones (`DIA`, `SEMANA`). Conchas: la moneda fácil. Perlas: la difícil, la que se venderá al lanzar. Solo compran aspecto; nada de ahí toca la física. Lo que no está en `PRECIOS` es gratis.
+
+En carrera, icono de ajustes: el botón «+5000 conchas y +100 perlas» es solo para probar.
+
+**Antes de lanzar:** quitar ese botón (`pMon` en `js/panel.js`). Y antes de vender perlas, pasar el saldo y las compras a un servidor: ahora los lleva el propio navegador y cualquiera con conocimientos puede cambiarlos.
+
+## Partida y cuentas
+
+`js/partida.js` guarda una partida por cuenta (garaje, monedas, misiones, trofeos) en el móvil y en `partidas/<uid>` de Firebase; gana la más nueva. Al crear una cuenta se hereda lo del invitado. En Firebase hay que activar los accesos «Google» y «Correo electrónico/contraseña» y pegar `reglas-firebase.json`.
 
 ## Marcas, ranking y retos
 

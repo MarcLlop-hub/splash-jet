@@ -23,9 +23,20 @@
     <button id="bPanel" aria-label="Ajustes de física"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     <button id="bPausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
   </nav>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-c" viewBox="0 0 24 24"><path d="M12 21.500l-3.500-1.500C4 16.500 1.800 13 2.200 9.800 2.700 5.500 7 2.500 12 2.500s9.300 3 9.800 7.300c.4 3.200-1.800 6.700-6.300 10.200z" fill="#ffb23e" stroke="none"/><path d="M12 19V5M9.700 18.500 6 7M14.300 18.500 18 7" stroke="#a4560a" stroke-width="1.700"/></symbol><symbol id="i-p" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500" fill="#e9e4ff" stroke="#8f7fe0" stroke-width="1.600"/><path d="M6.800 11a5.500 5.500 0 0 1 4.500-4.600" stroke="#fff" stroke-width="2.600"/><path d="M16.500 15.500a6 6 0 0 1-3 2" stroke="#b9acf0" stroke-width="2"/></symbol></svg>
   <section id="inicio">
-    <div id="rail" role="group" aria-label="Menú"><button data-ir="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5c4-2.500 7 2.500 12 0v9c-5 2.500-8-2.500-12 0"/></svg>Jugar</button><button data-ir="tiempos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Ranking</button><button data-ir="taller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V10l9-6 9 6v10M8 20v-7h8v7M8 16.500h8"/></svg>Garaje</button><button data-ir="como"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.800v.1"/></svg>Ayuda</button></div>
+    <div id="rail" role="group" aria-label="Menú"><button data-ir="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5c4-2.500 7 2.500 12 0v9c-5 2.500-8-2.500-12 0"/></svg>Jugar</button><button data-ir="tiempos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Ranking</button><button data-ir="misiones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v16h14V5h-3M8 3h8v4H8zM8.500 14l2.500 2.500 4.500-5"/></svg>Misiones<i id="nMis" hidden></i></button><button data-ir="taller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V10l9-6 9 6v10M8 20v-7h8v7M8 16.500h8"/></svg>Garaje</button><button data-ir="como"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.800v.1"/></svg>Ayuda</button></div>
     <button id="bOp" data-ir="opciones" aria-label="Opciones"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+    <button id="saldo" data-ir="perlas"></button>
+    <div id="compra" hidden><p><b></b><span></span></p><button id="bCompra"></button></div>
+    <div data-v="hola" hidden>
+      <div class="hoT"><h1>SPLASH <span>JET</span></h1><h2>Guarda tu partida</h2><p>Con una cuenta, tus récords, tu garaje y tus monedas quedan guardados siempre y los recuperas en cualquier móvil.</p></div>
+      <div id="hoB" class="hoB"><button id="hGoogle" class="pri">Continuar con Google</button><button id="hCorreo">Registrarme con mi correo</button><p id="hPronto">Las cuentas llegan muy pronto. De momento, entra como invitado.</p><button id="hInv">Jugar como invitado</button><p class="ojo"><b>Ojo:</b> como invitado, la partida se queda solo en este móvil. Una actualización o borrar los datos del navegador podría hacerte perder tus récords y tu progreso.</p></div>
+      <form id="hoF" class="hoB" hidden><label>Correo<input id="hMail" type="email" autocomplete="email" required></label><label>Contraseña<input id="hClave" type="password" minlength="6" autocomplete="current-password" required></label><button id="hVa" class="pri" type="submit"></button><div class="hoL"><button id="hCambia" type="button"></button><button id="hOlvido" type="button">No recuerdo la contraseña</button><button id="hAtras" type="button">Volver</button></div></form>
+      <p id="hMsg" role="status"></p>
+    </div>
+    <div data-v="misiones" hidden><h2>Misiones</h2><div id="mLista"></div></div>
+    <div data-v="perlas" hidden><h2>Conchas y perlas</h2><div id="pLista"></div></div>
     <div data-v="menu">
       <div id="cab"><h1>SPLASH <span>JET</span></h1><button id="ficha" aria-label="Cambiar nick y dorsal"><b></b><span></span></button></div>
       <div id="cartas">
@@ -37,7 +48,7 @@
     <div data-v="crono" hidden><h2>Contrarreloj</h2><div class="circs"></div><div class="lista fila"><button id="vaCro" class="pri">Correr</button><button data-ir="tiempos">Ranking y retos</button></div></div>
     <div data-v="carrera" hidden><h2>Carrera</h2><div class="circs"></div><div class="ops"></div><div class="lista"><button id="vaCar" class="pri">Correr</button></div></div>
     <div data-v="gp" hidden><h2>Gran Premio</h2><div class="circs"></div><div class="ops"></div><div class="lista"><button id="vaGp" class="pri">Empezar</button></div></div>
-    <div data-v="resultado" hidden><h2 id="rTit"></h2><p id="rTiempo" hidden><b></b><span></span></p><ol id="rTabla" class="tab"></ol><div class="lista fila"><button id="rSigue" class="pri"></button><button data-acc="menu">Menú principal</button></div></div>
+    <div data-v="resultado" hidden><div id="rCab"><h2 id="rTit"></h2><p id="rPremio"></p></div><p id="rTiempo" hidden><b></b><span></span></p><ol id="rTabla" class="tab"></ol><div class="lista fila"><button id="rSigue" class="pri"></button><button data-acc="menu">Menú principal</button></div></div>
     <div data-v="tiempos" hidden>
       <div id="tieH"><h2>Ranking</h2><button id="tieG" hidden></button></div>
       <div id="tieC"></div>
@@ -59,6 +70,7 @@
       <div class="op"><span>Mar</span><div id="oMar"><button data-o="Calma">Calma</button><button data-o="Normal">Normal</button><button data-o="Picada">Picada</button><button data-o="Temporal">Temporal</button></div></div>
       <div class="op"><span>Gráficos</span><div id="oCal"><button data-o="auto">Automático</button><button data-o="fluido">Más fluido</button><button data-o="alto">Más bonito</button></div></div>
       <div class="op"><span>Sonido</span><div id="oSon"><button data-o="si">Sí</button><button data-o="no">No</button></div></div>
+      <div class="op"><span>Partida</span><div id="oCta"><b></b><button id="bCta"></button></div></div>
       <div class="lista fila"><button data-acc="vuelve">Volver</button><button id="oPant">Pantalla completa</button><button id="oBorra">Borrar mi récord</button></div>
     </div>
     <div data-v="pausa" hidden>

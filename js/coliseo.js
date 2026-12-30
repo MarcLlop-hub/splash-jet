@@ -69,7 +69,7 @@ export function haceColiseo(escena, U, util) {
     k.strokeStyle = '#1a8f93'; k.lineWidth = 6; k.lineJoin = 'miter'; const y = Y(AZUL) + 14; for (let i = 0; i < 16; i++) { const X = i * 64; k.beginPath(); k.moveTo(X, y + 38); k.lineTo(X, y); k.lineTo(X + 46, y); k.lineTo(X + 46, y + 26); k.lineTo(X + 20, y + 26); k.lineTo(X + 20, y + 14); k.moveTo(X, y + 38); k.lineTo(X + 64, y + 38); k.stroke(); }
     k.fillStyle = 'rgba(20,90,96,.30)'; k.fillRect(0, Y(AZUL) + 86, 1024, 42); k.fillStyle = 'rgba(90,76,56,.3)'; for (let i = 0; i < 8; i++) k.fillRect(i * 128, Y(AZUL), 2, 128); }
   k.textAlign = 'center'; k.textBaseline = 'middle'; k.font = 'italic 700 104px "Barlow Condensed", Impact, sans-serif';
-  k.fillStyle = '#157f83'; k.fillRect(0, Y(MARCA), 1024, 128); k.fillStyle = '#fff'; k.fillText('SPLASH JET', 256, Y(MARCA) + 68, 470); k.fillText('LEVANTE', 768, Y(MARCA) + 68, 470);
+  k.fillStyle = '#157f83'; k.fillRect(0, Y(MARCA), 1024, 128); k.fillStyle = '#fff'; k.fillText('SPLASH JET', 256, Y(MARCA) + 68, 470); k.fillText('LLEBEIG', 768, Y(MARCA) + 68, 470);
   k.fillStyle = '#7c1f33'; k.fillRect(0, Y(VALLA), 1024, 128); k.fillStyle = '#f2d58a'; k.fillText('COLISEO', 256, Y(VALLA) + 68, 470); k.fillText('GARBÍ', 768, Y(VALLA) + 68, 470);
   { k.fillStyle = '#cdbb94'; k.fillRect(0, Y(LADRILLO), 1024, 128); for (let i = 0; i < 600; i++) { k.fillStyle = `rgba(${R() < .5 ? '90,40,15' : '255,200,140'},${R() * .13})`; k.fillRect(R() * 1024, Y(LADRILLO) + R() * 124, 10 + R() * 60, 3 + R() * 8); } k.fillStyle = 'rgba(70,30,12,.35)'; k.fillRect(0, Y(LADRILLO) + 116, 1024, 12); }
   const tex = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping; return t; };

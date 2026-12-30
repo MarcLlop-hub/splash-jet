@@ -18,7 +18,7 @@ export function haceParque(escena, U, util) {
     k.strokeStyle = '#1276b8'; k.lineWidth = 9; k.beginPath(); for (let x = 0; x <= 1024; x += 8) k.lineTo(x, Y(AZUL) + 17 + Math.sin(x / 1024 * PI2 * 8) * 8); k.stroke(); }
   k.textAlign = 'center'; k.textBaseline = 'middle'; k.font = 'italic 700 96px "Barlow Condensed", Impact, sans-serif';
   k.fillStyle = '#1276b8'; k.fillRect(0, Y(MARCA), 1024, 128); k.fillStyle = '#ffd21e'; k.fillText('BAHÍA TOBOGÁN', 256, Y(MARCA) + 68, 480); k.fillStyle = '#fff'; k.fillText('SPLASH JET', 768, Y(MARCA) + 68, 470);
-  k.fillStyle = '#ffc814'; k.fillRect(0, Y(VALLA), 1024, 128); k.fillStyle = '#c0245c'; k.fillText('LEVANTE', 256, Y(VALLA) + 68, 470); k.fillText('GARBÍ', 768, Y(VALLA) + 68, 470);
+  k.fillStyle = '#ffc814'; k.fillRect(0, Y(VALLA), 1024, 128); k.fillStyle = '#c0245c'; k.fillText('LLEBEIG', 256, Y(VALLA) + 68, 470); k.fillText('GARBÍ', 768, Y(VALLA) + 68, 470);
   k.fillStyle = '#ead9b8'; k.fillRect(0, Y(LOSA), 1024, 128); for (let x = 0; x < 16; x++) for (let y = 0; y < 2; y++) { const v = 218 + R() * 26 | 0; k.fillStyle = `rgb(${v},${v - 14},${v - 44})`; k.fillRect(x * 64 + 2, Y(LOSA) + y * 64 + 2, 60, 60); }
   const tex = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping; return t; };
   const mat = matObra(U, tex(c), util), pon = (o, m = mat) => { const q = new THREE.Mesh(o.isBufferGeometry ? o : o.geo(), m); escena.add(q); return q; };

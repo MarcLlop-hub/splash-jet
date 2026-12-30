@@ -1,7 +1,7 @@
 // Las naves que no son motos: tablas voladoras (eFoil), hovercraft y flyboard. Solo la forma y la postura; corren igual que las demás.
 import * as THREE from 'three';
 // tipo: 1 de pie con brazo, 2 tabla voladora, 3 hovercraft, 4 flyboard (0 = sentada). alza: cuánto sube sobre el agua al correr
-export const TIPO = { xaloc: 1, gregal: 2, llebeig: 2, migjorn: 3, ponent: 4 }, ALZA = [0, 0, .62, .10, 1.05];
+export const TIPO = { xaloc: 1, llebeig: 2, migjorn: 3, ponent: 4 }, ALZA = [0, 0, .62, .10, 1.05];
 // posturas: como las de modelo.js, con las manos propias (md, mi) porque no hay manillar. gx: vuelta extra de todo el conjunto
 const F = .425, tabla = {
   base: { p: [.13, 1.05, -.14], c: [-.06, 1.51, .05], pd: [.05, F, -.50], pi: [.05, F, .27], cab: .1, md: [-.42, 1.12, -.36], mi: [-.16, 1.24, .60], gy: -.95 },
@@ -26,7 +26,6 @@ export function hazRaras({ malla, bola, junta, pinta, curva, mez, sv, rgb, caja 
   // ala con flecha y puntas caídas
   const ala = (env, cu, y, z, gor, c) => malla(16, 10, (i, j) => { const u = i / 8 - 1, a = j / 10 * Math.PI * 2, k = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u), 2.6))), C = cu * (.25 + .75 * k); return [u * env, y - .07 * u * u + Math.sin(a) * gor * (.2 + .8 * k), z - Math.abs(u) * cu * .55 + Math.cos(a) * C * .5]; }, { cierra: true, tono: () => rgb(c) });
   const TABLA = {
-    gregal: { w: [[-.92, .02], [-.88, .17], [-.7, .28], [-.2, .345], [.3, .335], [.65, .25], [.88, .12], [.96, .02]], r: [[-.92, .02], [-.5, 0], [.4, 0], [.96, .10]], e: .115 },        // redonda y estable
     llebeig: { w: [[-1.0, .015], [-.96, .10], [-.75, .19], [-.25, .27], [.2, .262], [.7, .165], [1.05, .06], [1.2, .006]], r: [[-1.0, .05], [-.6, .01], [.2, 0], [.8, .05], [1.2, .17]], e: .15 }, // afilada, de carreras
   };
   function efoil(id, simple) {
@@ -39,7 +38,7 @@ export function hazRaras({ malla, bola, junta, pinta, curva, mez, sv, rgb, caja 
     if (!simple) { const g = new THREE.TorusGeometry(.055, .011, 6, 12, Math.PI); g.rotateY(Math.PI / 2); g.translate(0, y0 + T.e * .5 + .01, -.10); G.push(pinta(g, '#20262b')); }
     // mástil, motor y alas
     G.push(malla(8, 12, (i, j) => { const y = mez(y0, -.60, i / 8), a = j / 12 * Math.PI * 2; return [Math.cos(a) * .02, y, -.30 + Math.sin(a) * .075 + (y0 - y) * -.05]; }, { cierra: true, zona: 7 }), bola(.052, 0, -.60, -.30, 1, 1, 5.6, '#1b2126', 0, 12), tubo(.066, .066, .14, 0, -.52, -.46, '#2b333a'), aro(.085, .014, 0, -.52, -.55, '#59636b', 0, 16, 6));
-    const E = id === 'llebeig' ? .36 : .46; G.push(ala(E, id === 'llebeig' ? .16 : .22, -.60, -.08, .017, '#232b31'), ala(E * .48, .11, -.59, -.57, .011, '#232b31')); return junta(G);
+    const E = .36; G.push(ala(E, .16, -.60, -.08, .017, '#232b31'), ala(E * .48, .11, -.59, -.57, .011, '#232b31')); return junta(G);
   }
   function hover(simple) {
     const n = simple ? 40 : 112, G = [], P = a => { const c = Math.cos(a), s = Math.sin(a), e = .72; return [Math.sign(c) * Math.pow(Math.abs(c), e) * .66, -.10 + Math.sign(s) * Math.pow(Math.abs(s), e) * (s > 0 ? 1.42 : 1.36) * 1]; }, pun = (a, k) => { const [x, z] = P(a), f = z > .5 ? 1 - .42 * sv((z - .5) / .85) : 1; return [x * f * k, z * k + (1 - k) * -.10]; };

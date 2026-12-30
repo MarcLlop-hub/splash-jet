@@ -4,7 +4,7 @@ const PIEL = { 'Muy clara': '#f0c5a4', Clara: '#dca27c', Media: '#b9794f', Moren
 const PELO = { Negro: '#16120f', Castaño: '#4a2c19', Pelirrojo: '#a3431b', Rubio: '#d8ab58', Blanco: '#e6e3dd', Azul: '#1f6fe0', Rosa: '#f0569b', Verde: '#3fae4a' };
 // cada fila: clave, título, tipo (c = colores, o = opciones, n = número), valores
 export const FILAS = {
-  moto: [['modelo', 'Modelo', 'o', { levante: 'Levante', garbi: 'Garbí', mestral: 'Mestral', xaloc: 'Xaloc, de pie', gregal: 'Gregal, tabla', llebeig: 'Llebeig, tabla', migjorn: 'Migjorn, hovercraft', ponent: 'Ponent, flyboard' }], ['c1', 'Principal', 'c', COLORES], ['c2', 'Secundario', 'c', COLORES], ['dibujo', 'Dibujo', 'o', { liso: 'Liso', franjas: 'Franjas', rayo: 'Rayo', olas: 'Olas', cuadros: 'Cuadros', llamas: 'Llamas', camo: 'Camuflaje', tigre: 'Tigre', degradado: 'Degradado' }], ['acabado', 'Acabado', 'o', { brillo: 'Brillante', mate: 'Mate', metal: 'Metalizado', camaleon: 'Camaleón' }], ['c3', 'Asiento', 'c', COLORES], ['c4', 'Bordes', 'c', COLORES], ['extra', 'Accesorio', 'o', { nada: 'Ninguno', aleron: 'Alerón', banderin: 'Bandera', aleta: 'Aleta', pato: 'Pato' }]],
+  moto: [['modelo', 'Modelo', 'o', { garbi: 'Jetski Garbí', xaloc: 'Jetski de pie Xaloc', llebeig: 'eFoil Llebeig', migjorn: 'Hovercraft Migjorn', ponent: 'Flyboard Ponent' }], ['c1', 'Principal', 'c', COLORES], ['c2', 'Secundario', 'c', COLORES], ['dibujo', 'Dibujo', 'o', { liso: 'Liso', franjas: 'Franjas', rayo: 'Rayo', olas: 'Olas', cuadros: 'Cuadros', llamas: 'Llamas', camo: 'Camuflaje', tigre: 'Tigre', degradado: 'Degradado' }], ['acabado', 'Acabado', 'o', { brillo: 'Brillante', mate: 'Mate', metal: 'Metalizado', camaleon: 'Camaleón' }], ['c3', 'Asiento', 'c', COLORES], ['c4', 'Bordes', 'c', COLORES], ['extra', 'Accesorio', 'o', { nada: 'Ninguno', aleron: 'Alerón', banderin: 'Bandera', aleta: 'Aleta', pato: 'Pato' }]],
   piloto: [['quien', 'Piloto', 'p', null], ['fig', 'Figura', 'o', { hombre: 'Hombre', mujer: 'Mujer' }], ['cuerpo', 'Cuerpo', 'o', { ancho: 'Fuerte', medio: 'Atlético', fino: 'Delgado' }], ['piel', 'Piel', 'c', PIEL], ['cabeza', 'Cabeza', 'o', { casco: 'Casco', corto: 'Pelo corto', rapado: 'Rapado', cresta: 'Cresta', rizado: 'Rizado', melena: 'Melena', coleta: 'Coleta', trenzas: 'Trenzas', mono: 'Moño', gorra: 'Gorra', sombrero: 'Sombrero' }], ['pelo', 'Pelo', 'c', PELO], ['barba', 'Barba', 'o', { no: 'No', bigote: 'Bigote', perilla: 'Perilla', barba: 'Barba' }], ['gafas', 'Gafas', 'o', { no: 'No', si: 'De sol', mascara: 'Máscara' }]],
   ropa: [['ropa', 'Ropa', 'o', { largo: 'Larga', corto: 'Corta', sin: 'Sin mangas', bano: 'Bañador', entero: 'Bañador' }], ['vest', 'Chaleco', 'o', { no: 'No', si: 'Sí' }], ['chal', 'Color chaleco', 'c', COLORES], ['neo', 'Neopreno', 'c', COLORES], ['cas', 'Casco', 'c', COLORES], ['pies', 'Pies', 'o', { descalzo: 'Descalzo', botas: 'Botas' }], ['bot', 'Guantes y botas', 'c', COLORES]],
   nick: [['nick', 'Nick', 't', 12], ['num', 'Dorsal', 'n', 999]],
@@ -18,30 +18,33 @@ export const PILOTOS = {
   Ona: pil({ fig: 'mujer', cuerpo: 'medio', piel: PIEL.Clara, cabeza: 'melena', pelo: PELO.Pelirrojo, gafas: 'no', chal: COLORES.Rosa, ropa: 'bano', neo: COLORES.Rosa }),
   Biel: pil({ fig: 'hombre', cuerpo: 'ancho', piel: PIEL.Morena, cabeza: 'cresta', pelo: PELO.Negro, gafas: 'si', barba: 'perilla', chal: COLORES.Naranja, ropa: 'bano', neo: COLORES.Naranja }),
 };
-export const BASE = { modelo: 'levante', c1: COLORES.Rojo, c2: COLORES.Blanco, dibujo: 'franjas', acabado: 'brillo', c3: COLORES.Blanco, c4: COLORES.Negro, extra: 'nada', num: 7, nick: '', ...PILOTOS.Teo };
+export const BASE = { modelo: 'garbi', c1: COLORES.Rojo, c2: COLORES.Blanco, dibujo: 'franjas', acabado: 'brillo', c3: COLORES.Blanco, c4: COLORES.Negro, extra: 'nada', num: 7, nick: '', ...PILOTOS.Teo };
 const CLAVE = 'splashjet.taller', valores = d => d[2] === 'c' ? Object.values(d[3]) : Object.keys(d[3] || {}), todas = [...FILAS.moto, ...FILAS.piloto, ...FILAS.ropa, ...FILAS.nick].filter(d => d[0] !== 'quien');
 export const limpiaNick = v => String(v ?? '').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/^ +/, '').slice(0, 12);
+// motos que ya no están: quien las llevaba pasa a la más parecida
+const VIEJAS = { levante: 'garbi', mestral: 'garbi', gregal: 'llebeig' }; export const modeloDe = m => VIEJAS[m] || (Object.hasOwn(FILAS.moto[0][3], m) ? m : 'garbi');
 export const lee = () => { let g; try { g = JSON.parse(localStorage.getItem(CLAVE)); } catch {} return valida(g); };
 export const aspecto = c => Object.fromEntries(todas.filter(d => d[2] === 'c' || d[2] === 'o').map(d => [d[0], c[d[0]]]));
-export function valida(g) { const c = { ...BASE }; g = g && typeof g === 'object' ? g : {}; try { for (const d of todas) { const v = g[d[0]]; if (d[2] === 't') c.nick = typeof v === 'string' ? limpiaNick(v) : ''; else if (d[2] === 'n' ? Number.isInteger(v) && v >= 1 && v <= 999 : valores(d).includes(v)) c[d[0]] = v; } if (!g.cas) c.cas = c.chal; if (!g.fig && (c.cabeza === 'coleta' || c.cabeza === 'rizado')) c.fig = 'mujer'; } catch {} return arregla(c); }
+export function valida(g) { const c = { ...BASE }; g = g && typeof g === 'object' ? { ...g } : {}; if (VIEJAS[g.modelo]) g.modelo = VIEJAS[g.modelo]; try { for (const d of todas) { const v = g[d[0]]; if (d[2] === 't') c.nick = typeof v === 'string' ? limpiaNick(v) : ''; else if (d[2] === 'n' ? Number.isInteger(v) && v >= 1 && v <= 999 : valores(d).includes(v)) c[d[0]] = v; } if (!g.cas) c.cas = c.chal; if (!g.fig && (c.cabeza === 'coleta' || c.cabeza === 'rizado')) c.fig = 'mujer'; } catch {} return arregla(c); }
 const arregla = c => { if (c.ropa === 'entero' && c.fig !== 'mujer') c.ropa = 'bano'; return c; };
 export function guarda(c) { try { localStorage.setItem(CLAVE, JSON.stringify(c)); } catch {} }
-export function alAzar(solo) { const r = {}; for (const d of FILAS[solo]) if (d[0] !== 'quien') { const v = valores(d); r[d[0]] = v[Math.random() * v.length | 0]; } if (r.c1 && r.c1 === r.c2) r.c2 = r.c1 === COLORES.Blanco ? COLORES.Azul : COLORES.Blanco; return solo === 'piloto' || solo === 'ropa' ? arregla(r) : r; }
+export function alAzar(solo, puede = () => true) { const r = {}; for (const d of FILAS[solo]) if (d[0] !== 'quien') { const v = valores(d).filter(v => puede(d[0], v)); r[d[0]] = v[Math.random() * v.length | 0]; } if (r.c1 && r.c1 === r.c2) r.c2 = r.c1 === COLORES.Blanco ? COLORES.Azul : COLORES.Blanco; return solo === 'piloto' || solo === 'ropa' ? arregla(r) : r; }
 // qué filas salen según lo elegido, y con qué nombre
 const CON_COLOR = { casco: 'Casco', gorra: 'Gorra', sombrero: 'Cinta', coleta: 'Goma', mono: 'Goma', trenzas: 'Gomas' };
 function titulo(k, t, c) {
   const m = c.fig === 'mujer', b = c.ropa === 'bano' || c.ropa === 'entero', cas = c.cabeza === 'casco';
   if (k === 'pelo' || k === 'gafas') return cas ? '' : t; if (k === 'barba') return cas || m ? '' : t; if (k === 'cas') return CON_COLOR[c.cabeza] || (c.gafas === 'mascara' ? 'Máscara' : '');
   if (k === 'vest' || k === 'pies') return b ? t : ''; if (k === 'chal') return !b || c.vest === 'si' ? t : c.ropa === 'entero' ? 'Bañador' : m ? 'Parte de arriba' : ''; if (k === 'neo') return !b ? t : c.ropa === 'entero' ? '' : m ? 'Parte de abajo' : 'Bañador';
-  if (k === 'bot') return b && c.pies !== 'botas' ? 'Guantes' : t; if (k === 'c3') return { xaloc: 'Acolchado', gregal: 'Alfombrilla', llebeig: 'Alfombrilla', ponent: 'Botas' }[c.modelo] || t; if (k === 'extra' && c.modelo === 'ponent') return ''; return t;
+  if (k === 'bot') return b && c.pies !== 'botas' ? 'Guantes' : t; if (k === 'c3') return { xaloc: 'Acolchado', llebeig: 'Alfombrilla', ponent: 'Botas' }[c.modelo] || t; if (k === 'extra' && c.modelo === 'ponent') return ''; return t;
 }
 
+export const ico = m => `<svg class="ico" viewBox="0 0 24 24" role="img" aria-label="${m === 'p' ? 'perlas' : 'conchas'}"><use href="#i-${m}"/></svg>`; export const NUM = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.'); const pre = x => x ? `<small class="pre">${ico(x[0])}${NUM(x[1])}</small>` : '';
 // pinta las filas de una pestaña y avisa con los cambios
-export function pintaTaller(caja, pes, c) {
+export function pintaTaller(caja, pes, c, precio = () => null) {
   const f = (d) => {
     let [k, t, tipo, v] = d, h; t = titulo(k, t, c); if (!t) return ''; if (k === 'ropa') { v = { ...v }; if (c.fig === 'mujer') v.bano = 'Bikini'; else delete v.entero; }
     if (tipo === 'c') h = Object.entries(v).map(([n, x]) => `<button class="col" data-k="${k}" data-v2="${x}" style="--c:${x}" aria-label="${t}: ${n}" aria-pressed="${c[k] === x}"></button>`).join('');
-    else if (tipo === 'o') h = Object.entries(v).map(([x, n]) => `<button data-k="${k}" data-v2="${x}" aria-pressed="${c[k] === x}">${n}</button>`).join('');
+    else if (tipo === 'o') h = Object.entries(v).map(([x, n]) => `<button data-k="${k}" data-v2="${x}" aria-pressed="${c[k] === x}">${n}${pre(precio(k, x))}</button>`).join('');
     else if (tipo === 'p') h = Object.entries(PILOTOS).map(([n, p]) => `<button data-k="quien" data-v2="${n}" aria-pressed="${Object.entries(p).every(([a, b]) => c[a] === b)}">${n}</button>`).join('');
     else h = `<input id="in-${k}" data-k="${k}" aria-label="${t}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${tipo === 'n' ? 'inputmode="numeric" maxlength="3"' : 'maxlength="12" placeholder="Tu nick"'}>`;
     return `<div class="op"><span>${t}</span><div>${h}</div></div>`;

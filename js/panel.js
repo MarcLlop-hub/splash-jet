@@ -9,12 +9,14 @@ export function hazPanel(el, op) {
   <p id="fps"></p>
   <label class="ch"><input type="checkbox" id="pAuto" checked>Que conduzca el piloto automático mientras ajusto</label>
   <label class="ch"><input type="checkbox" id="pLiebre">Moto de prueba delante, para notar las estelas</label>
+  <h3>Para probar el garaje</h3><div class="f"><button id="pMon">+5000 conchas y +100 perlas</button></div>
   <h3>Estado del mar</h3><div class="f" id="pMar">${Object.keys(MARES).map(k => `<button data-m="${k}">${k}</button>`).join('')}</div>
   ${GRUPOS.map(([t, l]) => `<h3>${t}</h3>` + l.map(([k, n, a, b, p]) => `<label data-k="${k}"><span>${n}</span><output></output><input type="range" id="p-${k}" min="${a}" max="${b}" step="${p}"></label>`).join('')).join('')}
   <h3>Guardar y compartir</h3><div class="f"><button id="pCopia">Copiar mis ajustes</button><button id="pRepon">Valores iniciales</button><button id="pOlvida">Borrar mi fantasma</button></div><p id="pMsg" role="status"></p><textarea id="pTxt" aria-label="Ajustes en texto" readonly hidden></textarea>`;
   const $ = s => el.querySelector(s), pinta = () => { for (const l of el.querySelectorAll('[data-k]')) { const k = l.dataset.k; l.lastElementChild.value = A[k]; l.querySelector('output').textContent = String(A[k]).replace('.', ','); l.classList.toggle('cam', A[k] !== INICIAL[k]); } for (const b of el.querySelectorAll('[data-m]')) b.classList.toggle('act', Object.entries(MARES[b.dataset.m]).every(([k, v]) => A[k] === v)); };
   el.addEventListener('input', e => { const l = e.target.closest('[data-k]'); if (l) { A[l.dataset.k] = +e.target.value; guarda(); pinta(); } });
   el.addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m) { Object.assign(A, MARES[m.dataset.m]); guarda(); pinta(); } });
+  $('#pMon').onclick = () => { op.monedas(); $('#pMsg').textContent = 'Monedas añadidas.'; $('#pMon').textContent = 'Añadidas. ¿Más?'; }; // solo mientras se prueba: quitar al lanzar
   $('#pCierra').onclick = () => op.cierra(); $('#pAuto').onchange = e => op.auto(e.target.checked); $('#pLiebre').onchange = e => op.liebre(e.target.checked);
   $('#pRepon').onclick = () => { Object.assign(A, INICIAL); guarda(); pinta(); $('#pMsg').textContent = 'Valores iniciales puestos.'; };
   $('#pOlvida').onclick = () => { op.olvida(); $('#pMsg').textContent = 'Fantasma borrado. Vuelves a correr contra el de la casa.'; };

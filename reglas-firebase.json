@@ -1,5 +1,15 @@
 {
   "rules": {
+    "partidas": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['n', 'd'])",
+        "n": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "d": { ".validate": "newData.isString() && newData.val().length < 20000" },
+        "$otro": { ".validate": false }
+      }
+    },
     "ranking": {
       "$circuito": {
         ".read": true,
