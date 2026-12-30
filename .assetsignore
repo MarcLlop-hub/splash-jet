@@ -1,0 +1,9 @@
+pruebas
+dist
+LEEME.md
+construye.mjs
+package.json
+reglas-firebase.json
+wrangler.jsonc
+.git
+.assetsignore

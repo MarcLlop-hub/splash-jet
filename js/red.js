@@ -24,6 +24,11 @@ export const red = {
   async partida() { const v = await pide(`partidas/${user.uid}`, { con: true }), d = v && lee(v.d); return d && typeof d === 'object' && Number.isFinite(v.n) ? { n: v.n, d } : null; },
   subePartida(v) { return pide(`partidas/${user.uid}`, { con: true, method: 'PUT', keepalive: true, body: JSON.stringify({ n: v.n, d: JSON.stringify(v.d) }) }); },
   sale() { return F.signOut(auth); },
+  // borra todo lo de la cuenta y la cuenta. Google pide haber entrado hace poco: se mira antes, para no dejarla a medias
+  async borraCuenta(circuitos) {
+    const u = user, x = await u.getIdTokenResult(); if (Date.now() - new Date(x.authTime) > 24e4) throw Object.assign(new Error('hace tiempo'), { code: 'auth/requires-recent-login' });
+    await pide('', { con: true, method: 'PATCH', body: JSON.stringify(Object.fromEntries([[`partidas/${u.uid}`, null], ...circuitos.flatMap(c => [[`ranking/${c}/${u.uid}`, null], [`sombras/${c}/${u.uid}`, null]])])) }); await F.deleteUser(u);
+  },
   async lista(c) { try { const v = await pide(`ranking/${c}?orderBy="t"&limitToFirst=50`); this.tabla[c] = Object.entries(v || {}).map(([u, x]) => fila(u, x)).filter(Boolean).sort((a, b) => a.t - b.t); this.estado[c] = 'bien'; } catch { this.estado[c] = 'mal'; } return this.tabla[c] || []; },
   async mia(c) { return fila(user.uid, await pide(`ranking/${c}/${user.uid}`)); },
   async sombra(c, uid) { const v = await pide(`sombras/${c}/${encodeURIComponent(uid)}`), d = v && lee(v.d); if (!Array.isArray(d) || d.length < 100 || d.length > 9000 || !d.every(q => Array.isArray(q) && q.length === 8 && q.every(Number.isFinite))) throw new Error('sombra rota'); return { t: v.t, d, a: lee(v.a) || {} }; },

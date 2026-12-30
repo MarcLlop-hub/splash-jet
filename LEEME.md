@@ -85,7 +85,13 @@ En carrera, icono de ajustes: los botones «+5000 conchas y +100 perlas» y «+1
 
 **Garaje**: flechas para pasar de nave, sobre una plataforma con reflejo (`js/plataforma.js`). Prueba de todo: `node pruebas/retos.mjs`.
 
-**Antes de lanzar:** quitar esos botones (`pMon` y `pRac` en `js/panel.js`). Y antes de vender perlas, pasar el saldo y las compras a un servidor: ahora los lleva el propio navegador y cualquiera con conocimientos puede cambiarlos.
+Los botones de prueba y las naves libres solo salen en `*.github.io` (`LIBRE` y `PRUEBAS` en `js/cartera.js`); en el dominio final desaparecen solos.
+
+**Menús** (`estilo.css`, sección «menús»): están dibujados para 844×390 y `--z` los agranda o encoge según la pantalla, así que ahí no se usan `vw`, `vh` ni `vmin`.
+
+**Publicar**: `wrangler.jsonc` sirve para Cloudflare Workers (archivos estáticos) conectado a este repositorio.
+
+**Antes de lanzar:** antes de vender perlas, pasar el saldo y las compras a un servidor: ahora los lleva el propio navegador y cualquiera con conocimientos puede cambiarlos.
 
 ## Partida y cuentas
 

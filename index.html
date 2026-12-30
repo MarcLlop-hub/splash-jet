@@ -35,25 +35,25 @@
       <form id="hoF" class="hoB" hidden><label>Correo<input id="hMail" type="email" autocomplete="email" required></label><label>Contraseña<input id="hClave" type="password" minlength="6" autocomplete="current-password" required></label><button id="hVa" class="pri" type="submit"></button><div class="hoL"><button id="hCambia" type="button"></button><button id="hOlvido" type="button">No recuerdo la contraseña</button><button id="hAtras" type="button">Volver</button></div></form>
       <p id="hMsg" role="status"></p>
     </div>
-    <div data-v="misiones" hidden><h2>Misiones</h2><div id="mLista"></div></div>
+    <div data-v="misiones" hidden><header><h2>Misiones</h2></header><div id="mLista"></div></div>
     <button id="nAnt" class="fle" aria-label="Nave anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 4 7.500 12l8 8"/></svg></button><button id="nSig" class="fle" aria-label="Nave siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 4l8 8-8 8"/></svg></button>
-    <div data-v="racha" hidden><h2>Tu racha</h2><div id="raLista"></div></div>
-    <div data-v="retos" hidden><h2>Retos</h2><div id="reLista"></div></div>
-    <div data-v="perlas" hidden><h2>Conchas y perlas</h2><div id="pLista"></div></div>
+    <div data-v="racha" hidden><header><button class="atras" data-ir="menu" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Tu racha</h2></header><div id="raLista"></div></div>
+    <div data-v="retos" hidden><header><button class="atras" data-ir="menu" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Retos</h2></header><div id="reLista"></div></div>
+    <div data-v="perlas" hidden><header><button class="atras" data-ir="menu" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Conchas y perlas</h2></header><div id="pLista"></div></div>
     <div data-v="menu">
       <div id="cab"><h1>SPLASH <span>JET</span></h1><div id="cabF"><button id="ficha" aria-label="Cambiar nick y dorsal"><b></b><span></span></button><button id="bRacha" data-ir="racha"></button><button id="bRetos" data-ir="retos"></button></div></div>
       <div id="cartas">
-        <button data-ir="crono" id="entra" disabled><strong id="entraT">Cargando…</strong><span>1 vuelta contra<br>tu mejor tiempo</span><em id="marca"></em></button>
-        <button data-ir="carrera" id="cCar"><strong>Carrera</strong><span>3 vueltas contra<br>5 rivales</span><em id="eCar"></em></button>
-        <button data-ir="gp" id="cGp"><strong>Gran Premio</strong><span>5 pruebas en<br>5 circuitos</span><em id="eGp"></em></button>
+        <button data-ir="crono" id="entra" disabled><img id="fCro" alt=""><strong id="entraT">Cargando…</strong><span>1 vuelta contra<br>tu mejor tiempo</span><em id="marca"></em></button>
+        <button data-ir="carrera" id="cCar"><img id="fCar" alt=""><strong>Carrera</strong><span>3 vueltas contra<br>5 rivales</span><em id="eCar"></em></button>
+        <button data-ir="gp" id="cGp"><img id="fGp" alt=""><strong>Gran Premio</strong><span>5 pruebas en<br>5 circuitos</span><em id="eGp"></em></button>
       </div>
     </div>
-    <div data-v="crono" hidden><h2>Contrarreloj</h2><div class="circs"></div><div class="lista fila"><button id="vaCro" class="pri">Correr</button><button data-ir="tiempos">Ranking y retos</button></div></div>
-    <div data-v="carrera" hidden><h2>Carrera</h2><div class="circs"></div><div class="ops"></div><div class="lista"><button id="vaCar" class="pri">Correr</button></div></div>
-    <div data-v="gp" hidden><h2>Gran Premio</h2><div class="circs"></div><div class="ops"></div><div class="lista"><button id="vaGp" class="pri">Empezar</button></div></div>
+    <div data-v="crono" hidden><header><button class="atras" data-ir="menu" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Contrarreloj</h2></header><div class="circs"></div><div class="pie"><button data-ir="tiempos">Ver ranking</button><button id="vaCro" class="pri">Correr</button></div></div>
+    <div data-v="carrera" hidden><header><button class="atras" data-ir="menu" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Carrera</h2></header><div class="circs"></div><div class="pie"><div class="ops"></div><button id="vaCar" class="pri">Correr</button></div></div>
+    <div data-v="gp" hidden><header><button class="atras" data-ir="menu" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Gran Premio</h2></header><div class="circs"></div><div class="pie"><div class="ops"></div><button id="vaGp" class="pri">Empezar</button></div></div>
     <div data-v="resultado" hidden><div id="rCab"><h2 id="rTit"></h2><p id="rPremio"></p></div><p id="rTiempo" hidden><b></b><span></span></p><ol id="rTabla" class="tab"></ol><div class="lista fila"><button id="rSigue" class="pri"></button><button data-acc="menu">Menú principal</button></div></div>
     <div data-v="tiempos" hidden>
-      <div id="tieH"><h2>Ranking</h2><button id="tieG" hidden></button></div>
+      <header><h2>Ranking</h2><button id="tieG" hidden></button></header>
       <div id="tieC"></div>
       <p id="tieP"></p>
       <ol id="tabla" class="tab"></ol>
@@ -63,18 +63,18 @@
       <div id="tLista"></div>
     </div>
     <div data-v="como" hidden>
-      <h2>Cómo se juega</h2>
-      <div class="cont tacto"><p><b>Pulgar izquierdo</b> Dirige. Hacia abajo te inclinas y giras cerrado.</p><p><b>Pulgar derecho</b> Mantén para dar gas. En el aire, desliza para hacer un truco.</p></div>
-      <div class="cont teclas"><p><b>W A D</b> o flechas para gas y dirección. <b>Espacio</b> o <b>S</b> para inclinarte.</p><p><b>I J K L</b> trucos en el aire. <b>R</b> reinicia, <b>T</b> recoloca, <b>Esc</b> pausa.</p></div>
-      <div class="cont"><p class="boy r"><b>Baliza roja</b> Pásala por su derecha.</p><p class="boy a"><b>Baliza amarilla</b> Pásala por su izquierda.</p><p><b>Rendimiento</b> Balizas y trucos lo suben y corres más. Si se vacía, se cala el motor.</p><p><b>Impulso</b> Cada truco completo te da un empujón al caer, más fuerte cuanto más difícil. Si caes a medias, frenas en seco. El anillo naranja del velocímetro dice cuánto queda.</p><p><b>En la rampa</b> Túmbala girando y sales baja y rápida. Pulgar izquierdo hacia arriba y saltas más.</p><p><b>Al caer</b> Inclínate hacia atrás: levantas el morro y pierdes menos velocidad.</p></div>
+      <header><h2>Cómo se juega</h2></header>
+      <div id="ayu"><div class="cont tacto"><p><b>Dirigir</b>Pulgar izquierdo. Hacia abajo te inclinas y giras más cerrado.</p><p><b>Gas y trucos</b>Pulgar derecho: mantén para acelerar. En el aire, desliza para hacer un truco.</p></div>
+      <div class="cont teclas"><p><b>Dirigir</b><em>W A D</em> o flechas para gas y dirección. <em>Espacio</em> o <em>S</em> para inclinarte.</p><p><b>Trucos</b><em>I J K L</em> en el aire. <em>R</em> reinicia, <em>T</em> recoloca, <em>Esc</em> pausa.</p></div>
+      <div class="cont"><p class="boy"><b>Baliza roja</b>Pásala por su derecha.</p><p class="boy a"><b>Baliza amarilla</b>Pásala por su izquierda.</p><p><b>Rendimiento</b>Balizas y trucos lo suben y corres más. Si se vacía, se cala el motor.</p><p><b>Impulso</b>Un truco completo te empuja al caer, más cuanto más difícil. A medias, frenas en seco.</p><p><b>Rampas</b>Túmbala girando y sales baja y rápida. Con el mando hacia arriba saltas más.</p><p><b>Al caer</b>Inclínate hacia atrás: levantas el morro y pierdes menos velocidad.</p></div></div>
     </div>
     <div data-v="opciones" hidden>
-      <h2>Opciones</h2>
+      <header><h2>Opciones</h2></header><div class="lope">
       <div class="op"><span>Mar</span><div id="oMar"><button data-o="Calma">Calma</button><button data-o="Normal">Normal</button><button data-o="Picada">Picada</button><button data-o="Temporal">Temporal</button></div></div>
       <div class="op"><span>Gráficos</span><div id="oCal"><button data-o="auto">Automático</button><button data-o="fluido">Más fluido</button><button data-o="alto">Más bonito</button></div></div>
       <div class="op"><span>Sonido</span><div id="oSon"><button data-o="si">Sí</button><button data-o="no">No</button></div></div>
-      <div class="op"><span>Partida</span><div id="oCta"><b></b><button id="bCta"></button></div></div>
-      <div class="lista fila"><button data-acc="vuelve">Volver</button><button id="oPant">Pantalla completa</button><button id="oBorra">Borrar mi récord</button></div>
+      <div class="op"><span>Partida</span><div id="oCta"><b></b><button id="bCta"></button><button id="bBor" hidden>Borrar mi cuenta</button></div></div>
+      <div class="lista fila"><button data-acc="vuelve">Volver</button><button id="oPant">Pantalla completa</button><button id="oBorra">Borrar mi récord</button></div></div>
     </div>
     <div data-v="pausa" hidden>
       <h2>Pausa</h2>

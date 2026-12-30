@@ -40,15 +40,17 @@ function titulo(k, t, c) {
 
 export const ico = m => `<svg class="ico" viewBox="0 0 24 24" role="img" aria-label="${{ p: 'perlas', c: 'conchas', r: 'racha de' }[m]}"><use href="#i-${m}"/></svg>`; export const NUM = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.'); const pre = x => x ? `<small class="pre">${ico(x[0])}${NUM(x[1])}${x[0] === 'r' ? ' días' : ''}</small>` : '';
 // pinta las filas de una pestaña y avisa con los cambios
-export function pintaTaller(caja, pes, c, precio = () => null) {
+export function pintaTaller(caja, pes, c, precio = () => null, fil) {
   const f = (d) => {
     let [k, t, tipo, v] = d, h; t = titulo(k, t, c); if (!t || k === 'modelo') return ''; if (k === 'ropa') { v = { ...v }; if (c.fig === 'mujer') v.bano = 'Bikini'; else delete v.entero; }
     if (tipo === 'c') h = Object.entries(v).map(([n, x]) => `<button class="col" data-k="${k}" data-v2="${x}" style="--c:${x}" aria-label="${t}: ${n}" aria-pressed="${c[k] === x}"></button>`).join('');
     else if (tipo === 'o') h = Object.entries(v).map(([x, n]) => `<button data-k="${k}" data-v2="${x}" aria-pressed="${c[k] === x}">${n}${pre(precio(k, x))}</button>`).join('');
     else if (tipo === 'p') h = Object.entries(PILOTOS).map(([n, p]) => `<button data-k="quien" data-v2="${n}" aria-pressed="${Object.entries(p).every(([a, b]) => c[a] === b)}">${n}</button>`).join('');
-    else h = `<input id="in-${k}" data-k="${k}" aria-label="${t}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${tipo === 'n' ? 'inputmode="numeric" maxlength="3"' : 'maxlength="12" placeholder="Tu nick"'}>`;
-    return `<div class="op"><span>${t}</span><div>${h}</div></div>`;
+    else return `<label>${t}<input id="in-${k}" data-k="${k}" aria-label="${t}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ${tipo === 'n' ? 'inputmode="numeric" maxlength="3"' : 'maxlength="12" placeholder="Tu nick"'}></label>`;
+    return h;
   };
-  caja.innerHTML = FILAS[pes].map(f).join('') + (pes === 'nick' ? '<p>Salen en la espalda del chaleco y en tus tiempos. El dorsal, también en la moto.</p>' : ''); for (const i of caja.querySelectorAll('input')) i.value = c[i.dataset.k];
+  if (pes === 'nick') caja.innerHTML = `<div class="nicks">${FILAS.nick.map(f).join('')}<p>Salen en la espalda del chaleco y en tus tiempos. El dorsal, también en la moto.</p></div>`;
+  else { const l = FILAS[pes].filter(d => d[0] !== 'modelo' && titulo(d[0], d[1], c)), d = l.find(d => d[0] === fil) || l[0]; caja.innerHTML = `<div class="filas" role="tablist">${l.map(q => `<button role="tab" data-f="${q[0]}" aria-selected="${q === d}">${q[2] === 'c' ? `<i style="--c:${c[q[0]]}"></i>` : ''}${titulo(q[0], q[1], c)}</button>`).join('')}</div><div class="ops1">${f(d)}</div>`; }
+  for (const i of caja.querySelectorAll('input')) i.value = c[i.dataset.k];
 }
 export function cambia(c, k, v) { if (k === 'quien') return Object.assign(c, PILOTOS[v]); if (k === 'num') { const n = parseInt(String(v).replace(/\D/g, ''), 10); if (n >= 1 && n <= 999) c.num = n; } else if (k === 'nick') c.nick = limpiaNick(v); else c[k] = v; return arregla(c); }
