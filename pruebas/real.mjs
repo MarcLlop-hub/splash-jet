@@ -1,0 +1,14 @@
+// Cuentas contra el Firebase de verdad: crea una cuenta de usar y tirar, sube una marca, la recupera en otro navegador y lo borra todo. node pruebas/real.mjs [carpeta]
+process.argv[2] ||= '/tmp'; process.env.REAL = 1; process.env.NUEVO = 1; const { p, b, s, foto, err } = await import('./ver.mjs'), { CASA } = await import('../js/casa.js'); let mal = 0; const ok = (n, v, x = '') => { if (!v) mal++; console.log(v ? 'bien' : 'MAL', n, x); };
+const D = 'https://splash-jet-default-rtdb.europe-west1.firebasedatabase.app', mail = `prueba-${Date.now()}@example.com`, clave = 'p' + Math.random().toString(36).slice(2, 12), J = (f, a) => p.evaluate(f, a), lee = async r => (await p.request.get(`${D}/${r}.json`)).json();
+const entra = async (q, nueva) => { await q.waitForFunction(() => window.__juego && !document.querySelector('#hGoogle').disabled, null, { timeout: 40000 }); await q.tap('#hCorreo'); if (!nueva) await q.tap('#hCambia'); await q.fill('#hMail', mail); await q.fill('#hClave', clave); await q.waitForTimeout(1500); await q.tap('#hVa'); await q.waitForFunction(() => !document.querySelector('#inicio [data-v=menu]').hidden, null, { timeout: 20000 }).catch(async () => ok('entra', false, await q.textContent('#hMsg'))); };
+let uid = '';
+try {
+  await foto('real-hola'); await J(d => localStorage.setItem('splashjet.mejor.v3', JSON.stringify({ t: 899, d, nick: 'Prueba', num: 7, modelo: 'garbi', a: {} })), CASA.d);
+  await entra(p, true); uid = await J(() => __juego.partida.dueno); ok('cuenta creada', !!uid); await J(() => { __juego.cartera.c = 4321; __juego.partida.guarda(); }); await p.waitForTimeout(5000);
+  const m = await lee(`ranking/bruma/${uid}`); ok('la marca sube al ranking', m?.t === 899, JSON.stringify(m)); ok('nadie de fuera lee su partida', !!(await lee(`partidas/${uid}`))?.error);
+  const q = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })).newPage(); await q.goto(p.url()); await entra(q, false); await q.waitForTimeout(2500); ok('en otro móvil recupera monedas y marca', await q.evaluate(() => __juego.cartera.c === 4321 && Object.keys(localStorage).some(k => k.startsWith('splashjet.mejor.v3@')))); await q.close();
+} catch (e) { ok('sin fallos', false, String(e).slice(0, 300)); }
+await p.tap('#bOp'); await p.tap('#bBor'); await p.tap('#bBor'); await p.waitForFunction(() => !__juego.partida.dueno, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(500);
+ok('la cuenta y sus datos quedan borrados', await J(() => !__juego.partida.dueno) && (await lee(`ranking/bruma/${uid}`)) === null && (await lee(`sombras/bruma/${uid}`)) === null, await p.textContent('#bBor'));
+const r = err.filter(e => !/ReadPixels/.test(e)); ok('sin errores', !r.length, r[0] || ''); console.log(mal ? mal + ' MAL' : 'Todo bien'); await b.close(); s.close();

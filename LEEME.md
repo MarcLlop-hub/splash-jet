@@ -101,10 +101,10 @@ Los botones de prueba y las naves libres solo salen en `*.github.io` (`LIBRE` y 
 
 De cada circuito se guarda solo la mejor vuelta de cada cuenta, con su sombra y el aspecto de la moto y el piloto. Solo cuentan las vueltas con el mar Normal y los ajustes sin tocar (`limpia()` en `js/carrera.js`). En «Ranking» cada fila tiene «Retar»: se corre una contrarreloj contra esa sombra.
 
-El ranking entre jugadores (`js/red.js`) usa Firebase y está apagado hasta poner la configuración:
+El ranking entre jugadores (`js/red.js`) usa Firebase (proyecto `splash-jet`, ya conectado). Para montarlo de cero:
 
 1. En console.firebase.google.com, crear un proyecto y una app web, y copiar su `firebaseConfig` (con `databaseURL`) en `js/cuenta.js`.
 2. Authentication → Sign-in method: activar Google. En Settings → Authorized domains, añadir `marcllop-hub.github.io`.
 3. Realtime Database: crearla y pegar `reglas-firebase.json` en la pestaña Reglas. Cada cuenta solo puede escribir su marca, y solo si mejora.
 
-`node pruebas/ranking.mjs` lo prueba con un Firebase de mentira. El tiempo lo calcula el móvil de cada uno: las reglas evitan tocar las marcas ajenas, pero no que alguien con conocimientos mande un tiempo inventado.
+`node pruebas/ranking.mjs` lo prueba con un Firebase de mentira. `node pruebas/real.mjs` lo prueba contra el de verdad con una cuenta de usar y tirar, que borra al acabar. El tiempo lo calcula el móvil de cada uno: las reglas evitan tocar las marcas ajenas, pero no que alguien con conocimientos mande un tiempo inventado.
