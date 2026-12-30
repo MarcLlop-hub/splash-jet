@@ -37,3 +37,7 @@ Lo caro se calcula una vez al cargar (`js/horno.js`): cielo HDR con nubes ilumin
 - **Tumbarla en la rampa**: salto bajo que conserva la velocidad. Hay que enderezarla antes de caer.
 - **Precarga**: peso adelante en la rampa, salto más alto.
 - **Transferencia de peso**: soltar gas un instante mete más el morro en la curva.
+
+## Moto y piloto
+
+`js/modelo.js` construye tres motos (Levante, Garbí, Mestral) y el piloto; `js/taller.js` tiene las opciones y las guarda en el móvil. Solo cambian el aspecto: la física es la misma, así que los tiempos se pueden comparar. Prueba: `node pruebas/taller.mjs <carpeta>`.
