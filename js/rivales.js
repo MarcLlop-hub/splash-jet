@@ -9,9 +9,9 @@ export const PRUEBAS = [['bruma', 'Calma'], ['parque', 'Normal'], ['venecia', 'N
 // [gas, rendimiento] del rival más rápido y del más lento de cada nivel
 const RITMO = { amateur: [.82, 25, .70, 20], pro: [.94, 40, .82, 25], elite: [1, 78, .92, 45] };
 const GENTE = [
-  ['Mara', { ...PILOTOS.Mara, modelo: 'garbi', c1: C.Morado, c2: C.Amarillo, c3: C.Negro, dibujo: 'rayo', num: 14 }, -1.6],
+  ['Mara', { ...PILOTOS.Mara, modelo: 'gregal', c1: C.Morado, c2: C.Amarillo, c3: C.Negro, dibujo: 'rayo', num: 14 }, -1.6],
   ['Nil', { ...PILOTOS.Nil, modelo: 'levante', c1: C.Azul, c2: C.Blanco, c3: C.Negro, dibujo: 'olas', num: 22 }, 1.8],
-  ['Iris', { ...PILOTOS.Iris, modelo: 'mestral', c1: C.Amarillo, c2: C.Negro, c3: C.Negro, dibujo: 'tigre', num: 31 }, .4],
+  ['Iris', { ...PILOTOS.Iris, modelo: 'migjorn', c1: C.Amarillo, c2: C.Negro, c3: C.Negro, dibujo: 'tigre', num: 31 }, .4],
   ['Ona', { ...PILOTOS.Ona, modelo: 'xaloc', c1: C.Rosa, c2: C.Blanco, c3: C.Blanco, dibujo: 'liso', num: 8 }, -2.6],
   ['Teo', { ...PILOTOS.Teo, chal: C.Verde, neo: C.Negro, modelo: 'mestral', c1: C.Verde, c2: C.Blanco, c3: C.Blanco, dibujo: 'franjas', num: 50 }, 2.9],
 ];

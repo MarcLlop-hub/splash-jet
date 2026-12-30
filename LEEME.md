@@ -69,6 +69,10 @@ La pantalla de carga (`#carga`) avanza con pasos reales (`avance()` en `js/main.
 
 Piezas y colores en `js/taller.js` (solo aspecto: todas las motos corren igual). `Xaloc` es la moto de pie: su casco y su brazo están en `cascoPie`/`brazo` de `js/modelo.js` y sus posturas en `DE_PIE`. Los dibujos y acabados se pintan en `hazPintura`, los accesorios en `extra`, y el torso sin chaleco (bañador o bikini) en `lienzoPiel`.
 
+Las naves que no son motos están en `js/raras.js`: tablas eFoil (`gregal`, `llebeig`), hovercraft (`migjorn`) y flyboard (`ponent`). `ALZA` dice cuánto suben sobre el agua y `POSTURA` cómo va el piloto. La física es la de siempre.
+
+La nitidez automática (`js/nitidez.js`) empieza a 2 puntos por punto de pantalla y prueba 2,5 cuando el móvil va sobrado; si pierde fluidez vuelve enseguida, y a la segunda deja de probar.
+
 ## Marcas, ranking y retos
 
 De cada circuito se guarda solo la mejor vuelta de cada cuenta, con su sombra y el aspecto de la moto y el piloto. Solo cuentan las vueltas con el mar Normal y los ajustes sin tocar (`limpia()` en `js/carrera.js`). En «Ranking» cada fila tiene «Retar»: se corre una contrarreloj contra esa sombra.

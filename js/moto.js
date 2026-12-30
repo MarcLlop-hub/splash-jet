@@ -134,6 +134,8 @@ export class Moto {
     const enAgua = mojados > 0;
     this.vy += (Fy - A.gravedad) * dt;
     if (enAgua && this.brio > .3) { if (this.vy > 2.6) this.vy += (2.6 - this.vy) * Math.min(1, dt * 40); else if (this.vy < -2.5) this.vy += (-2.5 - this.vy) * Math.min(1, dt * 9); } // tras la zambullida asoma, no sale catapultada
+    // caiga de donde caiga, el agua llega como mucho al asiento: más hondo parecía que te habías caído de la moto
+    if (enAgua && !rampa && this.vy < 0) { const h = this.agua(this.x, this.z) - this.y; if (h > .3) this.vy *= Math.exp(-dt * 55 * Math.min(1.5, (h - .3) / .3)); }
     this.vy = cl(this.vy, -28, 22);
 
     // ---- cabeceo y balanceo ----

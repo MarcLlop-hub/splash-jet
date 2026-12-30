@@ -41,7 +41,7 @@ await avance(.5, `Levantando ${CIRCUITOS[cual]}`);
 const PORT = { bruma: 40, coliseo: 975, selva: 1330, parque: 420, venecia: 530 }, AGUAS = { coliseo: 1, selva: 2, parque: 1.3, venecia: 3 }, mundos = {}; let mundo = mundos[cual] = haceEscena(escena, U, r); U.luzm.value = mundo.luz; const post = new Post(r, U); let foco = null;
 { // luz de ambiente sacada del propio cielo
   const p = new THREE.PMREMGenerator(r), e = new THREE.Scene(), c = mundo.cielo.clone(); e.add(c); escena.environment = p.fromScene(e, 0, .1, 10).texture; escena.environmentIntensity = .75;
-  const s = new THREE.DirectionalLight(0xfff0dc, 3.2); s.castShadow = true; s.shadow.mapSize.set(512, 512); Object.assign(s.shadow.camera, { left: -4.2, right: 4.2, top: 4.2, bottom: -4.2, near: 1, far: 60 }); s.shadow.bias = -.0015; s.shadow.normalBias = .02; s.shadow.radius = 3; foco = s; escena.add(s, s.target, new THREE.HemisphereLight(0xbfdcf5, 0x6a7a70, 1.1));
+  const s = new THREE.DirectionalLight(0xfff0dc, 3.2); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); Object.assign(s.shadow.camera, { left: -4.2, right: 4.2, top: 4.2, bottom: -4.2, near: 1, far: 60 }); s.shadow.bias = -.0015; s.shadow.normalBias = .02; s.shadow.radius = 3; foco = s; escena.add(s, s.target, new THREE.HemisphereLight(0xbfdcf5, 0x6a7a70, 1.1));
 }
 await avance(.68, 'Llenando de agua');
 const estelas = new Estelas(), mar = new Mar(r, escena, U, estelas), moto = new Moto(estelas), CASAS = { bruma: CASA, coliseo: CASA2, selva: CASA3, parque: CASA4, venecia: CASA5 }, carrera = new Carrera(moto, CASAS[cual], cual), piloto = new Piloto(moto, { trucos: ['der', 'arr', 'aba', 'izq'] });
@@ -57,7 +57,7 @@ function mide() {
   const v = innerHeight > innerWidth && (navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches); ctl.vertical = v; raiz.classList.toggle('girado', v); W = v ? innerHeight : innerWidth; H = v ? innerWidth : innerHeight;
   raiz.style.cssText = v ? `width:${W}px;height:${H}px;transform:translateX(${innerWidth}px) rotate(90deg)` : ''; aplica();
 }
-function aplica() { r.setPixelRatio(Math.min(devicePixelRatio || 1, NIV[niv])); r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); r.getDrawingBufferSize(mar.u.res.value); post.mide(mar.u.res.value.x, mar.u.res.value.y, niv, r.getPixelRatio() / (devicePixelRatio || 1)); const q = niv > 3 ? .3 : niv > 1 ? .28 : niv ? .25 : .22; mar.rt.setSize(Math.max(64, mar.u.res.value.x * q | 0), Math.max(32, mar.u.res.value.y * q | 0)); }
+function aplica() { r.setPixelRatio(Math.min(devicePixelRatio || 1, NIV[niv])); r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); r.getDrawingBufferSize(mar.u.res.value); post.mide(mar.u.res.value.x, mar.u.res.value.y, niv, r.getPixelRatio() / (devicePixelRatio || 1)); const q = niv > 3 ? .3 : niv > 1 ? .28 : niv ? .27 : .26; mar.rt.setSize(Math.max(64, mar.u.res.value.x * q | 0), Math.max(32, mar.u.res.value.y * q | 0)); }
 addEventListener('resize', () => { mide(); if (pausa) dibuja(); }); mide(); if (navigator.maxTouchPoints > 0) raiz.classList.add('tactil');
 
 // ---------- mensajes y marcador ----------
@@ -284,6 +284,7 @@ function camara(e, dt) {
   const l = portada ? 0 : 5; mira.set(e.x + Math.sin(giro) * l, camY + (portada ? .9 : 1.05 - 1.35 * Math.max(0, camY - e.y)), e.z + Math.cos(giro) * l); if (portada) { mira.x += Math.cos(giro) * 1.7; mira.z -= Math.sin(giro) * 1.7; } ve += ((enTaller() ? 1 : 0) - ve) * (1 - Math.exp(-dt * 5)); if (portada && ve > .01) { // taller: vuelta alrededor de la moto, encuadrada a la derecha
     if (tocaT > 0) tocaT -= dt; else giroT += dt * .22; const g = e.yaw + 2.45 + giroT, D = 4.3, lx = Math.cos(g) * 2.65, lz = -Math.sin(g) * 2.65, q = v3.set(e.x - Math.sin(g) * D + lx, e.y + 1.6, e.z - Math.cos(g) * D + lz); q.y = Math.max(q.y, moto.agua(q.x, q.z) + .6); cam.position.lerp(q, ve); mira.lerp(q.set(e.x + lx, e.y + .82, e.z + lz), ve); }
   { vm += ((portada && raiz.dataset.vista === 'menu' ? 1 : 0) - vm) * (1 - Math.exp(-dt * 5)); mira.y -= vm * 1.15; } // en el menú la moto queda por encima de las tarjetas
+  { const q = modelo.alz || 0; mira.y += q * .5; cam.position.y += q * .35; }
   if (window.__cam3) { cam.position.fromArray(window.__cam3); mira.fromArray(window.__cam3, 3); } else if (window.__cam) { const [a, D, al] = window.__cam, g = a === 'sol' ? Math.atan2(SOL.x, SOL.z) : e.yaw + a; cam.position.set(e.x - Math.sin(g) * D, e.y + al, e.z - Math.cos(g) * D); mira.set(e.x, e.y + (a === 'sol' ? 2.6 : .7), e.z); } cam.up.set(0, 1, 0); cam.lookAt(mira); if (!portada) cam.rotateZ(-moto.dir * (.02 + .05 * moto.lean));
   const c = A.camCampo + A.camVelocidad * cv * cv; if (Math.abs(c - campo) > .02) { campo = c; cam.fov = c; cam.updateProjectionMatrix(); }
 }
@@ -296,11 +297,11 @@ function cuadro(ahora) {
 }
 function avanza(dt) {
   const t0 = performance.now(); t += dt; U.t.value = t; if (!portada && !fin && !(panel && auto)) { ctl.enAire = moto.enAire; ctl.lee(moto.ctl, dt); }
-  if (fin && tFin > 0 && (tFin -= dt) <= 0) resultado(); resto += dt; while (resto >= DT) { paso(); resto -= DT; } const k = resto / DT; interp(I, antes, moto, k); I.fuera = fuera; I.v = moto.vel; modelo.pon(I, dt); while (carrera.avisos.length) avisa(carrera.avisos.shift());
+  if (fin && tFin > 0 && (tFin -= dt) <= 0) resultado(); resto += dt; while (resto >= DT) { paso(); resto -= DT; } const k = resto / DT; interp(I, antes, moto, k); I.fuera = fuera; I.v = moto.vel; I.alza = enTaller() ? 1 : undefined; modelo.pon(I, dt); while (carrera.avisos.length) avisa(carrera.avisos.shift());
   if (liebre && liebre.ant) { const J = interp({}, liebre.ant, liebre.m, k); liebre.mod.pon(J, dt); agua.moto(liebre.m, dt, sella); }
   if (rivales.activo) { const c = rivales.l.map(q => [q, Math.hypot(q.m.x - I.x, q.m.z - I.z)]).sort((a, b) => a[1] - b[1]); c.forEach(([q, d], n) => { const J = interp({}, q.ant, q.m, k); J.v = q.m.vel; q.mod.detalle(d); q.mod.g.userData.lejos = d > 28; q.mod.pon(J, dt); if (n < 2 && d < 45) agua.moto(q.m, dt, sella); }); }
   const f = !portada && modo === 'crono' && carrera.fantasma(fg); fant.g.visible = !!f; if (f) { const d = Math.hypot(f[0] - I.x, f[2] - I.z); fant.mf.uniforms.al.value = Math.min(1, Math.max(.0, (d - 1.2) / 5)); const q = Math.floor(f[7]); fant.pon({ x: f[0], y: Math.max(f[1], moto.agua(f[0], f[2]) - .2), z: f[2], yaw: f[3], pit: f[4], rol: f[5], dir: Math.max(-1, Math.min(1, f[5] * 1.4)), lean: Math.min(1, Math.abs(f[5]) * .8), truco: NOMF[q] || null, tt: (f[7] - q) / .99 }, dt); }
-  agua.moto(moto, dt, sella); camara(I, dt); cam.updateMatrixWorld();
+  agua.moto(moto, dt, sella); if (modelo.tipo === 4 && !(moto.caido > 0)) agua.chorro(moto, dt, sella, modelo.alz); camara(I, dt); cam.updateMatrixWorld();
   for (const b of mundo.boyas) { const X = b.b.x - I.x, Z = b.b.z - I.z; b.G.visible = X * X + Z * Z < 90000; if (!b.G.visible) continue; const h = moto.agua(b.b.x, b.b.z) - moto.nivel(b.b.x, b.b.z) + b.b.n; b.G.position.y = h; b.G.rotation.z = Math.sin(t * 1.3 + b.fase) * .06; b.G.rotation.x = Math.cos(t * 1.1 + b.fase) * .05; const s = b.b === boyas[carrera.sig] ? 1.25 + Math.sin(t * 6) * .1 : 1.1; b.F.scale.set(Math.sign(b.F.scale.x) * s, s, s); }
   const al = Math.max(0, I.y - moto.agua(I.x, I.z)); mundo.decorado.mueve(t, I.x, I.z, (a, b) => moto.agua(a, b) - moto.nivel(a, b)); mar.u.sombra.value.set(I.x - SOL.x * al * 1.2, I.z - SOL.z * al * 1.2, I.yaw, al);
   // la luz de sombras sigue a la moto
@@ -313,7 +314,7 @@ const P0 = { vel: 0, gira: 0, foco: new THREE.Vector2(.5, .6), moto: new THREE.V
 function dibuja(dt = 0) {
   if (dt) { const g = mod(camYaw - yawAnt + Math.PI, 2 * Math.PI) - Math.PI; yawAnt = camYaw; P0.gira += (Math.max(-.02, Math.min(.02, g / dt * .0004)) - P0.gira) * .3; gota = Math.max(0, gota - dt * 1.3); }
   P0.vel = portada ? 0 : Math.max(0, cv - .5) * .22 * A.desenfoque; if (portada) P0.gira = 0; P0.gota = Math.min(1, gota) * .35; P0.t = t;
-  cam.getWorldDirection(pv); pv.y = 0; pv.normalize().multiplyScalar(400).add(cam.position).project(cam); P0.foco.set(pv.x * .5 + .5, pv.y * .5 + .5); pv.set(moto.x, moto.y + .8, moto.z); const dz = pv.distanceTo(cam.position); pv.project(cam); P0.moto.set(pv.x * .5 + .5, pv.y * .5 + .5, 1.25 / dz);
+  cam.getWorldDirection(pv); pv.y = 0; pv.normalize().multiplyScalar(400).add(cam.position).project(cam); P0.foco.set(pv.x * .5 + .5, pv.y * .5 + .5); pv.set(moto.x, moto.y + .8 + (modelo.alz || 0), moto.z); const dz = pv.distanceTo(cam.position); pv.project(cam); P0.moto.set(pv.x * .5 + .5, pv.y * .5 + .5, 1.25 / dz);
   r.shadowMap.needsUpdate = true; const sh = foco.shadow; mar.u.hSom.value = sh.map ? 1 : 0; if (sh.map) { mar.u.smap.value = sh.map.texture; mar.u.mSom.value.copy(sh.matrix); } post.pinta(escena, cam, P0);
 }
 let nPint = 0; const refl = () => [agua.m, fant.g, ...mundo.sinReflejo]; let noRef = refl();

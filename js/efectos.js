@@ -17,6 +17,12 @@ export class Agua {
   lanza(x, y, z, vx, vy, vz, vida, tam, op) { const i = this.i; this.i = (i + 1) % MX; this.p.setXYZ(i, x, y, z); this.v.setXYZ(i, vx, vy, vz); this.d.setXYZW(i, this.u.t.value, vida, tam, op); this.sucio = true; }
   actualiza(t, px) { this.u.t.value = t; this.u.px.value = px; if (this.sucio) { this.p.needsUpdate = this.v.needsUpdate = this.d.needsUpdate = true; this.sucio = false; } }
   // salpicaduras de una moto en marcha
+  // chorros del flyboard al dar en el agua, y ala de la tabla cortándola
+  chorro(m, dt, sella, alto) {
+    const h = m.agua(m.x, m.z), sy = Math.sin(m.yaw), cy = Math.cos(m.yaw), v = m.vf || 0, R = () => Math.random() - .5; if (m.y + alto - h > 2.6) return; this.rc = (this.rc || 0) + dt * 70;
+    while (this.rc > 1) { this.rc--; const l = Math.random() < .5 ? .3 : -.3, x = m.x - cy * l - sy * .45 + R() * .25, z = m.z + sy * l - cy * .45 + R() * .25, a = Math.random() * 6.283, f = 1.4 + Math.random() * 1.8; this.lanza(x, h + .1, z, Math.cos(a) * f + sy * v * .35, 1.2 + Math.random() * 2, Math.sin(a) * f + cy * v * .35, .4 + Math.random() * .35, .22 + Math.random() * .22, .7); }
+    sella(m.x - sy * .5, m.z - cy * .5, 1.1, .05);
+  }
   moto(m, dt, sella) {
     const sy = Math.sin(m.yaw), cy = Math.cos(m.yaw), v = m.vf || 0, R = () => Math.random() - .5, toca = !m.enAire && !m.enRampa, u = Math.min(1, Math.max(0, v / 30)); this.res = (this.res || 0) + dt * (toca ? u * 250 : 0);
     const en = (lx, lz, y = .1) => [m.x - cy * lx + sy * lz, m.y + y, m.z + sy * lx + cy * lz];
