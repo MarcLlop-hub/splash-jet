@@ -5,7 +5,7 @@ import { Piloto } from './piloto.js';
 import { BASE, PILOTOS, COLORES as C } from './taller.js';
 
 export const VUELTAS = 3, NIVELES = { amateur: 'Amateur', pro: 'Pro', elite: 'Élite' }, PUNTOS = [10, 7, 5, 3, 2, 1];
-export const PRUEBAS = ['Calma', 'Normal', 'Picada', 'Temporal']; // las cuatro del Gran Premio
+export const PRUEBAS = [['bruma', 'Calma'], ['coliseo', 'Normal'], ['bruma', 'Picada'], ['coliseo', 'Temporal']]; // las cuatro del Gran Premio
 // [gas, rendimiento] del rival más rápido y del más lento de cada nivel
 const RITMO = { amateur: [.82, 25, .70, 20], pro: [.94, 40, .82, 25], elite: [1, 78, .92, 45] };
 const GENTE = [

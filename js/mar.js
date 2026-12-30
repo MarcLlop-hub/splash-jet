@@ -15,14 +15,15 @@ function texDetalle() { // pendientes de rizos, sin costura
   const P = Array.from({ length: 220 }, () => [R() * n, R() * n]), f = new Float32Array(n * n);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let a = 1e9, b = 1e9; for (const [x, z] of P) { let X = Math.abs(x - i), Z = Math.abs(z - j); X = Math.min(X, n - X); Z = Math.min(Z, n - Z); const q = X * X + Z * Z; if (q < a) { b = a; a = q; } else if (q < b) b = q; } f[j * n + i] = 1 - Math.min(1, (Math.sqrt(b) - Math.sqrt(a)) / 9); }
   for (let q = 0; q < n * n; q++) d[q * 4 + 2] = 255 * f[q];
-  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
 
 export class Mar {
   constructor(r, escena, U, estelas) {
     this.r = r; this.escena = escena; this.estelas = estelas;
-    const an = T + 1, dm = new Uint16Array(an * an * 4); for (let q = 0; q < an * an; q++) { dm[q * 4] = mf(relieve[q]); dm[q * 4 + 1] = mf(oleaje[q]); }
-    const tm = new THREE.DataTexture(dm, an, an, THREE.RGBAFormat, THREE.HalfFloatType); tm.magFilter = tm.minFilter = THREE.LinearFilter; tm.needsUpdate = true;
+    const an = T + 1, dm = new Uint16Array(an * an * 4);
+    const tm = new THREE.DataTexture(dm, an, an, THREE.RGBAFormat, THREE.HalfFloatType); tm.magFilter = tm.minFilter = THREE.LinearFilter;
+    this.mapea = () => { for (let q = 0; q < an * an; q++) { dm[q * 4] = mf(relieve[q]); dm[q * 4 + 1] = mf(oleaje[q]); } tm.needsUpdate = true; }; this.mapea(); this.canal = [];
     this.de = new Uint16Array(N * N * 2); const te = this.te = new THREE.DataTexture(this.de, N, N, THREE.RGFormat, THREE.HalfFloatType); te.magFilter = te.minFilter = THREE.LinearFilter; te.wrapS = te.wrapT = THREE.RepeatWrapping; te.needsUpdate = true;
     this.rt = new THREE.WebGLRenderTarget(640, 320, { type: THREE.HalfFloatType }); this.cam = new THREE.PerspectiveCamera();
     // espuma: textura que se repite cada 96 m y se va borrando
@@ -38,23 +39,29 @@ export class Mar {
 
     this.u = {
       sol: U.sol, t: U.t, ruido: U.ruido, olas: { value: Array.from({ length: olas.length / 4 }, () => new THREE.Vector4()) }, mapa: { value: tm }, est: { value: te }, esp: { value: this.fe.texture }, det: { value: texDetalle() }, refl: { value: this.rt.texture },
-      cen: { value: new THREE.Vector2() }, vc: { value: new THREE.Vector2() }, res: { value: new THREE.Vector2(1, 1) }, mRef: { value: new THREE.Matrix4() }, sombra: { value: new THREE.Vector4(0, 0, 0, 9) }, luzm: U.luzm, smap: { value: null }, mSom: { value: new THREE.Matrix4() }, hSom: { value: 0 }, pic: { value: 1 },
+      cen: { value: new THREE.Vector2() }, vc: { value: new THREE.Vector2() }, res: { value: new THREE.Vector2(1, 1) }, mRef: { value: new THREE.Matrix4() }, sombra: { value: new THREE.Vector4(0, 0, 0, 9) }, luzm: U.luzm, smap: { value: null }, mSom: { value: new THREE.Matrix4() }, hSom: { value: 0 }, pic: { value: 1 }, hRef: { value: 0 }, pisc: { value: 0 },
     };
-    const mat = new THREE.ShaderMaterial({
+    const haz = canal => new THREE.ShaderMaterial({ defines: canal ? { CANAL: 1 } : {},
       uniforms: this.u,
-      vertexShader: /* glsl */`precision highp float; ${GLSL_OLAS}
+      vertexShader: /* glsl */`precision highp float; uniform float hRef; ${GLSL_OLAS}
       uniform sampler2D mapa,est; uniform vec2 cen,vc; varying vec3 w; varying vec4 pn; varying vec2 ma;
       float E(vec2 p){ return texture2D(est,p/${LADO.toFixed(1)}+${(0.5 / N).toFixed(6)}).r; }
-      void main(){ vec2 p=position.xz+cen; vec2 uv=(p-(${TMIN.toFixed(1)}))/${TLADO.toFixed(1)}; uv=(uv*${T.toFixed(1)}+.5)/${(T + 1).toFixed(1)};
+      void main(){ 
+#ifdef CANAL
+vec2 p=position.xz; float y0=position.y;
+#else
+vec2 p=position.xz+cen; float y0=0.;
+#endif
+ vec2 uv=(p-(${TMIN.toFixed(1)}))/${TLADO.toFixed(1)}; uv=(uv*${T.toFixed(1)}+.5)/${(T + 1).toFixed(1)};
         ma=texture2D(mapa,uv).rg; float D=distance(p,cameraPosition.xz);
         vec3 r=vec3(0.); // las olas cortas se apagan de lejos para que no parpadeen
         for(int i=0;i<olas.length();i++){ vec4 o=olas[i]; float f=dot(o.xy,p)-o.w, k=length(o.xy), e=exp(sin(f)-1.)*o.z, q=clamp(1.6-D*k*.011,0.,1.);
           r.x+=(e-.466*o.z)*q; r.yz+=e*cos(f)*o.xy*q; }
         r*=1.55*ma.g;
-        vec2 b=abs(p-vc); float v=1.-smoothstep(${(LADO / 2 - 9).toFixed(1)},${(LADO / 2 - 3).toFixed(1)},max(b.x,b.y));
+        vec2 b=abs(p-vc); float v=1.-smoothstep(${(LADO / 2 - 9).toFixed(1)},${(LADO / 2 - 3).toFixed(1)},max(b.x,b.y)); if(abs(y0-hRef)>1.) v=0.; // la estela solo va en el agua donde está la moto
         if(v>0.){ const float c=${CELDA}; r.x+=E(p)*v; r.yz+=vec2(E(p+vec2(c,0.))-E(p-vec2(c,0.)),E(p+vec2(0.,c))-E(p-vec2(0.,c)))/(2.*c)*v; }
-        w=vec3(p.x,r.x,p.y); pn=vec4(r.yz,v,r.x); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`.replace('olas.length()', String(olas.length / 4)).replace(/vec3 lasOlas[\s\S]*?\n}/, ''),
-      fragmentShader: /* glsl */`precision highp float; varying vec3 w; varying vec4 pn; varying vec2 ma; uniform sampler2D esp,det,refl,ruido,luzm,smap; uniform mat4 mSom; uniform float hSom; uniform mat4 mRef; uniform vec4 sombra; uniform float t,pic; ${GLSL_CIELO}
+        w=vec3(p.x,y0+r.x,p.y); pn=vec4(r.yz,v,r.x); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`.replace('olas.length()', String(olas.length / 4)).replace(/vec3 lasOlas[\s\S]*?\n}/, ''),
+      fragmentShader: /* glsl */`precision highp float; varying vec3 w; varying vec4 pn; varying vec2 ma; uniform sampler2D esp,det,refl,ruido,luzm,smap; uniform mat4 mSom; uniform float hSom; uniform mat4 mRef; uniform vec4 sombra; uniform float t,pic,hRef,pisc; ${GLSL_CIELO}
       #include <packing>
       float D4(sampler2D s, vec2 p){ return unpackRGBAToDepth(texture2D(s,p)); }
       void main(){ vec3 V=cameraPosition-w; float D=length(V); V/=D; vec2 p=w.xz;
@@ -64,11 +71,19 @@ export class Mar {
         vec3 N=normalize(vec3(-pn.x-dd.x,1.,-pn.y-dd.y));
         float nv=max(dot(N,V),.0), F=.02+.98*pow(1.-nv,5.); F=min(F,.62);
         vec3 R=reflect(-V,N); R.y=abs(R.y);
-        vec3 vn=(viewMatrix*vec4(N.x,0.,N.z,0.)).xyz; vec4 pr4=mRef*vec4(w.x,0.,w.z,1.); vec2 q=pr4.xy/max(pr4.w,.01)*.5+.5+vn.xz*vec2(.20,.34)*(.3+.7*exp(-D*.015)); q=clamp(q,.002,.998);
-        vec3 rf=vec3(.70,.86,.86)*mix(texture2D(refl,q).rgb,cieloBase(R),.16); rf=mix(rf,vec3(dot(rf,vec3(.3,.55,.15))),.38);
+        vec3 vn=(viewMatrix*vec4(N.x,0.,N.z,0.)).xyz; vec4 pr4=mRef*vec4(w.x,hRef,w.z,1.); vec2 q=pr4.xy/max(pr4.w,.01)*.5+.5+vn.xz*vec2(.20,.34)*(.3+.7*exp(-D*.015)); q=clamp(q,.002,.998);
+        vec3 rf=vec3(.70,.86,.86)*mix(texture2D(refl,q).rgb,cieloBase(R),abs(w.y-hRef)>1.6?.9:.16); rf=mix(rf,vec3(dot(rf,vec3(.3,.55,.15))),.38);
         // color del cuerpo del agua según el fondo
         float pr=max(-ma.x,0.); vec3 hondo=vec3(.010,.040,.046), bajo=vec3(.085,.17,.11);
         vec3 ag=mix(bajo,hondo,1.-exp(-pr*.42)); ag=mix(ag,vec3(.34,.27,.14),exp(-pr*2.4)*.7);
+        if(pisc>.5){ // piscina: agua clara y losas en el fondo
+          vec2 lo=abs(fract((p+V.xz/max(V.y,.12)*-1.6+dd*2.)/26.)-.5); float ju=smoothstep(.485,.497,max(lo.x,lo.y));
+          #ifdef CANAL
+          ag=vec3(.030,.150,.185)*(.85+.3*texture2D(ruido,p*.03).g);
+          #else
+          ag=vec3(.022,.098,.150)*(.8+.4*texture2D(ruido,p*.012).g)*(1.-.45*ju*exp(-D*.012));
+          #endif
+        }
         // dispersión bajo la superficie: la luz entra por detrás de la cresta y sale verde hacia el ojo
         float cr=clamp(pn.w*.55+.35,0.,1.), con=pow(max(dot(-V,normalize(sol+N*.35)),0.),3.), fina=clamp(length(pn.xy)*1.5,0.,1.)*cr;
         ag+=vec3(.008,.080,.058)*cr*cr*.45+vec3(.03,.36,.23)*(con*fina*1.1+.10*cr*cr*pow(max(dot(-V,normalize(vec3(sol.x,0.,sol.z))),0.),2.));
@@ -95,14 +110,17 @@ export class Mar {
         #include <colorspace_fragment>
       }`,
     });
+    const mat = haz(false); this.matC = haz(true);
     // malla fina cerca y cada vez más ancha hacia el horizonte
     const eje = [0]; let paso = .75; while (eje[eje.length - 1] < 1100) { if (eje.length > 44) paso *= 1.17; eje.push(eje[eje.length - 1] + paso); }
     const X = [...eje.slice(1).reverse().map(v => -v), ...eje], n = X.length, pos = new Float32Array(n * n * 3), ix = new Uint32Array((n - 1) * (n - 1) * 6);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { pos[(j * n + i) * 3] = X[i]; pos[(j * n + i) * 3 + 2] = X[j]; }
     let q = 0; for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i; ix.set([a, a + n, a + 1, a + 1, a + n, a + n + 1], q); q += 6; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1));
-    this.malla = new THREE.Mesh(g, mat); this.malla.frustumCulled = false; escena.add(this.malla);
+    this.malla = new THREE.Mesh(g, mat); this.malla.frustumCulled = false; this.malla.renderOrder = 1.5; escena.add(this.malla);
   }
+  // agua de los canales elevados del circuito puesto
+  canales(grupo, l) { for (const m of this.canal) m.removeFromParent(); this.canal = l.map(g => { const m = new THREE.Mesh(g, this.matC); m.renderOrder = 1; grupo.add(m); return m; }); this.u.pisc.value = l.length ? 1 : 0; }
   sella(x, z, r, f) { if (this.sellos.length < 200) this.sellos.push([x, z, r, f]); }
 
   actualiza(x, z, pic) {
@@ -128,13 +146,13 @@ export class Mar {
     pon(); this.sellos.length = 0; r.setRenderTarget(null); r.autoClear = ac;
   }
   // reflejo plano a baja resolución
-  refleja(cam, ocultos) {
+  refleja(cam, ocultos) { ocultos = [...ocultos, ...this.canal]; const h = this.u.hRef.value;
     const c = this.cam; c.copy(cam, false); cam.updateMatrixWorld();
-    c.position.set(cam.position.x, -cam.position.y, cam.position.z);
+    c.position.set(cam.position.x, 2 * h - cam.position.y, cam.position.z);
     const d = new THREE.Vector3(); cam.getWorldDirection(d); d.y *= -1; const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion); up.y *= -1; up.negate(); // misma imagen, del revés
     c.up.copy(up); c.lookAt(c.position.x + d.x, c.position.y + d.y, c.position.z + d.z); c.updateMatrixWorld(); c.projectionMatrix.copy(cam.projectionMatrix);
     // recorta todo lo que está bajo el agua (plano cercano oblicuo)
-    const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), .15).applyMatrix4(c.matrixWorldInverse), P = c.projectionMatrix.elements, cp = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), q = new THREE.Vector4((Math.sign(cp.x) + P[8]) / P[0], (Math.sign(cp.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]);
+    const pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), .15 - h).applyMatrix4(c.matrixWorldInverse), P = c.projectionMatrix.elements, cp = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), q = new THREE.Vector4((Math.sign(cp.x) + P[8]) / P[0], (Math.sign(cp.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]);
     cp.multiplyScalar(2 / cp.dot(q)); P[2] = cp.x; P[6] = cp.y; P[10] = cp.z + 1; P[14] = cp.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     this.u.mRef.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); // cada punto busca su reflejo con la cámara que lo dibujó
     const v = ocultos.map(o => o.visible); this.malla.visible = false; ocultos.forEach(o => { o.visible = false; });

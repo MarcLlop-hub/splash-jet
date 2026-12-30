@@ -1,0 +1,6 @@
+// Móviles de mentira contra el regulador de resolución: node pruebas/nitidez.mjs
+import { NIV, Nitidez } from '../js/nitidez.js'; let mal = 0; const ok = (n, v, x = '') => { if (!v) mal++; console.log(v ? 'bien' : 'MAL', n, x); };
+// fijo + por: ms de la gráfica según los puntos; min: lo más rápido que deja la pantalla
+const movil = (fijo, por, min, seg = 120, tiron = null) => { const n = new Nitidez(1), h = []; for (let t = 0; t < seg; t += .7) { let m = Math.max(min, fijo + por * NIV[n.niv] ** 2); if (tiron && tiron(t)) m = 45; n.mide(m); h.push(n.niv); } return { fin: NIV[n.niv], cambios: h.filter((v, i) => i && v !== h[i - 1]).length, min: Math.min(...h.map(i => NIV[i])) }; };
+let r = movil(3, 2, 16.7); ok('móvil actual: siempre a 2', r.fin === 2 && !r.cambios, JSON.stringify(r)); r = movil(3, 2, 33.3); ok('ahorro de batería (30 fps): no se queda borroso', r.fin === 2, JSON.stringify(r));
+r = movil(3, 2, 16.7, 120, t => t > 20 && t < 24); ok('tras unos tirones vuelve a 2', r.fin === 2, JSON.stringify(r)); r = movil(4, 6, 16.7); ok('móvil medio: baja lo justo y no baila', r.fin >= 1.25 && r.fin < 2 && r.cambios < 14, JSON.stringify(r)); r = movil(6, 22, 16.7); ok('móvil flojo: nunca por debajo de 1', r.fin === 1, JSON.stringify(r)); console.log(mal ? mal + ' MAL' : 'Todo bien');

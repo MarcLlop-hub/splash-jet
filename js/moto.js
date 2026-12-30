@@ -1,7 +1,7 @@
 // Física de una moto de agua. Sin gráficos: también corre en las pruebas.
 import { A } from './ajustes.js';
 import { alturaOlas } from './agua.js';
-import { mapa, relieve, oleaje, alturaRampa, rampas, solidos, cercano, punto, enS, LARGO, NL, mod } from './circuito.js';
+import { mapa, relieve, oleaje, alturaRampa, cercaRampa, rampas, solidos, canales, nivel, muro, linea, cercano, punto, enS, LARGO, NL, mod } from './circuito.js';
 
 const cl = (x, a, b) => x < a ? a : x > b ? b : x;
 const RAD = Math.PI / 180;
@@ -27,7 +27,7 @@ export class Moto {
   }
   coloca(s, lat = 0) {
     const p = punto(s, lat);
-    this.x = p.x; this.z = p.z; this.yaw = p.yaw; this.pista = cercano(p.x, p.z).i;
+    this.x = p.x; this.z = p.z; this.yaw = p.yaw; this.pista = mod(Math.round(p.s / LARGO * NL), NL); this.y = p.n + 1; this.corto = 0;
     this.vx = this.vy = this.vz = 0; this.vyaw = 0; this.pit = 0; this.rol = 0; this.vpit = 0; this.vrol = 0;
     this.y = this.superficie(this.x, this.z) - .2;
     for (let i = 0; i < 4; i++) this.ps[i] = NaN;
@@ -35,8 +35,11 @@ export class Moto {
     this.caido = 0; this.calado = 0; this.varado = 0; this.enRampa = false; this.golpeN = 0; this.despega = 0; this.puntosSalto = 0; this.pide = null; this.zamb = 0; this.brio = 0; this.gasL = 0; this.apoyo = 0; this.tumba = 0; this.carga = 0;
     this.inmune = .6;
   }
-  agua(x, z) { return alturaOlas(x, z, mapa(oleaje, x, z)) + this.estelas.altura(x, z); }
-  superficie(x, z) { return Math.max(this.agua(x, z), alturaRampa(x, z), mapa(relieve, x, z)); }
+  agua(x, z) { return alturaOlas(x, z, mapa(oleaje, x, z)) + this.estelas.altura(x, z) + this.nivel(x, z); }
+  // agua que tiene debajo: la del canal si está a su altura, o la de abajo si se ha quedado corta
+  nivel(x, z) { const n = nivel(x, z, this.pista); return n > this.y + 1.1 ? 0 : n; }
+  get piso() { return this.nivel(this.x, this.z); }
+  superficie(x, z) { return Math.max(this.agua(x, z), alturaRampa(x, z, this.pista), mapa(relieve, x, z)); }
   get vel() { return Math.hypot(this.vx, this.vz); }
   get kmh() { return this.vel * 3.6; }
   suceso(tipo, d) { this.sucesos.push({ tipo, ...d }); }
@@ -85,7 +88,7 @@ export class Moto {
       const [lx, lz] = PT[i];
       const X = this.x + rx * lx + fx * lz, Z = this.z + rz * lx + fz * lz;
       const Y = this.y + lz * sp - lx * sr;
-      const ag = this.agua(X, Z), rp = alturaRampa(X, Z), tr = mapa(relieve, X, Z);
+      const ag = this.agua(X, Z), rp = alturaRampa(X, Z, this.pista), tr = mapa(relieve, X, Z);
       let S = ag, duro = 0;
       if (rp > S && rp - Y < 1.1) { S = rp; duro = 1; rampa++; }
       if (tr > S) { S = tr; duro = 2; }
@@ -165,6 +168,8 @@ export class Moto {
     if (enAgua) w = this.dir * (A.giro + (A.giroInclinado - A.giro) * this.lean) * RAD * empuje * cl(vf / 7, .25 * this.gas, 1);
     else w = this.dir * A.aireGiro * RAD;
     this.vyaw += (w - this.vyaw) * (1 - Math.exp(-dt * (enAgua ? A.respuesta : 2.5)));
+    // en el peralte la pendiente ayuda a girar
+    if (rampa > 1 && muro) { const e = .8, y = d => alturaRampa(this.x + rx * d, this.z + rz * d, this.pista), a = y(-e), b = y(e); if (a > -9 && b > -9) vl -= cl((b - a) / (2 * e), -1, 1) * 9.8 * dt; }
     // las estelas y olas empujan de lado
     if (enAgua && !rampa) {
       const e = .9, gx = (this.agua(this.x + e, this.z) - this.agua(this.x - e, this.z)) / (2 * e), gz = (this.agua(this.x, this.z + e) - this.agua(this.x, this.z - e)) / (2 * e);
@@ -186,10 +191,12 @@ export class Moto {
       this.enAire = false;
       const vy0 = -this.vy + Fy * dt;
       this.suceso('cae', { aire: antes, fuerza: vy0 });
-      if (this.truco) this.cae('truco');
-      else if (antes > .5 && !rampa) {
+      if (this.truco) { // como en los arcade clásicos: el truco cortado no te tira. Si iba avanzado cuenta la mitad; si no, se pierde
+        const k = this.tTruco / this.truco.t; this.suceso('trucoCorto', { truco: this.truco, vale: k > .55 }); this.truco = null; this.tTruco = 0; this.vx *= .93; this.vz *= .93;
+      }
+      if (antes > .5 && !rampa) {
         // cuanto más de morro cae, más se clava: se hunde bajo la espuma, pierde velocidad y sale disparada
-        const morro = cl((-this.pit - .02) / .45, 0, 1), fu = cl(vy0 / 11, 0, 1.2), ladeo = cl((Math.abs(this.rol) - .45) / .5, 0, 1), q = 1 - cl((.03 + .13 * morro + .22 * ladeo) * fu * A.golpe, 0, .7); // caer tumbada también frena: hay que enderezarla antes
+        const morro = cl((-this.pit - .02) / .45, 0, 1), fu = cl(vy0 / 11, 0, 1.2), ladeo = cl((Math.abs(this.rol) - .45) / .5, 0, 1), q = 1 - cl((.03 + .13 * morro + .12 * ladeo) * fu * A.golpe, 0, .7); // caer tumbada también frena: hay que enderezarla antes
         this.vx *= q; this.vz *= q; if (antes > .9) { this.zamb = .20 * fu * (.35 + .65 * morro) * A.zambulle; this.brio = 1.3; this.suceso('zambulle', { fuerza: fu * (.4 + .6 * morro) }); }
       }
       this.aire = 0;
@@ -215,9 +222,10 @@ export class Moto {
 
     // ---- costados de las rampas ----
     for (const r of rampas) {
+      if (!cercaRampa(r, this.pista)) continue;
       const X = this.x - r.x, Z = this.z - r.z, u = X * r.dx + Z * r.dz, v = -X * r.dz + Z * r.dx, a = r.a / 2 + .7;
       if (u < -.5 || u > r.l + 1.2 || Math.abs(v) > a) continue;
-      const alt = alturaRampa(cl(u, .1, r.l - .1) * r.dx - cl(v, -r.a / 2 + .1, r.a / 2 - .1) * r.dz + r.x, cl(u, .1, r.l - .1) * r.dz + cl(v, -r.a / 2 + .1, r.a / 2 - .1) * r.dx + r.z);
+      const alt = alturaRampa(cl(u, .1, r.l - .1) * r.dx - cl(v, -r.a / 2 + .1, r.a / 2 - .1) * r.dz + r.x, cl(u, .1, r.l - .1) * r.dz + cl(v, -r.a / 2 + .1, r.a / 2 - .1) * r.dx + r.z, r.i);
       if (alt - this.y < 1) continue;
       const porDetras = r.l + 1.2 - u, porLado = a - Math.abs(v);
       let nx, nz, p;
@@ -227,7 +235,7 @@ export class Moto {
     // ---- boyas, rocas, arcos ----
     for (const q of solidos) {
       const X = this.x - q.x, Z = this.z - q.z, R = q.r + .75, d2 = X * X + Z * Z;
-      if (d2 > R * R || this.y > (q.boya ? 4.5 : 9)) continue;
+      if (d2 > R * R || this.y > q.n + (q.boya ? 4.5 : 9) || this.y < q.n - 1.2) continue;
       const d = Math.sqrt(d2) || 1e-3, nx = X / d, nz = Z / d;
       this.x += nx * (R - d); this.z += nz * (R - d); this.choca(nx, nz, q.boya ? .2 : .45, q.boya);
     }
@@ -235,19 +243,29 @@ export class Moto {
     // ---- progreso y límites ----
     const c = cercano(this.x, this.z, this.pista); this.pista = c.i; this.lejos = c.d;
     if (c.d > enS(c.i / NL * LARGO).w + 75) this.recoloca();
+    if (muro) this.bordes(dt);
 
     this.estela(dt, mojados, vf, golpe);
+  }
+  // paredes de los canales y barreras flotantes; y el muro de delante si el salto se queda corto
+  bordes(dt) {
+    const p = linea[this.pista], X = this.x - p.x, Z = this.z - p.z, lat = -X * p.dz + Z * p.dx, lim = p.w - .8;
+    if (Math.abs(lat) > lim) { const s = Math.sign(lat), q = Math.abs(lat) - lim; this.x += p.dz * s * q; this.z -= p.dx * s * q; this.choca(p.dz * s, -p.dx * s, .12, 1); }
+    const a = linea[(this.pista + 1) % NL];
+    if (a.n > this.y + 1.1) { const vf = this.vx * a.dx + this.vz * a.dz; if (vf > 0) { this.vx -= a.dx * vf * 1.2; this.vz -= a.dz * vf * 1.2; if (vf > 4) this.suceso('choque', { fuerza: vf }); } this.corto += dt; if (this.corto > .5) this.recoloca(); }
+    else this.corto = Math.max(0, this.corto - dt);
   }
   choca(nx, nz, rebota, boya) {
     const vn = this.vx * nx + this.vz * nz;
     if (vn >= 0) return;
     this.vx -= nx * vn * (1 + rebota); this.vz -= nz * vn * (1 + rebota);
     if (vn < -4) this.suceso('choque', { fuerza: -vn });
-    if (!boya && vn < -19 && this.inmune <= 0 && !(this.caido > 0)) this.cae('choque');
+    if (!boya && vn < -A.caidaGolpe / 3.6 && this.inmune <= 0 && !(this.caido > 0)) this.cae('choque');
   }
   recoloca() {
     const s = this.pista / NL * LARGO; let q = s;
     for (const r of rampas) if (q > r.s - 25 && q < r.s + r.l + 4) q = r.s - 30; // nunca debajo de una rampa
+    for (const c of canales) if (q > c.s0 - 22 && q < c.s0 + 6) q = c.s0 + 6; // salto corto: sigue desde el canal al que iba
     this.coloca(q); this.suceso('recoloca');
   }
   // cómo mueve el agua esta moto

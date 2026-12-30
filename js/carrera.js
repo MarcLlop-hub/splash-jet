@@ -7,20 +7,24 @@ const CLAVEV = 'splashjet.vueltas.v1';
 export const HZ = 12; // muestras del fantasma por segundo
 
 export class Carrera {
+  // cada circuito tiene su marca, su fantasma y sus vueltas
+  cambia(circuito, casa) { const x = circuito === 'bruma' ? '' : '.' + circuito; this.kM = CLAVE + x; this.kV = CLAVEV + x; this.casa = casa; this.lee(); this.reinicia(); }
   constructor(moto, casa = null) {
     this.moto = moto; this.casa = casa; this.avisos = [];
-    this.mejor = casa; this.propio = false;
-    try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g && g.t && g.d.length) { this.mejor = g; this.propio = true; } } catch {}
-    this.vueltas = []; try { const v = JSON.parse(localStorage.getItem(CLAVEV)); if (Array.isArray(v)) this.vueltas = v.filter(x => x && x.t > 0).slice(0, 10); } catch {}
+    this.quien = () => ({}); this.kM = CLAVE; this.kV = CLAVEV; this.lee(); this.reinicia();
+  }
+  lee() {
+    this.mejor = this.casa; this.propio = false;
+    try { const g = JSON.parse(localStorage.getItem(this.kM)); if (g && g.t && g.d.length) { this.mejor = g; this.propio = true; } } catch {}
+    this.vueltas = []; try { const v = JSON.parse(localStorage.getItem(this.kV)); if (Array.isArray(v)) this.vueltas = v.filter(x => x && x.t > 0).slice(0, 10); } catch {}
     if (this.propio && !this.vueltas.length) this.vueltas = [{ t: this.mejor.t }];
-    this.quien = () => ({}); this.reinicia();
   }
   reinicia() {
     this.moto.coloca(LARGO - 24); this.moto.medidor = 30;
     this.sPrev = LARGO - 24; this.vueltaN = 0; this.t = 0; this.corre = false; this.sig = 0; this.graba = []; this.aciertos = 0; this.fallos = 0;
     this.tm = 0; this.racha = 0; this.dif = null; this.salida = 3; this.iDif = 0; this.anula = false; this.ultima = null;
   }
-  olvida() { this.mejor = this.casa; this.propio = false; this.vueltas = []; try { localStorage.removeItem(CLAVE); localStorage.removeItem(CLAVEV); } catch {} }
+  olvida() { this.mejor = this.casa; this.propio = false; this.vueltas = []; try { localStorage.removeItem(this.kM); localStorage.removeItem(this.kV); } catch {} }
   avisa(tipo, d = {}) { this.avisos.push({ tipo, ...d }); }
   sube(n) { this.moto.medidor = Math.max(0, Math.min(100, this.moto.medidor + n)); }
 
@@ -77,16 +81,17 @@ export class Carrera {
   cierra() {
     const t = this.t, anula = this.anula, ant = this.propio ? this.mejor.t : null, record = !anula && this.cuenta !== false && (!this.propio || t < this.mejor.t);
     this.ultima = t;
-    if (!anula && this.cuenta !== false) { this.vueltas = [...this.vueltas, { t, ...this.quien() }].sort((a, b) => a.t - b.t).slice(0, 10); try { localStorage.setItem(CLAVEV, JSON.stringify(this.vueltas)); } catch {} }
+    if (!anula && this.cuenta !== false) { this.vueltas = [...this.vueltas, { t, ...this.quien() }].sort((a, b) => a.t - b.t).slice(0, 10); try { localStorage.setItem(this.kV, JSON.stringify(this.vueltas)); } catch {} }
     if (record) {
       this.mejor = { t, d: this.graba }; this.propio = true;
-      try { localStorage.setItem(CLAVE, JSON.stringify(this.mejor)); } catch {}
+      try { localStorage.setItem(this.kM, JSON.stringify(this.mejor)); } catch {}
     }
     this.iDif = 0;
     this.avisa('vuelta', { t, record, anula, ant, aciertos: this.aciertos, fallos: this.fallos });
   }
   suceso(e) { // los que vienen de la moto
     if (e.tipo === 'trucoHecho') { const p = Math.round(e.truco.pts * A.medTruco); this.moto.puntosSalto += p; this.sube(p); this.avisa('trucoHecho', { truco: e.truco, p }); }
+    if (e.tipo === 'trucoCorto') { const p = e.vale ? Math.round(e.truco.pts * A.medTruco / 2) : 0; if (p) this.sube(p); this.avisa('trucoCorto', { truco: e.truco, p }); }
     if (e.tipo === 'scrub' || e.tipo === 'precarga') this.avisa(e.tipo, { fuerza: e.fuerza });
     if (e.tipo === 'caida') { this.racha = 0; this.sube(-15); this.avisa('caida', e); }
   }

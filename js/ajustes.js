@@ -45,6 +45,7 @@ export const GRUPOS = [
     ['zambulle', 'Zambullida al caer', 0, 2, 0.05, 1],
     ['brio', 'Tirón extra al salir del agua', 0, 2, 0.05, 0],
     ['trucoRapidez', 'Rapidez de los trucos', 0.5, 2, 0.05, 1],
+    ['caidaGolpe', 'Choque de frente que te tira (km/h)', 40, 200, 1, 100],
     ['caidaTiempo', 'Tiempo caído (s)', 0.5, 5, 0.1, 2.4],
   ]],
   ['Medidor', [

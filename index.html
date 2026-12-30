@@ -27,18 +27,18 @@
     <div id="rail" role="group" aria-label="Menú"><button data-ir="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5c4-2.500 7 2.500 12 0v9c-5 2.500-8-2.500-12 0"/></svg>Jugar</button><button data-ir="tiempos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>Tiempos</button><button data-ir="taller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V10l9-6 9 6v10M8 20v-7h8v7M8 16.500h8"/></svg>Garaje</button><button data-ir="como"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.800v.1"/></svg>Ayuda</button></div>
     <button id="bOp" data-ir="opciones" aria-label="Opciones"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
     <div data-v="menu">
-      <div id="cab"><h1>SPLASH <span>JET</span></h1><button id="ficha" aria-label="Cambiar nick y dorsal"><b></b><span></span></button></div>
+      <div id="cab"><h1>SPLASH <span>JET</span></h1><button id="ficha" aria-label="Cambiar nick y dorsal"><b></b><span></span></button><button id="bCir" aria-label="Cambiar de circuito"><b id="cirN"></b><span>Cambiar</span></button></div>
       <div id="cartas">
-        <button id="entra" disabled><canvas width="220" height="220"></canvas><strong id="entraT">Cargando…</strong><span>Cala Bruma<br>Busca tu<br>mejor vuelta</span><em id="marca"></em></button>
+        <button id="entra" disabled><canvas width="220" height="220"></canvas><strong id="entraT">Cargando…</strong><span>Contra<br>tu mejor<br>vuelta</span><em id="marca"></em></button>
         <button data-ir="carrera" id="cCar"><strong>Carrera</strong><span>3 vueltas contra<br>5 rivales</span><em id="eCar"></em></button>
-        <button data-ir="gp" id="cGp"><strong>Gran Premio</strong><span>4 pruebas,<br>del mar en calma al temporal</span><em id="eGp"></em></button>
+        <button data-ir="gp" id="cGp"><strong>Gran Premio</strong><span>4 pruebas en<br>2 circuitos</span><em id="eGp"></em></button>
       </div>
     </div>
     <div data-v="carrera" hidden><h2>Carrera</h2><div class="ops"></div><div class="lista"><button id="vaCar" class="pri">Correr</button></div></div>
     <div data-v="gp" hidden><h2>Gran Premio</h2><div class="ops"></div><div class="lista"><button id="vaGp" class="pri">Empezar</button></div></div>
     <div data-v="resultado" hidden><h2 id="rTit"></h2><ol id="rTabla" class="tab"></ol><div class="lista fila"><button id="rSigue" class="pri"></button><button data-acc="menu">Menú principal</button></div></div>
     <div data-v="tiempos" hidden>
-      <h2>Tus mejores vueltas</h2>
+      <h2 id="tieT"></h2>
       <ol id="tabla" class="tab"></ol>
     </div>
     <div data-v="taller" hidden>
@@ -63,6 +63,7 @@
       <div class="lista"><button class="pri" data-acc="sigue">Seguir</button><button data-acc="reinicia">Reiniciar carrera</button><button data-ir="opciones">Opciones</button><button data-acc="menu">Menú principal</button></div>
     </div>
   </section>
+  <div id="carga" role="status"><p>Cargando <b id="cargaT"></b></p></div>
   <aside id="panel" hidden></aside>
 </div>
 <script>addEventListener('error',function(e){var b=document.getElementById('entra');if(b&&b.disabled)document.getElementById('entraT').textContent='No se pudo cargar: '+(e.message||'falta un archivo')},true)</script>

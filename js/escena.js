@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { horneaCielo, mapasSuperficie } from './horno.js';
 import { haceDecorado } from './decorado.js';
-import { linea, NL, punto, relieve, oleaje, mapa, T, TCEL, TMIN, TLADO, rampas, perfilRampa, boyas, arco, meta, azar, ruido, fbm, LARGO, suave } from './circuito.js';
+import { haceColiseo } from './coliseo.js';
+import { linea, NL, punto, relieve, oleaje, mapa, T, TCEL, TMIN, TLADO, rampas, perfilRampa, boyas, arco, meta, cual, CIRCUITOS, azar, ruido, fbm, LARGO, suave } from './circuito.js';
 
 export const SOL = new THREE.Vector3(.52, .62, -.62).normalize();
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
@@ -50,23 +51,30 @@ vec3 ilumina(vec3 alb, vec3 n, float som, float ao){
 }`;
 const FIN = `\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n`;
 
-export function haceEscena(escena, U, r) {
-  const res = { boyas: [], sinReflejo: [] }, [supM, norM, ormM] = mapasSuperficie(); U.sup = { value: supM }; res.norM = norM; res.ormM = ormM;
+// levanta el mundo del circuito puesto. Va en un grupo propio, para poder cambiar de uno a otro
+export function haceEscena(base, U, r) {
+  const escena = new THREE.Group(); base.add(escena);
+  const res = { boyas: [], sinReflejo: [], aguas: [], grupo: escena }, [supM, norM, ormM] = U.mapas ||= mapasSuperficie(); U.sup ||= { value: supM }; res.norM = norM; res.ormM = ormM;
   // mapa de luz del suelo (0,9 m por punto): sombras blandas de palmeras y gradas, y oclusión en su base. Se pinta mientras se siembra.
   const LM = 1024, [lmC, lm] = lienzo(LM, LM), aL = v => (v - TMIN) / TLADO * LM, mL = LM / TLADO; lm.fillStyle = '#fff'; lm.fillRect(0, 0, LM, LM); lm.lineCap = 'round';
-  const lmT = new THREE.CanvasTexture(lmC); lmT.flipY = false; lmT.generateMipmaps = true; lmT.minFilter = THREE.LinearMipmapLinearFilter; U.luzm = { value: lmT }; const caeX = -SOL.x / SOL.y, caeZ = -SOL.z / SOL.y;
+  const lmT = new THREE.CanvasTexture(lmC); lmT.flipY = false; lmT.generateMipmaps = true; lmT.minFilter = THREE.LinearMipmapLinearFilter; U.luzm ||= { value: null }; res.luz = lmT; const caeX = -SOL.x / SOL.y, caeZ = -SOL.z / SOL.y;
   const mancha = (x, z, r, a) => { const X = aL(x), Z = aL(z), R = r * mL, g = lm.createRadialGradient(X, Z, 0, X, Z, R); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(.45, `rgba(0,0,0,${a * .6})`); g.addColorStop(1, 'rgba(0,0,0,0)'); lm.fillStyle = g; lm.fillRect(X - R, Z - R, 2 * R, 2 * R); };
   const sombraPalma = (x, z, s, gi) => { mancha(x, z, 2.2 * s, .5); const X = aL(x), Z = aL(z), h = 8 * s, px = X + caeX * h * mL, pz = Z + caeZ * h * mL; lm.strokeStyle = 'rgba(0,0,0,.34)'; lm.lineWidth = .8 * s; lm.beginPath(); lm.moveTo(X, Z); lm.lineTo(px, pz); lm.stroke(); lm.strokeStyle = 'rgba(0,0,0,.26)'; lm.lineWidth = 1.7 * s; for (let i = 0; i < 9; i++) { const a = gi + i * .698; lm.beginPath(); lm.moveTo(px, pz); lm.lineTo(px + Math.cos(a) * 3.6 * s * mL, pz + Math.sin(a) * 3.6 * s * mL); lm.stroke(); } mancha(x + caeX * h, z + caeZ * h, 3.4 * s, .3); };
   res.sombraCaja = (x, z, yaw, a, l, h) => { const c = Math.cos(yaw), q = Math.sin(yaw); for (let i = 0; i <= 7; i++) { const k = i / 7 * h; lm.fillStyle = 'rgba(0,0,0,.13)'; lm.beginPath(); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v], n) => { const X = x + c * u * a / 2 + q * v * l / 2 + caeX * k, Z = z - q * u * a / 2 + c * v * l / 2 + caeZ * k; n ? lm.lineTo(aL(X), aL(Z)) : lm.moveTo(aL(X), aL(Z)); }); lm.fill(); } mancha(x, z, a * .5, .3); };
   // ---- cielo ----
+  if (!U.cieloM) {
   U.cieloM = { value: horneaCielo(r, U, GLSL_CIELO) };
   const cielo = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { sol: U.sol, cieloM: U.cieloM },
     vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }`,
     fragmentShader: `varying vec3 d; uniform vec3 sol; uniform sampler2D cieloM; void main(){ vec3 v=normalize(d); vec3 c=texture2D(cieloM,vec2(atan(v.z,v.x)/6.28318,sqrt(max(asin(v.y),0.)/1.5708))).rgb; float s=dot(v,sol); c+=vec3(9.,7.6,5.6)*smoothstep(.99935,.9997,s); gl_FragColor=vec4(c,1.); ${FIN} }`,
   }));
   cielo.frustumCulled = false; cielo.renderOrder = 2; // el último de lo opaco: solo se pinta donde no hay nada delante
-  escena.add(cielo); res.cielo = cielo;
+  base.add(cielo); U.cielo = cielo;
+  }
+  res.cielo = U.cielo;
 
+  const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: 0, envMapIntensity: .9, ...o });
+  if (cual === 'bruma') {
   // ---- costa ----
   const an = T + 1, vis = new Float32Array(relieve);
   const nor = (i, j) => { const g = (a, b) => vis[Math.min(T, Math.max(0, b)) * an + Math.min(T, Math.max(0, a))]; return new THREE.Vector3(g(i - 1, j) - g(i + 1, j), 2 * TCEL, g(i, j - 1) - g(i, j + 1)).normalize(); };
@@ -207,26 +215,26 @@ export function haceEscena(escena, U, r) {
   }
 
   // ---- objetos con material estándar ----
-  const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: 0, envMapIntensity: .9, ...o });
   { // faro
     const g = new THREE.LatheGeometry([[2.6, 0], [2.3, 1], [1.75, 11], [2.3, 11.2], [2.3, 11.8], [1.2, 11.8], [1.2, 13.8], [1.5, 13.9], [.1, 15.4]].map(([a, b]) => new THREE.Vector2(a, b)), 20), c = [], p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const y = p.getY(i); c.push(...(y > 11.1 ? [.55, .11, .07] : [.9, .87, .8])); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
     const f = new THREE.Mesh(g, std(0xffffff, { vertexColors: true, roughness: .8 })); f.position.set(356, mapa(relieve, 356, -40) - .6, -40); escena.add(f);
   }
+  }
   { // rampas: pontón con flechas
-    const [c, k] = lienzo(256, 512); k.fillStyle = '#c9c4b6'; k.fillRect(0, 0, 256, 512);
+    const R = azar(12), [c, k] = lienzo(256, 512); k.fillStyle = '#c9c4b6'; k.fillRect(0, 0, 256, 512);
     for (let i = 0; i < 22; i++) { k.fillStyle = `rgba(60,50,40,${.05 + R() * .09})`; k.fillRect(0, i * 23.3, 256, 2); } for (let i = 0; i < 900; i++) { k.fillStyle = `rgba(70,60,50,${R() * .09})`; k.fillRect(R() * 256, R() * 512, 20 + R() * 40, 1.5); }
     for (let i = 0; i < 90; i++) { const X = R() * 256, Y = R() * 512, q = 12 + R() * 34, g = k.createRadialGradient(X, Y, 0, X, Y, q), v = R() < .5 ? '255,252,240' : '96,92,84'; g.addColorStop(0, `rgba(${v},.22)`); g.addColorStop(1, `rgba(${v},0)`); k.fillStyle = g; k.fillRect(X - q, Y - q, 2 * q, 2 * q); }
     for (const X of [22, 92, 138, 208]) for (let i = 0; i < 13; i++) { k.fillStyle = i % 2 ? '#d9cf1e' : '#e0692a'; k.globalAlpha = .86; const y = 508 - i * 39; k.beginPath(); k.moveTo(X, y); k.lineTo(X + 13, y - 12); k.lineTo(X + 26, y); k.lineTo(X + 26, y - 39); k.lineTo(X + 13, y - 51); k.lineTo(X, y - 39); k.fill(); } k.globalAlpha = 1;
     k.fillStyle = '#c8391c'; k.fillRect(0, 0, 256, 9); k.fillStyle = '#26323a'; k.fillRect(0, 0, 7, 512); k.fillRect(249, 0, 7, 512);
-    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m1 = std(0xffffff, { map: tx, roughness: .8, normalMap: norM, roughnessMap: ormM, normalScale: new THREE.Vector2(.55, .55) }), m2 = std(0x2b3a42, { roughness: .8 });
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; res.texRampa = tx; const m1 = std(0xffffff, { map: tx, roughness: .8, normalMap: norM, roughnessMap: ormM, normalScale: new THREE.Vector2(.55, .55) }), m2 = std(0x2b3a42, { roughness: .8 });
     for (const r of rampas) {
       const n = 14, p = [], u = [], ix = [], p2 = [], ix2 = [], Y = t => -.55 + (r.h + .55) * perfilRampa(t);
       for (let i = 0; i <= n; i++) { const t = i / n; for (const s of [-1, 1]) { p.push(s * r.a / 2, Y(t), t * r.l); u.push(s < 0 ? 1 : 0, t); p2.push(s * r.a / 2, Y(t), t * r.l, s * r.a / 2 * .97, -1.4, t * r.l); } }
       for (let i = 0; i < n; i++) { const a = i * 2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); const b = i * 4; ix2.push(b, b + 1, b + 4, b + 1, b + 5, b + 4, b + 2, b + 6, b + 3, b + 3, b + 6, b + 7); } const b = n * 4; ix2.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals();
       const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(p2, 3)); g2.setIndex(ix2); const g3 = g2.toNonIndexed(); g3.computeVertexNormals();
-      m2.side = THREE.DoubleSide; const G = new THREE.Group(); const su = new THREE.Mesh(g, m1); su.receiveShadow = true; G.add(su, new THREE.Mesh(g3, m2)); G.position.set(r.x, 0, r.z); G.rotation.y = r.yaw; escena.add(G);
+      m2.side = THREE.DoubleSide; const G = new THREE.Group(); const su = new THREE.Mesh(g, m1); su.receiveShadow = true; G.add(su, new THREE.Mesh(g3, m2)); G.position.set(r.x, r.y, r.z); G.rotation.y = r.yaw; escena.add(G);
     }
   }
   { // boyas con flecha grande: la flecha dice por dónde pasar
@@ -242,19 +250,19 @@ export function haceEscena(escena, U, r) {
       const G = new THREE.Group(), c = new THREE.Mesh(gn, mat[b.c]), an2 = new THREE.Mesh(gb2, gris), pu = new THREE.Mesh(gp, punta); for (const s of [-1, 1]) { const q = new THREE.Mesh(gr, negro); q.position.set(0, 3.2, s * .52); q.rotation.x = -s * .075; G.add(q); }
       // el jugador la mira en el sentido de la marcha: su derecha es -x en local
       const F = new THREE.Group(), s = b.c === 'r' ? -1 : 1; F.add(new THREE.Mesh(gf, matF[b.c])); for (const z of [-.24, .24]) { const n = new THREE.Mesh(ne, negro), f = new THREE.Mesh(fle, matF[b.c]); n.position.z = z; f.position.z = z * 1.08; F.add(n, f); } F.position.y = 5.9; F.scale.set(s * 1.25, 1.25, 1.25); G.add(pu);
-      G.add(c, an2, F); G.position.set(b.x, 0, b.z); G.rotation.y = b.yaw; escena.add(G); res.boyas.push({ G, F, b, fase: R() * 6 });
+      G.add(c, an2, F); if (cual === 'coliseo') G.scale.setScalar(.72); G.position.set(b.x, b.n, b.z); G.rotation.y = b.yaw; escena.add(G); res.boyas.push({ G, F, b, fase: b.s % 6 });
     }
   }
   { // arco de salida hinchable
     const [c, k] = lienzo(1024, 128); k.fillStyle = '#0b2b3a'; k.fillRect(0, 0, 1024, 128); for (let i = 0; i < 64; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) { k.fillStyle = '#f6f3ea'; k.fillRect(i * 16, j * 12, 16, 12); k.fillRect(i * 16, 104 + j * 12, 16, 12); }
-    k.fillStyle = '#ff5a2b'; k.font = 'italic 700 76px "Barlow Condensed", Impact, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('SPLASH JET', 512, 67, 380); k.fillStyle = '#f6f3ea'; k.font = '700 40px "Barlow Condensed", sans-serif'; k.fillText('CALA BRUMA', 158, 67, 260); k.fillText('SALIDA · META', 866, 67, 260);
+    k.fillStyle = '#ff5a2b'; k.font = 'italic 700 76px "Barlow Condensed", Impact, sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('SPLASH JET', 512, 67, 380); k.fillStyle = '#f6f3ea'; k.font = '700 40px "Barlow Condensed", sans-serif'; k.fillText(CIRCUITOS[cual].toUpperCase(), 158, 67, 260); k.fillText('SALIDA · META', 866, 67, 260);
     const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const G = new THREE.Group(), n = std(0xff5a2b, { roughness: .35 }), o = std(0xf6f3ea, { roughness: .4 });
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.15 - i * .06, 1.25 - i * .06, 2.7, 16), i % 2 ? o : n); m.position.set(s * 13, i * 2.6 + .2, 0); G.add(m); }
     const v = new THREE.Mesh(new THREE.CapsuleGeometry(1.05, 24, 6, 16), n); v.rotation.z = Math.PI / 2; v.position.y = 10.6; G.add(v);
     for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(21, 2.6), std(0xffffff, { map: tx })); p.position.set(0, 9.3, s * 1.12); if (s < 0) p.rotation.y = Math.PI; G.add(p); }
     G.position.set(meta.x, 0, meta.z); G.rotation.y = meta.yaw; escena.add(G);
   }
-  { // paneles de curva en la orilla
+  if (cual === 'bruma') { // paneles de curva en la orilla
     const pan = []; for (let i = 0; i < NL; i += 1) { const a = linea[i], b = linea[(i + 14) % NL], g = a.dx * b.dz - a.dz * b.dx; if (Math.abs(g) > .52 && a.x < 215 && (!pan.length || a.s - pan[pan.length - 1].s > 44)) pan.push({ s: a.s, d: Math.sign(g) }); }
     const tex = d => { const [c, k] = lienzo(256, 96); k.fillStyle = '#0b2b3a'; k.fillRect(0, 0, 256, 96); k.fillStyle = '#ffe9c9'; for (let i = 0; i < 3; i++) { const X = 36 + i * 72, q = d > 0 ? 1 : -1; k.beginPath(); const C = X + 20; k.moveTo(C - 18 * q, 10); k.lineTo(C + 8 * q, 10); k.lineTo(C + 34 * q, 48); k.lineTo(C + 8 * q, 86); k.lineTo(C - 18 * q, 86); k.lineTo(C + 8 * q, 48); k.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: .6 }); };
     const mm = { 1: tex(1), '-1': tex(-1) }, g = new THREE.PlaneGeometry(6.4, 2.4), gp = new THREE.CylinderGeometry(.1, .1, 3), mp = std(0x4a4038);
@@ -263,6 +271,6 @@ export function haceEscena(escena, U, r) {
       G.position.set(q.x, Math.max(h, 0), q.z); G.rotation.y = Math.atan2(ap.x - q.x, ap.z - q.z); escena.add(G);
     }
   }
-  res.decorado = haceDecorado(escena, U, { GLSL_CIELO, LUZ, FIN, sombraCaja: res.sombraCaja }); lmT.needsUpdate = true;
+  const util = { GLSL_CIELO, LUZ, FIN, sombraCaja: res.sombraCaja, lienzo, res, lm, aL, mL }; res.decorado = (cual === 'coliseo' ? haceColiseo : haceDecorado)(escena, U, util); lmT.needsUpdate = true;
   return res;
 }

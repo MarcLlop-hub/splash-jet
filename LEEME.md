@@ -49,3 +49,12 @@ Lo caro se calcula una vez al cargar (`js/horno.js`): cielo HDR con nubes ilumin
 - **Gran Premio**: 4 pruebas, una por estado del mar. Puntos 10-7-5-3-2-1 y un trofeo por nivel.
 
 Pruebas: `node pruebas/carrera.mjs` (sin gráficos) y `node pruebas/modos.mjs <carpeta>`. El icono de la pantalla de inicio se dibuja con `node pruebas/icono.mjs`.
+
+## Circuitos
+
+`js/circuito.js` guarda los dos: **Cala Bruma** y **Coliseo** (canales elevados, saltos, peraltes y cruces por debajo). `usa(id)` deja puesto uno; `js/coliseo.js` dibuja el segundo. Cada circuito tiene su récord y su fantasma.
+Pruebas: `node pruebas/coliseo.mjs` (`--fantasma` rehace la marca de la casa), `node pruebas/carrera.mjs coliseo` y `node pruebas/ver2.mjs <carpeta> 0|1|2`.
+
+## Nitidez
+
+`js/nitidez.js` decide la resolución: empieza a 2 puntos por punto de pantalla, nunca baja de 1 y, si bajar no mejora los fps (ahorro de batería), vuelve a subir. Prueba: `node pruebas/nitidez.mjs`.
