@@ -1,8 +1,9 @@
 // Cielo, costa, árboles, rampas, boyas y arcos.
 import * as THREE from 'three';
+import { haceDecorado } from './decorado.js';
 import { linea, NL, punto, relieve, oleaje, mapa, T, TCEL, TMIN, TLADO, rampas, perfilRampa, boyas, arco, meta, azar, ruido, fbm, LARGO, suave } from './circuito.js';
 
-export const SOL = new THREE.Vector3(.52, .36, -.62).normalize();
+export const SOL = new THREE.Vector3(.52, .62, -.62).normalize();
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 
 // ruido que se repite sin costura, en los 4 canales
@@ -30,10 +31,10 @@ export const GLSL_CIELO = /* glsl */`
 uniform vec3 sol;
 vec3 cieloBase(vec3 d){
   float y=max(d.y,0.), s=max(dot(d,sol),0.);
-  vec3 c=mix(vec3(.56,.76,.92),vec3(.07,.25,.66),pow(min(y*1.25,1.),.62));
+  vec3 c=mix(vec3(.50,.78,1.02),vec3(.012,.105,.60),pow(min(y*1.55,1.),.60));
   float a=pow(max(dot(normalize(vec2(d.x,d.z)),normalize(sol.xz)),0.),3.);
-  c=mix(c,vec3(1.18,.92,.66),(1.-smoothstep(0.,.30,y))*(.07+.42*a));
-  c+=vec3(1.,.72,.42)*(pow(s,9.)*.22+pow(s,90.)*.35);
+  c=mix(c,vec3(.86,.97,1.08),(1.-smoothstep(0.,.22,y))*(.18+.22*a));
+  c+=vec3(1.,.90,.72)*(pow(s,12.)*.12+pow(s,90.)*.3);
   return c;
 }
 vec3 niebla(vec3 c, vec3 d, float dist){
@@ -44,7 +45,7 @@ vec3 niebla(vec3 c, vec3 d, float dist){
 const LUZ = /* glsl */`
 vec3 ilumina(vec3 alb, vec3 n, float som, float ao){
   float d=max(dot(n,sol),0.)*som;
-  return alb*(vec3(2.75,2.2,1.6)*d + mix(vec3(.30,.27,.22),vec3(.50,.66,.88),n.y*.5+.5)*ao);
+  return alb*(vec3(2.45,2.2,1.85)*d + mix(vec3(.24,.23,.21),vec3(.42,.56,.76),n.y*.5+.5)*ao);
 }`;
 const FIN = `\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n`;
 
@@ -59,10 +60,10 @@ export function haceEscena(escena, U) {
       if(v.y>.0){ vec2 p=v.xz/(v.y+.16)*.13+vec2(t*.0009,0.);
         float n=texture2D(ruido,p).r*.62+texture2D(ruido,p*2.7+.3).g*.28+texture2D(ruido,p*7.1).b*.14;
         float n2=texture2D(ruido,p+sol.xz*.03).r*.62+texture2D(ruido,(p+sol.xz*.03)*2.7+.3).g*.28+.07;
-        float k=smoothstep(.50,.80,n)*smoothstep(.015,.2,v.y);
+        float k=smoothstep(.56,.70,n)*smoothstep(.03,.16,v.y);
         float luz=clamp(.62+(n-n2)*2.4,0.,1.);
-        vec3 nub=mix(vec3(.56,.62,.74),vec3(1.32,1.2,1.06),luz)+vec3(1.,.7,.4)*pow(max(dot(v,sol),0.),12.)*.5;
-        c=mix(c,nub,k*.86); }
+        vec3 nub=mix(vec3(.66,.74,.90),vec3(1.42,1.42,1.42),luz)+vec3(1.,.7,.4)*pow(max(dot(v,sol),0.),12.)*.5;
+        c=mix(c,nub,k*.93); }
       float s=dot(v,sol); c+=vec3(9.,7.,4.5)*smoothstep(.99935,.9997,s);
       // sierra lejana, abierta hacia el mar (este)
       float az=atan(v.z,v.x)/6.2832; float tie=smoothstep(.15,.34,abs(az));
@@ -86,9 +87,9 @@ export function haceEscena(escena, U) {
       // roca: en vertical se proyecta de lado para que no se estire
       vec2 q=abs(N.x)>abs(N.z)?w.zy:w.xy; vec4 e=texture2D(ruido,q*vec2(.035,.11)); vec4 e2=texture2D(ruido,q*vec2(.16,.4));
       vec3 roca=mix(vec3(.19,.145,.105),vec3(.60,.46,.32),smoothstep(.25,.8,e.r*.6+e2.g*.45))*(.6+.6*e2.b);
-      vec3 arena=mix(vec3(.62,.50,.33),vec3(.76,.64,.45),b.g)*(.88+.2*c.r);
+      vec3 arena=mix(vec3(.46,.34,.17),vec3(.66,.52,.30),b.g)*(.88+.2*c.r);
       arena=mix(arena*vec3(.52,.50,.50),arena,smoothstep(-.05,.55,h));
-      vec3 hier=mix(vec3(.075,.125,.035),vec3(.27,.29,.095),smoothstep(.3,.75,a.g*.6+b.b*.4))*(.7+.6*c.g);
+      vec3 hier=mix(vec3(.045,.075,.018),vec3(.20,.20,.062),smoothstep(.3,.75,a.g*.6+b.b*.4))*(.7+.6*c.g);
       vec3 al=mix(arena,hier,smoothstep(1.0,2.1,h+(a.b-.5)*1.4));
       al=mix(al,roca,smoothstep(.17,.30,pen+(b.a-.5)*.16+(a.b-.5)*.10)*smoothstep(-.2,.5,w.y+.4));
       N=normalize(N+vec3(c.r-.5,0.,c.b-.5)*.5+vec3(e2.r-.5,0.,e2.a-.5)*.7*smoothstep(.1,.25,pen));
@@ -126,7 +127,10 @@ export function haceEscena(escena, U) {
       const o = -1.57 + (R() - .5) * 2.6; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(o) * l * (.6 + R()), py + Math.sin(o) * l * (.5 + R() * .7)); x.stroke();
     }
   };
-  for (let i = 0; i < 9; i++) mata(100 + (i % 3) * 156 + R() * 30, 200 + (i / 3 | 0) * 62, 84, 58, 900, [[88, 122, 46], [64, 98, 40], [116, 142, 62], [52, 80, 36]], 17, 2.6);
+  for (const s of [-1, 1]) for (let i = 0; i < 74; i++) { // hoja de palma: nervio y folíolos
+    const u = i / 74, X = 8 + u * 456, l = 105 * Math.pow(Math.sin(Math.min(1, u * 1.08 + .1) * 2.9), .6) * (.85 + R() * .3), t = [[78, 116, 40], [58, 94, 32], [104, 134, 52], [44, 74, 28]][R() * 4 | 0], b = .75 + R() * .5;
+    x.strokeStyle = `rgb(${t.map(v => v * b | 0)})`; x.lineWidth = 7.5; x.lineCap = 'round'; x.beginPath(); x.moveTo(X, 256); x.quadraticCurveTo(X + 22, 256 + s * l * .55, X + 40 + R() * 14, 256 + s * l); x.stroke(); }
+  x.strokeStyle = '#8a8a44'; x.lineWidth = 8; x.beginPath(); x.moveTo(2, 256); x.lineTo(466, 256); x.stroke();
   for (let i = 0; i < 7; i++) mata(590 + R() * 250, 300 + R() * 90, 86, 88, 1000, [[98, 118, 52], [130, 138, 70], [70, 92, 42], [150, 140, 80]], 13, 3.4);
   for (let i = 0; i < 400; i++) { const v = 60 + R() * 70; x.fillStyle = `rgb(${v * 1.25 | 0},${v * .88 | 0},${v * .62 | 0})`; x.fillRect(944 + R() * 76, R() * 512, 3 + R() * 6, 20 + R() * 50); }
   const hojas = new THREE.CanvasTexture(ca); hojas.colorSpace = THREE.SRGBColorSpace; hojas.anisotropy = 4;
@@ -147,13 +151,12 @@ export function haceEscena(escena, U) {
     const q = [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([a, b]) => { const X = a * w / 2, Y = (b - .5) * h; return [c[0] + ca * X - sa * si * Y, c[1] + ci * Y, c[2] + sa * X + ca * si * Y]; });
     add(q, q.map(p => nrm([p[0] - cen[0], p[1] - cen[1] + .6, p[2] - cen[2]])), [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]);
   };
-  const pino = forma(add => { // pino piñonero: tronco inclinado y copa de paraguas
-    const tr = [[0, -1, 0, .42], [.25, 2.4, .1, .32], [.15, 4.9, .25, .24], [.1, 6.6, .1, .14]];
-    for (let k = 0; k < 3; k++) for (let i = 0; i < 6; i++) { const P = (s, a) => { const [cx, y, cz, r] = tr[s]; return [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r]; }, a = i * 1.047, b = a + 1.047; add([P(k, a), P(k, b), P(k + 1, b), P(k + 1, a)], [a, b, b, a].map(v => [Math.cos(v), .1, Math.sin(v)]), [[.93, 0], [.99, 0], [.99, .5], [.93, .5]]); }
-    const cen = [0, 5.3, 0];
-    for (let i = 0; i < 5; i++) carta(add, [Math.cos(i * 1.257) * 1.3, 6.7, Math.sin(i * 1.257) * 1.3], i * 1.257 + 1.57, .22, 6.4, 3.7, .0, .47, .12, .80, cen);
-    for (let i = 0; i < 3; i++) carta(add, [0, 7.05, 0], i * 1.047, 0, 8.2, 3.6, .0, .47, .12, .80, cen);
-    carta(add, [0, 7.0, 0], .4, 1.45, 7, 7, .0, .47, .12, .80, cen);
+  const palma = forma(add => {
+    const tr = [[0, -1, 0, .30], [.35, 2.2, .05, .21], [.95, 5, .12, .17], [1.75, 7.8, .2, .15]], top = [1.8, 8, .2];
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 5; i++) { const P = (s, a) => { const [cx, y, cz, r] = tr[s]; return [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r]; }, a = i * 1.2566, b = a + 1.2566; add([P(k, a), P(k, b), P(k + 1, b), P(k + 1, a)], [a, b, b, a].map(v => [Math.cos(v), .1, Math.sin(v)]), [[.93, 0], [.99, 0], [.99, .5], [.93, .5]]); }
+    for (let i = 0; i < 11; i++) { const a = i * 2.4, al = i < 4 ? 1.5 : i < 8 ? .7 : .1, L = 3.7 + (i % 3) * .35, ca = Math.cos(a), sa = Math.sin(a), W = .95;
+      const q = t => { const d = L * t * (1 - .12 * t), y = al * t * 1.5 - (2.0 + (i % 2) * .5) * t * t; return [top[0] + ca * d, top[1] + y, top[2] + sa * d]; };
+      for (let g = 0; g < 3; g++) { const t0 = g / 3, t1 = (g + 1) / 3, A = q(t0), B = q(t1), e = (P, s) => [P[0] - sa * W * s, P[1] - .16, P[2] + ca * W * s], n = [ca * .35, .9, sa * .35]; add([e(A, -1), e(B, -1), e(B, 1), e(A, 1)], [n, n, n, n], [[t0 * .455, .28], [t1 * .455, .28], [t1 * .455, .72], [t0 * .455, .72]]); } }
   });
   const arbusto = forma(add => { for (let i = 0; i < 3; i++) carta(add, [0, .62, 0], i * 1.047, .06, 2.7, 1.9, .5, .9, .05, .72, [0, -.2, 0]); carta(add, [0, .8, 0], .5, 1.3, 2.4, 2.2, .5, .9, .05, .72, [0, -.2, 0]); });
   const distPista = (px, pz) => { let d = 1e9; for (let k = 0; k < NL; k += 3) { const p = linea[k]; d = Math.min(d, Math.hypot(p.x - px, p.z - pz) - p.w); } return d; };
@@ -172,7 +175,7 @@ export function haceEscena(escena, U) {
       l.forEach(([m, t], i) => { im.setMatrixAt(i, m); c.set(t, i * 3); }); g.setAttribute('tinte', new THREE.InstancedBufferAttribute(c, 3)); im.computeBoundingSphere(); escena.add(im); if (geo === arbusto) res.sinReflejo.push(im);
     }
   };
-  siembra(pino, matHoja, 560, (h, d, a, b) => d > 7 && d < 130 && fbm(a * .02, b * .02) > .42 + d * .0009, [.75, 1.5]);
+  siembra(palma, matHoja, 430, (h, d, a, b) => d > 7 && d < 130 && fbm(a * .02, b * .02) > .42 + d * .0009, [.85, 1.5]);
   siembra(arbusto, matHoja, 1300, (h, d) => d > 5 && d < 70 && h > 1.3, [.7, 1.7]);
 
   // ---- rocas ----
@@ -212,8 +215,9 @@ export function haceEscena(escena, U) {
   { // rampas: pontón con flechas
     const [c, k] = lienzo(256, 512); k.fillStyle = '#c9c4b6'; k.fillRect(0, 0, 256, 512);
     for (let i = 0; i < 22; i++) { k.fillStyle = `rgba(60,50,40,${.05 + R() * .09})`; k.fillRect(0, i * 23.3, 256, 2); } for (let i = 0; i < 900; i++) { k.fillStyle = `rgba(70,60,50,${R() * .09})`; k.fillRect(R() * 256, R() * 512, 20 + R() * 40, 1.5); }
-    for (const X of [40, 168]) for (let i = 0; i < 7; i++) { k.fillStyle = i % 2 ? '#f4f0e4' : '#f0641e'; const y = 500 - i * 72; k.beginPath(); k.moveTo(X, y); k.lineTo(X + 24, y - 34); k.lineTo(X + 48, y); k.lineTo(X + 48, y - 36); k.lineTo(X + 24, y - 70); k.lineTo(X, y - 36); k.fill(); }
-    k.fillStyle = '#f0641e'; k.fillRect(0, 0, 256, 12); k.fillStyle = '#26323a'; k.fillRect(0, 0, 7, 512); k.fillRect(249, 0, 7, 512);
+    for (let i = 0; i < 90; i++) { const X = R() * 256, Y = R() * 512, q = 12 + R() * 34, g = k.createRadialGradient(X, Y, 0, X, Y, q), v = R() < .5 ? '255,252,240' : '96,92,84'; g.addColorStop(0, `rgba(${v},.22)`); g.addColorStop(1, `rgba(${v},0)`); k.fillStyle = g; k.fillRect(X - q, Y - q, 2 * q, 2 * q); }
+    for (const X of [22, 92, 138, 208]) for (let i = 0; i < 13; i++) { k.fillStyle = i % 2 ? '#d9cf1e' : '#e0692a'; k.globalAlpha = .86; const y = 508 - i * 39; k.beginPath(); k.moveTo(X, y); k.lineTo(X + 13, y - 12); k.lineTo(X + 26, y); k.lineTo(X + 26, y - 39); k.lineTo(X + 13, y - 51); k.lineTo(X, y - 39); k.fill(); } k.globalAlpha = 1;
+    k.fillStyle = '#c8391c'; k.fillRect(0, 0, 256, 9); k.fillStyle = '#26323a'; k.fillRect(0, 0, 7, 512); k.fillRect(249, 0, 7, 512);
     const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m1 = std(0xffffff, { map: tx, roughness: .5 }), m2 = std(0x2b3a42, { roughness: .8 });
     for (const r of rampas) {
       const n = 14, p = [], u = [], ix = [], p2 = [], ix2 = [], Y = t => -.55 + (r.h + .55) * perfilRampa(t);
@@ -225,17 +229,18 @@ export function haceEscena(escena, U) {
     }
   }
   { // boyas con flecha grande: la flecha dice por dónde pasar
-    const fl = new THREE.Shape([[-1.05, -.42], [.15, -.42], [.15, -1], [1.35, 0], [.15, 1], [.15, .42], [-1.05, .42]].map(v => new THREE.Vector2(...v)));
-    const gf = new THREE.ExtrudeGeometry(fl, { depth: .22, bevelEnabled: true, bevelSize: .1, bevelThickness: .08, bevelSegments: 2 }); gf.translate(0, 0, -.11);
-    const gb = new THREE.LatheGeometry([[0, -.9], [1, -.8], [1.25, -.2], [1.05, .3], [.62, .7], [.42, 2.2], [.3, 3.4], [0, 3.5]].map(v => new THREE.Vector2(...v)), 18);
-    const gb2 = new THREE.CylinderGeometry(.44, .52, .5, 18), blanco = std(0xf6f3ea, { roughness: .4 });
+    const tri = (e, x0) => new THREE.Shape([[x0, -1.25 * e], [x0 + 2.35 * e, 0], [x0, 1.25 * e]].map(v => new THREE.Vector2(...v)));
+    const gf = new THREE.ExtrudeGeometry(tri(1, 0), { depth: .3, bevelEnabled: true, bevelSize: .08, bevelThickness: .06, bevelSegments: 1 }); gf.translate(0, 0, -.15);
+    const ne = new THREE.ShapeGeometry(tri(.70, .22)), fle = new THREE.ShapeGeometry(new THREE.Shape([[.34, -.62], [1.55, 0], [.34, .62], [.72, 0]].map(v => new THREE.Vector2(...v))));
+    const gb = new THREE.CylinderGeometry(.26, .98, 7.4, 4, 1); gb.rotateY(Math.PI / 4); gb.translate(0, 3.6, 0); const gn = gb.toNonIndexed(); gn.computeVertexNormals();
+    const gb2 = new THREE.TorusGeometry(1.15, .52, 10, 20); gb2.rotateX(Math.PI / 2); gb2.translate(0, .15, 0); const gp = new THREE.CylinderGeometry(.24, .24, .55, 8); gp.translate(0, 7.5, 0); const gr = new THREE.PlaneGeometry(.55, 5.8);
+    const gris = std(0x3a4148, { roughness: .6 }), negro = new THREE.MeshBasicMaterial({ color: 0x0c1012, side: THREE.DoubleSide }), punta = std(0xff2a18, { emissive: 0x700c04 });
     const mat = { r: std(0xe01b1b, { roughness: .35, emissive: 0x500404 }), a: std(0xffc400, { roughness: .35, emissive: 0x4a3000 }) };
-    const matF = { r: new THREE.MeshBasicMaterial({ color: 0xff2a20 }), a: new THREE.MeshBasicMaterial({ color: 0xffd000 }) }, borde = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const matF = { r: new THREE.MeshBasicMaterial({ color: 0xff2a20, side: THREE.DoubleSide }), a: new THREE.MeshBasicMaterial({ color: 0xffd800, side: THREE.DoubleSide }) };
     for (const b of boyas) {
-      const G = new THREE.Group(), c = new THREE.Mesh(gb, mat[b.c]), an2 = new THREE.Mesh(gb2, blanco); an2.position.y = 1.35;
+      const G = new THREE.Group(), c = new THREE.Mesh(gn, mat[b.c]), an2 = new THREE.Mesh(gb2, gris), pu = new THREE.Mesh(gp, punta); for (const s of [-1, 1]) { const q = new THREE.Mesh(gr, negro); q.position.set(0, 3.2, s * .52); q.rotation.x = -s * .075; G.add(q); }
       // el jugador la mira en el sentido de la marcha: su derecha es -x en local
-      const F = new THREE.Group(), s = b.c === 'r' ? -1 : 1, f = new THREE.Mesh(gf, matF[b.c]), f2 = new THREE.Mesh(gf, borde); f2.scale.set(1.22, 1.3, .8); f2.position.set(-.02, 0, .12); F.add(f, f2); F.position.y = 5.1; F.scale.set(s * 1.25, 1.25, 1.25);
-      f.material.side = f2.material.side = THREE.DoubleSide;
+      const F = new THREE.Group(), s = b.c === 'r' ? -1 : 1; F.add(new THREE.Mesh(gf, matF[b.c])); for (const z of [-.24, .24]) { const n = new THREE.Mesh(ne, negro), f = new THREE.Mesh(fle, matF[b.c]); n.position.z = z; f.position.z = z * 1.08; F.add(n, f); } F.position.y = 5.9; F.scale.set(s * 1.25, 1.25, 1.25); G.add(pu);
       G.add(c, an2, F); G.position.set(b.x, 0, b.z); G.rotation.y = b.yaw; escena.add(G); res.boyas.push({ G, F, b, fase: R() * 6 });
     }
   }
@@ -257,5 +262,6 @@ export function haceEscena(escena, U) {
       G.position.set(q.x, Math.max(h, 0), q.z); G.rotation.y = Math.atan2(ap.x - q.x, ap.z - q.z); escena.add(G);
     }
   }
+  res.decorado = haceDecorado(escena, U, { GLSL_CIELO, LUZ, FIN });
   return res;
 }

@@ -82,7 +82,7 @@ export const oleaje = new Float32Array((T + 1) * (T + 1));
     const costa = 236 + 26 * Math.sin(z * .013) - 0.0011 * z * z * .35;
     const dentroPista = d;
     const n = fbm(x * .013 + 7, z * .013 + 3), n2 = fbm(x * .045, z * .045);
-    const alto = 3 + 34 * suave(.36, .75, n) + 5 * n2;
+    const alto = 2.5 + 17 * suave(.36, .75, n) + 5 * n2;
     let h = -7 * suave(0, -14, dentroPista) + 0;
     if (dentroPista > 0) h = suave(0, 7, dentroPista) * 1.1 + suave(5, 46, dentroPista) * alto + (n2 - .5) * 3 * suave(3, 14, dentroPista);
     h -= .35;
@@ -107,7 +107,7 @@ export function mapa(campo, x, z) {
 // ---------- rampas ----------
 // s, desvío lateral, largo, ancho, alto
 export const rampas = [
-  [205, 0, 17, 15, 3.1], [478, 0, 17, 16, 3.3], [1296, 0, 16, 13, 2.8], [1950, 0, 17, 14, 3.1],
+  [205, 0, 17, 24, 3.1], [478, 0, 17, 26, 3.3], [1296, 0, 16, 17, 2.8], [1950, 0, 17, 21, 3.1],
 ].map(([s, lat, l, a, h]) => ({ ...punto(s, lat), l, a, h }));
 export const perfilRampa = t => t * (.45 + .55 * t); // curva hacia arriba
 export function alturaRampa(x, z) { // altura del suelo de rampa o -99

@@ -2,7 +2,7 @@
 import { A } from './ajustes.js';
 import { boyas, LARGO, NL, mod, cercano } from './circuito.js';
 
-const CLAVE = 'splashjet.mejor.v1';
+const CLAVE = 'splashjet.mejor.v2';
 export const HZ = 12; // muestras del fantasma por segundo
 
 export class Carrera {

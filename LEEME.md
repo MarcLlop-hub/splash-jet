@@ -16,3 +16,14 @@ Carreras de motos de agua para móvil (Three.js). Fase 1: prototipo de conducci�
 | `js/carrera.js` | vueltas, medidor, fantasma |
 | `js/piloto.js` | piloto automático |
 | `js/mar.js`, `escena.js`, `modelo.js`, `efectos.js` | gráficos |
+
+## Referencia de la física
+
+Medido en vídeo de un juego de motos de agua de PS2 (velocímetro fotograma a fotograma) y reproducido aquí:
+
+- Salida: 0 a 60 km/h en 1,1 s; 90 en 2,2 s.
+- Salto: en el aire frena hasta unos 66 km/h y vuelve a ganar al caer (`frenaAire`).
+- Caída: se clava de morro, se hunde bajo la espuma y tarda algo más de 1 s en recuperarse (`golpe`, `zambulle`). Inclinarse hacia atrás antes de caer reduce la pérdida.
+- Cámara: pegada a la moto parada, se aleja con la velocidad y se queda alta en la caída (`camCerca`).
+
+El escenario, los nombres y las marcas son propios (`js/decorado.js`).

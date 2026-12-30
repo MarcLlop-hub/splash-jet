@@ -11,25 +11,40 @@
   <canvas id="v"></canvas>
   <div id="zona"></div>
   <div id="marcador">
-    <div id="tiempos"><p id="vuelta">Salida</p><p id="crono">0:00,0</p><p><span id="mejorE">Mejor</span> <b id="mejor">–</b></p><p id="dif"></p><canvas id="plano" width="220" height="220"></canvas></div>
+    <div id="tiempos"><div class="placa"><p id="vuelta">Salida</p><p id="crono">0:00,0</p><p><span id="mejorE">Mejor</span> <b id="mejor">–</b> <b id="dif"></b></p></div><canvas id="plano" width="220" height="220"></canvas></div>
     <div id="mensaje" role="status"></div>
     <div id="guia"><svg viewBox="-30 -30 60 60"><circle r="25"/><path d="M-13-6H2V-15L17 0 2 15V6H-13Z"/></svg><b></b></div>
-    <div id="indice"><p id="vel"><b>0</b> km/h</p><div id="medidor"><i></i></div><p id="medT">Rendimiento</p></div>
+    <div id="indice"><div id="esfera"><svg viewBox="0 0 120 120"><circle class="fon" cx="60" cy="60" r="52" pathLength="100"/><circle id="arco" cx="60" cy="60" r="52" pathLength="100"/></svg><p id="vel"><b>0</b><span>km/h</span></p></div><p id="medT">Rendimiento</p><p id="trucoT"></p></div>
     <div id="palanca"><i></i><span>Abajo: inclinarse</span></div>
     <div id="gas"><span>Gas</span><em class="arr">Pino</em><em class="aba">Mortal</em><em class="izq">Barrido</em><em class="der">Bandera</em></div>
   </div>
   <nav>
-    <button id="bPanel" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
-    <button id="bSon" aria-label="Sonido"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16.500 9.500 5 5m0-5-5 5"/></svg></button>
-    <button id="bRei" aria-label="Reiniciar"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.200-5.100M5 4v4h4"/></svg></button>
-    <button id="bPan" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button id="bPanel" aria-label="Ajustes de física"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+    <button id="bPausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
   </nav>
   <section id="inicio">
-    <h1>SPLASH JET</h1><p id="sub">Cala Bruma, contrarreloj</p>
-    <div class="cont tacto"><p><b>Pulgar izquierdo</b> Dirige. Hacia abajo te inclinas y giras cerrado.</p><p><b>Pulgar derecho</b> Mantén para dar gas. En el aire, desliza para hacer un truco.</p></div>
-    <div class="cont teclas"><p><b>W A D</b> o flechas para gas y dirección. <b>Espacio</b> o <b>S</b> para inclinarte.</p><p><b>I J K L</b> trucos en el aire. <b>R</b> reinicia, <b>T</b> recoloca, <b>P</b> ajustes.</p></div>
-    <p class="boy"><span class="r">Roja: pasa por su derecha</span><span class="a">Amarilla: por su izquierda</span></p>
-    <button id="entra" disabled>Cargando…</button>
+    <div data-v="menu">
+      <h1>SPLASH <span>JET</span></h1><p id="marca"></p>
+      <div class="lista"><button id="entra" class="pri" disabled>Cargando…</button><button data-ir="como">Cómo se juega</button><button data-ir="opciones">Opciones</button></div>
+    </div>
+    <div data-v="como" hidden>
+      <h2>Cómo se juega</h2>
+      <div class="cont tacto"><p><b>Pulgar izquierdo</b> Dirige. Hacia abajo te inclinas y giras cerrado.</p><p><b>Pulgar derecho</b> Mantén para dar gas. En el aire, desliza para hacer un truco.</p></div>
+      <div class="cont teclas"><p><b>W A D</b> o flechas para gas y dirección. <b>Espacio</b> o <b>S</b> para inclinarte.</p><p><b>I J K L</b> trucos en el aire. <b>R</b> reinicia, <b>T</b> recoloca, <b>Esc</b> pausa.</p></div>
+      <div class="cont"><p class="boy r"><b>Baliza roja</b> Pásala por su derecha.</p><p class="boy a"><b>Baliza amarilla</b> Pásala por su izquierda.</p><p><b>Rendimiento</b> Balizas y trucos lo suben y corres más. Si se vacía, se cala el motor.</p><p><b>Al caer</b> Inclínate hacia atrás: levantas el morro y pierdes menos velocidad.</p></div>
+      <div class="lista"><button data-acc="vuelve">Volver</button></div>
+    </div>
+    <div data-v="opciones" hidden>
+      <h2>Opciones</h2>
+      <div class="op"><span>Mar</span><div id="oMar"><button data-o="Calma">Calma</button><button data-o="Normal">Normal</button><button data-o="Picada">Picada</button><button data-o="Temporal">Temporal</button></div></div>
+      <div class="op"><span>Gráficos</span><div id="oCal"><button data-o="auto">Automático</button><button data-o="fluido">Más fluido</button><button data-o="alto">Más bonito</button></div></div>
+      <div class="op"><span>Sonido</span><div id="oSon"><button data-o="si">Sí</button><button data-o="no">No</button></div></div>
+      <div class="lista fila"><button data-acc="vuelve">Volver</button><button id="oPant">Pantalla completa</button><button id="oBorra">Borrar mi récord</button></div>
+    </div>
+    <div data-v="pausa" hidden>
+      <h2>Pausa</h2>
+      <div class="lista"><button class="pri" data-acc="sigue">Seguir</button><button data-acc="reinicia">Reiniciar carrera</button><button data-ir="opciones">Opciones</button><button data-acc="menu">Menú principal</button></div>
+    </div>
   </section>
   <aside id="panel" hidden></aside>
 </div>

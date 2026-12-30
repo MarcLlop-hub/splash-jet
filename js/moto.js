@@ -32,7 +32,7 @@ export class Moto {
     this.y = this.superficie(this.x, this.z) - .2;
     for (let i = 0; i < 4; i++) this.ps[i] = NaN;
     this.lean = 0; this.dir = 0; this.gas = 0; this.aire = 0; this.enAire = false; this.truco = null; this.tTruco = 0;
-    this.caido = 0; this.calado = 0; this.varado = 0; this.enRampa = false; this.golpeN = 0; this.despega = 0; this.puntosSalto = 0; this.pide = null;
+    this.caido = 0; this.calado = 0; this.varado = 0; this.enRampa = false; this.golpeN = 0; this.despega = 0; this.puntosSalto = 0; this.pide = null; this.zamb = 0; this.brio = 0;
     this.inmune = .6;
   }
   agua(x, z) { return alturaOlas(x, z, mapa(oleaje, x, z)) + this.estelas.altura(x, z); }
@@ -60,11 +60,11 @@ export class Moto {
     if (this.pide) { if (this.enAire && this.aire >= .12 && this.vuelo > .55) this.truca(this.pide.id); if (this.pide && (this.pide.t -= dt) <= 0) this.pide = null; }
     const C = this.ctl, m = this.medidor / 100, sinPiloto = this.caido > 0;
     const parado = sinPiloto || this.calado > 0;
-    this.inmune -= dt;
+    this.inmune -= dt; const hunde = this.zamb > 0 ? .5 : 1; this.zamb -= dt; this.brio = Math.max(0, this.brio - dt);
     if (this.calado > 0) { this.calado -= dt; if (this.calado <= 0) this.suceso('arranca'); }
     if (sinPiloto) { this.caido -= dt; if (this.caido <= 0) { this.suceso('sube'); this.inmune = 1; } }
     const giro = sinPiloto ? 0 : cl(C.giro, -1, 1), peso = sinPiloto ? 0 : cl(C.peso, -1, 1);
-    this.gas += ((parado ? 0 : C.gas) - this.gas) * (1 - Math.exp(-dt * 7));
+    this.gas += ((parado ? 0 : C.gas) - this.gas) * (1 - Math.exp(-dt * 14));
     this.dir += (giro - this.dir) * (1 - Math.exp(-dt * 9));
     // inclinar: palanca hacia abajo + giro, o una parte automática a tope de giro
     const quiere = Math.abs(giro) * cl(Math.max(-peso * 1.15, A.inclinaAuto * cl((Math.abs(giro) - .75) / .25, 0, 1)), 0, 1);
@@ -100,13 +100,14 @@ export class Moto {
       } else {
         const rel = vs * A.rebote - vp, moja = cl(d / .22, 0, 1);
         f = Math.max(0, A.flota * Math.min(d, .7) * (1 + planea * .9) + A.amortigua * moja * rel * (rel > 0 ? 1 : .8 + 1.1 * cl(d - .5, 0, 1)));
-        f = Math.min(f, 26);
+        if (d > .7) f += A.flota * 2.2 * (d - .7); if (hunde < 1) f *= .62; f = Math.min(f, 34);
         if (rel > 1.2) golpe += (rel - 1.2) * (i < 2 ? 1 : .5);
       }
       Fy += f; Mp += f * lz; Mr -= f * lx;
     }
     const enAgua = mojados > 0;
     this.vy += (Fy - A.gravedad) * dt;
+    if (enAgua && this.brio > .3) { if (this.vy > 2.6) this.vy += (2.6 - this.vy) * Math.min(1, dt * 40); else if (this.vy < -2.5) this.vy += (-2.5 - this.vy) * Math.min(1, dt * 9); } // tras la zambullida asoma, no sale catapultada
     this.vy = cl(this.vy, -28, 22);
 
     // ---- cabeceo y balanceo ----
@@ -117,7 +118,7 @@ export class Moto {
       this.vrol += (Mr / .75 + (inclina * -1 - this.rol) * 34 - this.vrol * 7) * dt;
     } else {
       // en el aire: el morro sigue la trayectoria, y el peso lo sube o baja
-      const obj = cl(Math.atan2(this.vy, Math.max(8, vf)) * .75 + .05 - peso * .3, -.6, .6);
+      const obj = cl(Math.atan2(this.vy, Math.max(8, vf)) * (this.vy < 0 ? 1.3 : .8) + .05 - peso * .38, -.72, .6);
       this.vpit += ((obj - this.pit) * 9 - this.vpit * 5) * dt;
       this.vrol += ((this.dir * .28 - this.rol) * 10 - this.vrol * 5) * dt;
     }
@@ -128,9 +129,11 @@ export class Moto {
     const vmax = (A.vMin + (A.vMax - A.vMin) * m) / 3.6;
     if (popa > 0) {
       const u = cl(vf / vmax, 0, 1.4), chorro = popa / 2;
-      const acc = A.acelera * (1 + A.aceleraExtra * m) * this.gas;
-      vf += (acc * (1 - Math.pow(u, 1.7)) * chorro) * dt;
+      const acc = A.acelera * (1 + A.aceleraExtra * m) * this.gas * (1 + A.brio * Math.min(1, this.brio));
+      vf += (acc * (1 - Math.pow(u, 1.35)) * chorro) * dt;
     }
+    // en el aire el chorro no empuja y pierde velocidad deprisa hasta unos 65 km/h
+    if (!enAgua && vf > 18) vf -= (vf - 18) * (1 - Math.exp(-dt * A.frenaAire * cl(this.aire / .25, 0, 1)));
     if (enAgua) {
       const mj = mojados / 4;
       vf -= vf * (1 - this.gas) * A.frenaSinGas * mj * dt;
@@ -173,7 +176,11 @@ export class Moto {
       const vy0 = -this.vy + Fy * dt;
       this.suceso('cae', { aire: antes, fuerza: vy0 });
       if (this.truco) this.cae('truco');
-      else if (antes > .5 && !rampa) { const q = 1 - cl(vy0 * .055 * A.golpe, 0, .6); this.vx *= q; this.vz *= q; }
+      else if (antes > .5 && !rampa) {
+        // cuanto más de morro cae, más se clava: se hunde bajo la espuma, pierde velocidad y sale disparada
+        const morro = cl((-this.pit - .02) / .45, 0, 1), fu = cl(vy0 / 11, 0, 1.2), q = 1 - cl((.03 + .13 * morro) * fu * A.golpe, 0, .7);
+        this.vx *= q; this.vz *= q; if (antes > .9) { this.zamb = .20 * fu * (.35 + .65 * morro) * A.zambulle; this.brio = 1.3; this.suceso('zambulle', { fuerza: fu * (.4 + .6 * morro) }); }
+      }
       this.aire = 0;
     }
     if (this.truco) {
