@@ -4,9 +4,9 @@ const D = 'https://splash-jet-default-rtdb.europe-west1.firebasedatabase.app', m
 const entra = async (q, nueva) => { await q.waitForFunction(() => window.__juego && !document.querySelector('#hGoogle').disabled, null, { timeout: 40000 }); await q.tap('#hCorreo'); if (!nueva) await q.tap('#hCambia'); await q.fill('#hMail', mail); await q.fill('#hClave', clave); await q.waitForTimeout(1500); await q.tap('#hVa'); await q.waitForFunction(() => !document.querySelector('#inicio [data-v=menu]').hidden, null, { timeout: 20000 }).catch(async () => ok('entra', false, await q.textContent('#hMsg'))); };
 let uid = '';
 try {
-  await foto('real-hola'); await J(d => localStorage.setItem('splashjet.mejor.v3', JSON.stringify({ t: 899, d, nick: 'Prueba', num: 7, modelo: 'garbi', a: {} })), CASA.d);
+  await foto('real-hola'); await J(d => localStorage.setItem('splashjet.mejor.v3', JSON.stringify({ t: 160, d, nick: 'Prueba', num: 7, modelo: 'garbi', a: {} })), CASA.d);
   await entra(p, true); uid = await J(() => __juego.partida.dueno); ok('cuenta creada', !!uid); await J(() => { __juego.cartera.c = 4321; __juego.partida.guarda(); }); await p.waitForTimeout(5000);
-  const m = await lee(`ranking/bruma/${uid}`); ok('la marca sube al ranking', m?.t === 899, JSON.stringify(m)); ok('nadie de fuera lee su partida', !!(await lee(`partidas/${uid}`))?.error);
+  const m = await lee(`ranking/bruma/${uid}`); ok('la marca sube al ranking', m?.t === 160, JSON.stringify(m)); ok('nadie de fuera lee su partida', !!(await lee(`partidas/${uid}`))?.error);
   const q = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })).newPage(); await q.goto(p.url()); await entra(q, false); await q.waitForTimeout(2500); ok('en otro móvil recupera monedas y marca', await q.evaluate(() => __juego.cartera.c === 4321 && Object.keys(localStorage).some(k => k.startsWith('splashjet.mejor.v3@')))); await q.close();
 } catch (e) { ok('sin fallos', false, String(e).slice(0, 300)); }
 await p.tap('#bOp'); await p.tap('#bBor'); await p.tap('#bBor'); await p.waitForFunction(() => !__juego.partida.dueno, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(500);

@@ -99,7 +99,7 @@ Los botones de prueba y las naves libres solo salen en `*.github.io` (`LIBRE` y 
 
 `js/red.js` lleva los amigos (código de 6 letras, petición y aceptación, invitaciones) y `js/sala.js` las carreras en directo de hasta seis. Cada móvil calcula su moto y manda su posición 8 veces por segundo por Firebase; `Remotos` pinta a los demás con 0,3 s de retraso y no hay choques entre jugadores. Los puestos salen de la hora del servidor. En la sala se corre con los ajustes de serie. El plan gratuito de Firebase admite 100 conexiones en directo a la vez (solo cuentan quienes están en una sala). Enlaces: `?sala=CÓDIGO` y `?amigo=CÓDIGO`.
 
-Cada cambio en `reglas-firebase.json` hay que pegarlo en la consola. Se prueba en local con el emulador de Firebase: `node pruebas/amigos.mjs` (dentro explica cómo arrancarlo).
+Cada cambio en `reglas-firebase.json` hay que pegarlo en la consola. Se prueba en local con el emulador de Firebase: `node pruebas/amigos.mjs` (dentro explica cómo arrancarlo). Contra el de verdad, con cuentas que se borran solas: `node pruebas/real-amigos.mjs`.
 
 **Menús** (`estilo.css`, sección «menús»): están dibujados para 844×390 y `--z` los agranda o encoge según la pantalla, así que ahí no se usan `vw`, `vh` ni `vmin`.
 
