@@ -49,7 +49,7 @@ vec3 ilumina(vec3 alb, vec3 n, float som, float ao){
 const FIN = `\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n`;
 
 export function haceEscena(escena, U) {
-  const res = { boyas: [], mov: [] };
+  const res = { boyas: [], sinReflejo: [] };
   // ---- cielo ----
   const cielo = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { sol: U.sol, ruido: U.ruido, t: U.t },
@@ -169,7 +169,7 @@ export function haceEscena(escena, U) {
     }
     for (const l of L) if (l.length) {
       const g = geo.clone(), im = new THREE.InstancedMesh(g, mat, l.length), c = new Float32Array(l.length * 3);
-      l.forEach(([m, t], i) => { im.setMatrixAt(i, m); c.set(t, i * 3); }); g.setAttribute('tinte', new THREE.InstancedBufferAttribute(c, 3)); im.computeBoundingSphere(); escena.add(im);
+      l.forEach(([m, t], i) => { im.setMatrixAt(i, m); c.set(t, i * 3); }); g.setAttribute('tinte', new THREE.InstancedBufferAttribute(c, 3)); im.computeBoundingSphere(); escena.add(im); if (geo === arbusto) res.sinReflejo.push(im);
     }
   };
   siembra(pino, matHoja, 560, (h, d, a, b) => d > 7 && d < 130 && fbm(a * .02, b * .02) > .42 + d * .0009, [.75, 1.5]);

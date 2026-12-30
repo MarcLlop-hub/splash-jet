@@ -33,13 +33,13 @@ let liebre = null; // moto de prueba
 const son = new Sonido(); let portada = true, panel = null, auto = true, t = 0;
 
 // ---------- pantalla ----------
-const NIV = [2, 1.6, 1.3, 1.05, .85, .7]; let niv = 1, W = 1, H = 1;
-const ctl = new Controles(raiz, { truco: id => { if (!portada && !(panel && auto)) moto.truca(id); }, accion: k => ACC[k] && ACC[k]() });
+const NIV = [2, 1.6, 1.3, 1.05, .85, .7]; let niv = navigator.maxTouchPoints > 0 ? 2 : 1, W = 1, H = 1;
+const ctl = new Controles(raiz, { truco: id => { if (!portada && !(panel && auto)) moto.pideTruco(id); }, accion: k => ACC[k] && ACC[k]() });
 function mide() {
   const v = innerHeight > innerWidth && (navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches); ctl.vertical = v; raiz.classList.toggle('girado', v); W = v ? innerHeight : innerWidth; H = v ? innerWidth : innerHeight;
   raiz.style.cssText = v ? `width:${W}px;height:${H}px;transform:translateX(${innerWidth}px) rotate(90deg)` : ''; aplica();
 }
-function aplica() { r.setPixelRatio(Math.min(devicePixelRatio || 1, NIV[niv])); r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); r.getDrawingBufferSize(mar.u.res.value); const q = niv > 3 ? .3 : .42; mar.rt.setSize(Math.max(64, mar.u.res.value.x * q | 0), Math.max(32, mar.u.res.value.y * q | 0)); }
+function aplica() { r.setPixelRatio(Math.min(devicePixelRatio || 1, NIV[niv])); r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); r.getDrawingBufferSize(mar.u.res.value); const q = niv > 3 ? .28 : niv > 1 ? .36 : .42; mar.rt.setSize(Math.max(64, mar.u.res.value.x * q | 0), Math.max(32, mar.u.res.value.y * q | 0)); }
 addEventListener('resize', mide); mide(); if (navigator.maxTouchPoints > 0) raiz.classList.add('tactil');
 
 // ---------- mensajes y marcador ----------
@@ -72,13 +72,13 @@ function marcador(dt, fg) {
   }
   if ((tH -= dt) > 0) return; tH = .06;
   pone('#vuelta', carrera.vueltaN ? 'Vuelta ' + carrera.vueltaN : 'Salida'); pone('#crono', mm(carrera.t)); pone('#mejorE', carrera.propio ? 'Tu mejor' : 'A batir'); pone('#mejor', carrera.mejor ? mc(carrera.mejor.t) : '–'); const di_ = carrera.corre && carrera.t > 2 ? carrera.dif : null; pone('#dif', di_ == null ? '' : (di_ >= 0 ? '+' : '−') + Math.abs(di_).toFixed(1).replace('.', ',')); $('#dif').className = di_ < 0 ? 'bien' : 'mal';
-  $('#vel b').textContent = Math.round(moto.kmh); $('#medidor i').style.transform = `scaleX(${moto.medidor / 100})`; const cal = moto.calado > 0; ind.classList.toggle('calado', cal); pone('#medT', cal ? 'Motor calado' : 'Rendimiento'); raiz.classList.toggle('aire', moto.enAire && moto.aire > .25 && !moto.truco && moto.caido <= 0);
+  $('#vel b').textContent = Math.round(moto.kmh); $('#medidor i').style.transform = `scaleX(${moto.medidor / 100})`; const cal = moto.calado > 0; ind.classList.toggle('calado', cal); pone('#medT', cal ? 'Motor calado' : 'Rendimiento'); raiz.classList.toggle('aire', moto.enAire && moto.aire > .12 && moto.vuelo > .55 && !moto.truco && moto.caido <= 0);
   pc.clearRect(0, 0, 220, 220); pc.drawImage(fondo, 0, 0); const pt = (x, z, c, q) => { pc.fillStyle = '#04141c'; pc.beginPath(); pc.arc(PX(x), PZ(z), q + 3, 0, 7); pc.fill(); pc.fillStyle = c; pc.beginPath(); pc.arc(PX(x), PZ(z), q, 0, 7); pc.fill(); }; if (b) pt(b.x, b.z, b.c === 'r' ? '#ff2a20' : '#ffc400', 5); if (fg) pt(fg[0], fg[2], '#6fe0ff', 6); pt(moto.x, moto.z, '#ffffff', 9);
 }
 
 // ---------- acciones ----------
 const ACC = {
-  entra() { if (!portada || $('#entra').disabled) return; son.arranca(); son.calla(son.mudo); portada = false; raiz.classList.remove('portada'); ACC.reinicia(); if (ctl.tactil || navigator.maxTouchPoints > 0) { const e = document.documentElement; try { e.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch {} } },
+  entra() { if (!portada || $('#entra').disabled) return; son.arranca(); son.calla(son.mudo); portada = false; raiz.classList.remove('portada'); ACC.reinicia(); if (niv > 1) subir = true; if (ctl.tactil || navigator.maxTouchPoints > 0) { const e = document.documentElement; try { e.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch {} } },
   reinicia() { if (portada) return; carrera.reinicia(); estelas.limpia(); fuera = null; piloto.nt = 0; di('3', 'gr', .9); son.nota([440], .14); camY = null; if (liebre) ponLiebre(true); },
   recoloca() { if (!portada) moto.recoloca(); },
   panel() { const p = $('#panel'); if (panel) { p.hidden = true; panel = null; raiz.classList.remove('conpanel'); if (!portada) di('Sigues tú', '', 1); return; } p.hidden = false; raiz.classList.add('conpanel'); panel = hazPanel(p, { cierra: ACC.panel, auto: v => { auto = v; }, liebre: ponLiebre, olvida: () => carrera.olvida() }); p.querySelector('#pAuto').checked = auto; p.querySelector('#pLiebre').checked = !!liebre; },
@@ -124,7 +124,7 @@ function camara(e, dt) {
 
 // ---------- bucle ----------
 let ult = performance.now(), sf = 0, nf = 0, buenos = 0, ms = 0; const fg = new Array(8).fill(0), I = {}, mez = (a, b, k) => a + (b - a) * k, NOMF = ['', 'izq', 'der', 'aba', 'arr'];
-const interp = (d, a, m, k) => { d.x = mez(a.x, m.x, k); d.y = mez(a.y, m.y, k); d.z = mez(a.z, m.z, k); d.yaw = m.yaw; d.pit = mez(a.pit, m.pit, k); d.rol = mez(a.rol, m.rol, k); d.dir = m.dir; d.lean = m.lean; d.truco = m.truco && m.truco.id; d.tt = m.truco ? m.tTruco / m.truco.t : 0; d.agacha = Math.min(1, m.golpeN * .12 + (m.enAire ? 0 : Math.abs(m.vpit) * .12)); return d; };
+const interp = (d, a, m, k) => { d.x = mez(a.x, m.x, k); d.y = mez(a.y, m.y, k); d.z = mez(a.z, m.z, k); d.yaw = a.yaw + (mod(m.yaw - a.yaw + Math.PI, 2 * Math.PI) - Math.PI) * k; d.pit = mez(a.pit, m.pit, k); d.rol = mez(a.rol, m.rol, k); d.dir = m.dir; d.lean = m.lean; d.truco = m.truco && m.truco.id; d.tt = m.truco ? m.tTruco / m.truco.t : 0; d.agacha = Math.min(1, m.golpeN * .12 + (m.enAire ? 0 : Math.abs(m.vpit) * .12)); return d; };
 function cuadro(ahora) {
   requestAnimationFrame(cuadro); const real = (ahora - ult) / 1000; ult = ahora; if (!(real > 0)) return; avanza(Math.min(real, .1)); medidor(real);
 }
@@ -134,14 +134,14 @@ function avanza(dt) {
   if (liebre && liebre.ant) { const J = interp({}, liebre.ant, liebre.m, k); liebre.mod.pon(J, dt); agua.moto(liebre.m, dt, sella); }
   const f = !portada && carrera.fantasma(fg); fant.g.visible = !!f; if (f) { const d = Math.hypot(f[0] - I.x, f[2] - I.z); fant.mf.uniforms.al.value = Math.min(1, Math.max(.0, (d - 1.2) / 5)); const q = Math.floor(f[7]); fant.pon({ x: f[0], y: Math.max(f[1], moto.agua(f[0], f[2]) - .2), z: f[2], yaw: f[3], pit: f[4], rol: f[5], dir: Math.max(-1, Math.min(1, f[5] * 1.4)), lean: Math.min(1, Math.abs(f[5]) * .8), truco: NOMF[q] || null, tt: (f[7] - q) / .99 }, dt); }
   agua.moto(moto, dt, sella); camara(I, dt); cam.updateMatrixWorld();
-  for (const b of mundo.boyas) { const X = b.b.x - I.x, Z = b.b.z - I.z; if (X * X + Z * Z > 90000) continue; const h = moto.agua(b.b.x, b.b.z); b.G.position.y = h; b.G.rotation.z = Math.sin(t * 1.3 + b.fase) * .06; b.G.rotation.x = Math.cos(t * 1.1 + b.fase) * .05; const s = b.b === boyas[carrera.sig] ? 1.25 + Math.sin(t * 6) * .1 : 1.1; b.F.scale.set(Math.sign(b.F.scale.x) * s * 1.35, s * 1.35, s * 1.35); }
+  for (const b of mundo.boyas) { const X = b.b.x - I.x, Z = b.b.z - I.z; b.G.visible = X * X + Z * Z < 90000; if (!b.G.visible) continue; const h = moto.agua(b.b.x, b.b.z); b.G.position.y = h; b.G.rotation.z = Math.sin(t * 1.3 + b.fase) * .06; b.G.rotation.x = Math.cos(t * 1.1 + b.fase) * .05; const s = b.b === boyas[carrera.sig] ? 1.25 + Math.sin(t * 6) * .1 : 1.1; b.F.scale.set(Math.sign(b.F.scale.x) * s * 1.35, s * 1.35, s * 1.35); }
   const al = Math.max(0, I.y - moto.agua(I.x, I.z)); mar.u.sombra.value.set(I.x - SOL.x * al * 1.2, I.z - SOL.z * al * 1.2, I.yaw, al);
   r.info.reset(); mar.actualiza(I.x, I.z, A.olaPicada * Math.min(1.5, A.olaAltura)); agua.actualiza(t, r.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
-  if (!window.__sinDibujo && (niv < 4 || (nPint & 1) === 0)) mar.refleja(cam, [agua.m, fant.g]); nPint++; r.setRenderTarget(null); if (!window.__sinDibujo) r.render(escena, cam); if (!portada) son.motor(moto, true); marcador(dt, f); ms += (performance.now() - t0 - ms) * .05;
+  if (!window.__sinDibujo && (niv < 2 || (nPint & 1) === 0)) mar.refleja(cam, noRef); nPint++; r.setRenderTarget(null); if (!window.__sinDibujo) r.render(escena, cam); if (!portada) son.motor(moto, true); marcador(dt, f); ms += (performance.now() - t0 - ms) * .05;
 }
-let nPint = 0;
+let nPint = 0; const noRef = [agua.m, fant.g, ...mundo.sinReflejo];
 function medidor(dt) { // baja la resolución si el móvil no llega a 60
-  if (dt > .25 || document.hidden) return; sf += dt; nf++; if (sf < 1) return; const m = sf / nf * 1000; sf = nf = 0; if (panel) panel.fps(`${Math.round(1000 / m)} fps · resolución ${Math.round(r.getPixelRatio() * 100) / 100}× · ${r.info.render.calls} dibujos · ${Math.round(r.info.render.triangles / 1000)} mil triángulos · procesador ${ms.toFixed(1)} ms`);
+  if (dt > .25 || document.hidden) return; sf += dt; nf++; if (sf < .7) return; const m = sf / nf * 1000; sf = nf = 0; if (panel) panel.fps(`${Math.round(1000 / m)} fps · resolución ${Math.round(r.getPixelRatio() * 100) / 100}× · ${r.info.render.calls} dibujos · ${Math.round(r.info.render.triangles / 1000)} mil triángulos · procesador ${ms.toFixed(1)} ms`);
   if (window.__fijo) return; if (m > 19.5) { buenos = 0; if (++malos > 1 && niv < NIV.length - 1) { niv++; malos = 0; aplica(); subir = false; } } else { malos = 0; if (m < 17.3 && subir && ++buenos > 12 && niv > 0) { niv--; buenos = 0; aplica(); } }
 }
 let malos = 0, subir = true;

@@ -22,7 +22,7 @@ export const GRUPOS = [
     ['vMax', 'Velocidad punta con medidor lleno (km/h)', 80, 200, 1, 134],
     ['acelera', 'Aceleración', 4, 30, 0.5, 15],
     ['aceleraExtra', 'Aceleración extra con medidor lleno', 0, 1, 0.05, 0.3],
-    ['frenaSinGas', 'Frenada al soltar gas', 0.1, 2, 0.05, 0.5],
+    ['frenaSinGas', 'Frenada al soltar gas', 0.1, 2, 0.05, 0.8],
   ]],
   ['Giro', [
     ['giro', 'Giro normal (grados/s)', 15, 90, 1, 42],

@@ -32,7 +32,7 @@ export class Moto {
     this.y = this.superficie(this.x, this.z) - .2;
     for (let i = 0; i < 4; i++) this.ps[i] = NaN;
     this.lean = 0; this.dir = 0; this.gas = 0; this.aire = 0; this.enAire = false; this.truco = null; this.tTruco = 0;
-    this.caido = 0; this.calado = 0; this.varado = 0; this.enRampa = false; this.golpeN = 0; this.despega = 0; this.puntosSalto = 0;
+    this.caido = 0; this.calado = 0; this.varado = 0; this.enRampa = false; this.golpeN = 0; this.despega = 0; this.puntosSalto = 0; this.pide = null;
     this.inmune = .6;
   }
   agua(x, z) { return alturaOlas(x, z, mapa(oleaje, x, z)) + this.estelas.altura(x, z); }
@@ -43,16 +43,21 @@ export class Moto {
 
   truca(id) { // empieza un truco si está en el aire
     if (!this.enAire || this.aire < .12 || this.truco || this.caido > 0) return false;
-    this.truco = TRUCOS[id]; this.tTruco = 0;
+    this.pide = null; this.truco = TRUCOS[id]; this.tTruco = 0;
     this.suceso('truco', { truco: this.truco });
     return true;
   }
+  // gesto del jugador: se guarda medio segundo por si llega justo antes de despegar
+  pideTruco(id) { this.pide = { id, t: .5 }; }
+  // tiempo que queda en el aire, para no gastar un truco en un saltito de ola
+  get vuelo() { const h = Math.max(0, this.y - this.agua(this.x, this.z)); return (this.vy + Math.sqrt(Math.max(0, this.vy * this.vy + 2 * A.gravedad * h))) / A.gravedad; }
   cae(motivo) {
     this.caido = A.caidaTiempo; this.truco = null; this.tTruco = 0;
     this.suceso('caida', { motivo });
   }
 
   paso(dt) {
+    if (this.pide) { if (this.enAire && this.aire >= .12 && this.vuelo > .55) this.truca(this.pide.id); if (this.pide && (this.pide.t -= dt) <= 0) this.pide = null; }
     const C = this.ctl, m = this.medidor / 100, sinPiloto = this.caido > 0;
     const parado = sinPiloto || this.calado > 0;
     this.inmune -= dt;
