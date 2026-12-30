@@ -2,7 +2,7 @@
 import { A } from './ajustes.js';
 import { boyas, LARGO, NL, mod, cercano } from './circuito.js';
 
-const CLAVE = 'splashjet.mejor.v2';
+const CLAVE = 'splashjet.mejor.v3';
 export const HZ = 12; // muestras del fantasma por segundo
 
 export class Carrera {
@@ -83,6 +83,7 @@ export class Carrera {
   }
   suceso(e) { // los que vienen de la moto
     if (e.tipo === 'trucoHecho') { const p = Math.round(e.truco.pts * A.medTruco); this.moto.puntosSalto += p; this.sube(p); this.avisa('trucoHecho', { truco: e.truco, p }); }
+    if (e.tipo === 'scrub' || e.tipo === 'precarga') this.avisa(e.tipo, { fuerza: e.fuerza });
     if (e.tipo === 'caida') { this.racha = 0; this.sube(-15); this.avisa('caida', e); }
   }
   // posición del fantasma ahora: [x,y,z,yaw,pit,rol,s,truco]

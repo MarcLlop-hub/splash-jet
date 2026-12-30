@@ -7,6 +7,7 @@ import { Carrera } from './carrera.js';
 import { Piloto } from './piloto.js';
 import { CASA } from './casa.js';
 import { haceEscena, texRuido, SOL } from './escena.js';
+import { Post } from './post.js';
 import { Mar } from './mar.js';
 import { ModeloMoto } from './modelo.js';
 import { Agua } from './efectos.js';
@@ -18,29 +19,29 @@ const $ = s => document.querySelector(s), raiz = $('#juego'), DT = 1 / 120;
 carga();
 // los rótulos se pintan en lienzos: hay que tener la letra cargada antes
 try { await Promise.race([document.fonts.load('italic 700 50px "Barlow Condensed"', 'SPLASH JET'), new Promise(f => setTimeout(f, 2500))]); } catch {}
-const r = new THREE.WebGLRenderer({ canvas: $('#v'), antialias: true, powerPreference: 'high-performance' });
-r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .9; r.info.autoReset = false;
+const r = new THREE.WebGLRenderer({ canvas: $('#v'), antialias: false, powerPreference: 'high-performance' });
+r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.info.autoReset = false;
 const escena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 2, .25, 2400);
 const U = { sol: { value: SOL }, t: { value: 0 }, ruido: { value: texRuido() } };
-const mundo = haceEscena(escena, U);
+const mundo = haceEscena(escena, U, r), post = new Post(r, U); let foco = null;
 { // luz de ambiente sacada del propio cielo
   const p = new THREE.PMREMGenerator(r), e = new THREE.Scene(), c = mundo.cielo.clone(); e.add(c); escena.environment = p.fromScene(e, 0, .1, 10).texture; escena.environmentIntensity = .75;
-  const s = new THREE.DirectionalLight(0xfff0dc, 3.2); s.position.copy(SOL).multiplyScalar(50); escena.add(s, new THREE.HemisphereLight(0xbfdcf5, 0x6a7a70, 1.1));
+  const s = new THREE.DirectionalLight(0xfff0dc, 3.2); s.castShadow = true; s.shadow.mapSize.set(512, 512); Object.assign(s.shadow.camera, { left: -4.2, right: 4.2, top: 4.2, bottom: -4.2, near: 1, far: 60 }); s.shadow.bias = -.0015; s.shadow.normalBias = .02; s.shadow.radius = 3; foco = s; escena.add(s, s.target, new THREE.HemisphereLight(0xbfdcf5, 0x6a7a70, 1.1));
 }
 const estelas = new Estelas(), mar = new Mar(r, escena, U, estelas), moto = new Moto(estelas), carrera = new Carrera(moto, CASA), piloto = new Piloto(moto, { trucos: ['der', 'izq', 'arr', 'aba'] });
-const modelo = new ModeloMoto(), fant = new ModeloMoto(true), agua = new Agua(escena, U); escena.add(modelo.g, fant.g); fant.g.visible = false;
+const modelo = new ModeloMoto(false, {}, mundo), fant = new ModeloMoto(true), agua = new Agua(escena, U); escena.add(modelo.g, fant.g); fant.g.visible = false;
 let liebre = null; // moto de prueba
 const son = new Sonido(); let portada = true, pausa = false, vistaPrev = null, panel = null, auto = true, t = 0;
 
 // ---------- pantalla ----------
-const NIV = [2, 1.6, 1.3, 1.05, .85, .7], NIVC = { auto: navigator.maxTouchPoints > 0 ? 2 : 1, fluido: 4, alto: 0 }; let calidad = 'auto'; try { calidad = localStorage.getItem('splashjet.calidad') || 'auto'; } catch {} if (!(calidad in NIVC)) calidad = 'auto'; let niv = NIVC[calidad], W = 1, H = 1;
+const NIV = [2, 1.54, 1.25, 1, .81, .67], NIVC = { auto: navigator.maxTouchPoints > 0 ? 2 : 1, fluido: 4, alto: 0 }; let calidad = 'auto'; try { calidad = localStorage.getItem('splashjet.calidad') || 'auto'; } catch {} if (!(calidad in NIVC)) calidad = 'auto'; let niv = NIVC[calidad], W = 1, H = 1;
 const ctl = new Controles(raiz, { truco: id => { if (!portada && !(panel && auto)) moto.pideTruco(id); }, accion: k => ACC[k] && ACC[k]() });
 function mide() {
   const v = innerHeight > innerWidth && (navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches); ctl.vertical = v; raiz.classList.toggle('girado', v); W = v ? innerHeight : innerWidth; H = v ? innerWidth : innerHeight;
   raiz.style.cssText = v ? `width:${W}px;height:${H}px;transform:translateX(${innerWidth}px) rotate(90deg)` : ''; aplica();
 }
-function aplica() { r.setPixelRatio(Math.min(devicePixelRatio || 1, NIV[niv])); r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); r.getDrawingBufferSize(mar.u.res.value); const q = niv > 3 ? .28 : niv > 1 ? .36 : .42; mar.rt.setSize(Math.max(64, mar.u.res.value.x * q | 0), Math.max(32, mar.u.res.value.y * q | 0)); }
-addEventListener('resize', () => { mide(); if (pausa) r.render(escena, cam); }); mide(); if (navigator.maxTouchPoints > 0) raiz.classList.add('tactil');
+function aplica() { r.setPixelRatio(Math.min(devicePixelRatio || 1, NIV[niv])); r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); r.getDrawingBufferSize(mar.u.res.value); post.mide(mar.u.res.value.x, mar.u.res.value.y, niv); const q = niv > 3 ? .25 : niv > 1 ? .32 : .38; mar.rt.setSize(Math.max(64, mar.u.res.value.x * q | 0), Math.max(32, mar.u.res.value.y * q | 0)); }
+addEventListener('resize', () => { mide(); if (pausa) dibuja(); }); mide(); if (navigator.maxTouchPoints > 0) raiz.classList.add('tactil');
 
 // ---------- mensajes y marcador ----------
 const msg = $('#mensaje'); let tMsg = 0, tInd = 0;
@@ -54,6 +55,8 @@ function avisa(a) {
   if (a.tipo === 'boya') { pulso('sube'); son.nota([660, 990], .07); }
   if (a.tipo === 'fallo') { pulso('baja'); son.nota([220, 150], .14, 'sawtooth', .16); di(`Boya fallada<small>${a.b.c === 'r' ? 'La roja se pasa por su derecha' : 'La amarilla se pasa por su izquierda'}${a.cala ? '. Motor calado' : ''}</small>`, 'mal', 1.8); }
   if (a.tipo === 'trucoHecho') { pulso('sube'); son.nota([523, 659, 784], .07); di(`${a.truco.nombre}<small>+${a.p} de rendimiento</small>`, 'oro'); }
+  if (a.tipo === 'scrub') { son.nota([392, 587], .06); di('¡Tumbada!<small>Vuelo bajo y rápido. Endereza antes de caer</small>', 'oro', 1.1); }
+  if (a.tipo === 'precarga') { son.nota([330, 660], .06); di('¡Precarga!<small>Salto más alto</small>', 'oro', 1.1); }
   if (a.tipo === 'caida') { pulso('baja'); di(`Al agua<small>${a.motivo === 'truco' ? 'El truco se quedó a medias' : 'Golpe demasiado fuerte'}</small>`, 'mal', 1.8); }
   if (a.tipo === 'vuelta') { son.nota(a.record ? [523, 659, 784, 1046] : [523, 523], .1); di(`${mc(a.t)}<small>${a.anula ? 'Vuelta con piloto automático: no cuenta' : a.record ? (a.ant ? `Récord, ${(a.ant - a.t).toFixed(2).replace('.', ',')} s menos` : 'Tu primera marca. Ya corres contra tu fantasma') : `A ${(a.t - carrera.mejor.t).toFixed(2).replace('.', ',')} s de tu mejor vuelta`} · boyas ${a.aciertos} de ${boyas.length}</small>`, a.record ? 'oro' : '', 3.6); }
 }
@@ -80,7 +83,7 @@ function marcador(dt, fg) {
 const ACC = {
   entra() { if (!portada || $('#entra').disabled) return; son.arranca(); son.calla(son.mudo); portada = false; raiz.classList.remove('portada'); portadaA('menu'); ACC.reinicia(); if (niv > 1) subir = true; if (ctl.tactil || navigator.maxTouchPoints > 0) { const e = document.documentElement; try { e.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch {} } },
   reinicia() { if (portada) return; if (pausa) ACC.pausa(false); carrera.reinicia(); estelas.limpia(); fuera = null; piloto.nt = 0; di('3', 'gr', .9); son.nota([440], .14); camY = null; if (liebre) ponLiebre(true); },
-  pausa(v = !pausa) { if (portada) return; if (v && panel) ACC.panel(); pausa = v; ctl.dedos([]); ctl.te.clear(); raiz.classList.toggle('pausa', v); if (v) { son.motor(moto, false); portadaA('pausa'); r.render(escena, cam); } else { ult = performance.now(); portadaA('menu'); } },
+  pausa(v = !pausa) { if (portada) return; if (v && panel) ACC.panel(); pausa = v; ctl.dedos([]); ctl.te.clear(); raiz.classList.toggle('pausa', v); if (v) { son.motor(moto, false); portadaA('pausa'); dibuja(); } else { ult = performance.now(); portadaA('menu'); } },
   menu() { pausa = false; portada = true; raiz.classList.remove('pausa'); raiz.classList.add('portada'); son.motor(moto, false); carrera.reinicia(); carrera.avisos.length = 0; estelas.limpia(); fuera = null; camY = null; tMsg = 0; moto.coloca(40); copia(antes, moto); ult = performance.now(); portadaA('menu'); },
   recoloca() { if (!portada) moto.recoloca(); },
   panel() { const p = $('#panel'); if (panel) { p.hidden = true; panel = null; raiz.classList.remove('conpanel'); if (!portada) di('Sigues tú', '', 1); return; } p.hidden = false; raiz.classList.add('conpanel'); panel = hazPanel(p, { cierra: ACC.panel, auto: v => { auto = v; }, liebre: ponLiebre, olvida: () => carrera.olvida() }); p.querySelector('#pAuto').checked = auto; p.querySelector('#pLiebre').checked = !!liebre; },
@@ -105,7 +108,7 @@ $('#inicio').addEventListener('click', e => {
   if (b.dataset.ir) { vistaPrev = raiz.dataset.vista; portadaA(b.dataset.ir); }
   if (b.dataset.acc === 'vuelve') vuelve(); if (b.dataset.acc === 'sigue') ACC.pausa(false); if (b.dataset.acc === 'reinicia') ACC.reinicia(); if (b.dataset.acc === 'menu') ACC.menu();
   if (g === 'oMar') { Object.assign(A, MARES[o]); guarda(); pintaOp(); }
-  if (g === 'oCal') { calidad = o; try { localStorage.setItem('splashjet.calidad', o); } catch {} niv = NIVC[o]; aplica(); if (pausa) r.render(escena, cam); pintaOp(); }
+  if (g === 'oCal') { calidad = o; try { localStorage.setItem('splashjet.calidad', o); } catch {} niv = NIVC[o]; aplica(); if (pausa) dibuja(); pintaOp(); }
   if (g === 'oSon') { if ((o === 'no') !== son.mudo) ACC.sonido(); pintaOp(); }
   if (b.id === 'oPant') pantalla();
   if (b.id === 'oBorra') { if (b.dataset.seguro) { delete b.dataset.seguro; carrera.olvida(); pintaOp(); } else { b.dataset.seguro = 1; b.textContent = 'Toca otra vez para borrarlo'; } } else if ($('#oBorra').dataset.seguro) { delete $('#oBorra').dataset.seguro; pintaOp(); }
@@ -132,7 +135,7 @@ function paso() {
   for (const e of moto.sucesos.splice(0)) {
     const f = alAgua(e, moto); if (f && !portada) son.golpe(f); if (!portada) carrera.suceso(e);
     if (e.tipo === 'caida') fuera = { x: moto.x, y: moto.y + 1.1, z: moto.z, vx: moto.vx * .75 + (Math.random() - .5) * 3, vy: 4.2, vz: moto.vz * .75 + (Math.random() - .5) * 3, r: 0 };
-    if (e.tipo === 'zambulle') { agua.zambulle(moto, e.fuerza, sella); if (!portada) son.golpe(6 + 6 * e.fuerza); } if (e.tipo === 'sube') fuera = null; if (e.tipo === 'recoloca') { fuera = null; camY = null; copia(antes, moto); } if (e.tipo === 'choque' && !portada) son.golpe(e.fuerza * .4);
+    if (e.tipo === 'zambulle') { agua.zambulle(moto, e.fuerza, sella); if (!portada) gota = Math.max(gota, .5 + e.fuerza); if (!portada) son.golpe(6 + 6 * e.fuerza); } if (e.tipo === 'sube') fuera = null; if (e.tipo === 'recoloca') { fuera = null; camY = null; copia(antes, moto); } if (e.tipo === 'choque' && !portada) son.golpe(e.fuerza * .4);
   }
   if (fuera) { const f = fuera, h = moto.agua(f.x, f.z) - .05; f.vy -= 9.8 * DT; f.x += f.vx * DT; f.y += f.vy * DT; f.z += f.vz * DT; if (f.y < h) { if (!f.m) { f.m = 1; agua.golpe(f.x, h, f.z, f.vx, f.vz, 6, sella); } f.y += (h - f.y) * .1; f.vy *= .8; f.vx *= .97; f.vz *= .97; } f.r += (-1.25 - f.r) * DT * 3; if (moto.caido < .7) { const k = DT * 6; f.x += (moto.x - f.x) * k; f.z += (moto.z - f.z) * k; f.y += (moto.y + .9 - f.y) * k; f.r += -f.r * k; } }
 }
@@ -142,7 +145,7 @@ let tCae = 0, camYaw = moto.yaw, camY = null, campo = 62, cv = 0; const mira = n
 function camara(e, dt) {
   if (camY === null) { camYaw = e.yaw; camY = e.y; } let q = mod(e.yaw - camYaw + Math.PI, 2 * Math.PI) - Math.PI; camYaw += q * (1 - Math.exp(-dt * A.camSuave)); { const baja = e.y < camY; tCae = moto.enAire && moto.aire > .5 ? 1 : Math.max(0, tCae - dt * .9); camY += (e.y - camY) * (1 - Math.exp(-dt * (moto.enAire ? (baja ? 1.6 : 7) : tCae > 0 ? 1.8 + 2.7 * (1 - tCae) : 4.5))); camY = Math.min(camY, e.y + 2.5); } cv += (Math.min(1.1, moto.vel / 38) - cv) * (1 - Math.exp(-dt * 3));
   const cerca = portada ? 1 : 1 - A.camCerca * (1 - Math.min(1, cv / .72)); const giro = portada ? camYaw + .75 + Math.sin(t * .13) * .5 : camYaw, d = (A.camDistancia * (portada ? 1.05 : 1) + cv * .7) * cerca, h = A.camAltura * (portada ? .62 : .35 + .65 * cerca), x = e.x - Math.sin(giro) * d, z = e.z - Math.cos(giro) * d; const suelo = Math.max(moto.agua(x, z) + .7, mapa(relieve, x, z) + 1); cam.position.set(x, Math.max(camY + h, suelo), z);
-  const l = portada ? 0 : 5; mira.set(e.x + Math.sin(giro) * l, camY + (portada ? .9 : 1.05 - 1.35 * Math.max(0, camY - e.y)), e.z + Math.cos(giro) * l); if (portada) { mira.x += Math.cos(giro) * 1.7; mira.z -= Math.sin(giro) * 1.7; } cam.up.set(0, 1, 0); cam.lookAt(mira); if (!portada) cam.rotateZ(-moto.dir * (.02 + .05 * moto.lean));
+  const l = portada ? 0 : 5; mira.set(e.x + Math.sin(giro) * l, camY + (portada ? .9 : 1.05 - 1.35 * Math.max(0, camY - e.y)), e.z + Math.cos(giro) * l); if (portada) { mira.x += Math.cos(giro) * 1.7; mira.z -= Math.sin(giro) * 1.7; } if (window.__cam) { const [a, D, al] = window.__cam, g = a === 'sol' ? Math.atan2(SOL.x, SOL.z) : e.yaw + a; cam.position.set(e.x - Math.sin(g) * D, e.y + al, e.z - Math.cos(g) * D); mira.set(e.x, e.y + (a === 'sol' ? 2.6 : .7), e.z); } cam.up.set(0, 1, 0); cam.lookAt(mira); if (!portada) cam.rotateZ(-moto.dir * (.02 + .05 * moto.lean));
   const c = A.camCampo + A.camVelocidad * cv * cv; if (Math.abs(c - campo) > .02) { campo = c; cam.fov = c; cam.updateProjectionMatrix(); }
 }
 
@@ -160,8 +163,18 @@ function avanza(dt) {
   agua.moto(moto, dt, sella); camara(I, dt); cam.updateMatrixWorld();
   for (const b of mundo.boyas) { const X = b.b.x - I.x, Z = b.b.z - I.z; b.G.visible = X * X + Z * Z < 90000; if (!b.G.visible) continue; const h = moto.agua(b.b.x, b.b.z); b.G.position.y = h; b.G.rotation.z = Math.sin(t * 1.3 + b.fase) * .06; b.G.rotation.x = Math.cos(t * 1.1 + b.fase) * .05; const s = b.b === boyas[carrera.sig] ? 1.25 + Math.sin(t * 6) * .1 : 1.1; b.F.scale.set(Math.sign(b.F.scale.x) * s, s, s); }
   const al = Math.max(0, I.y - moto.agua(I.x, I.z)); mundo.decorado.mueve(t, I.x, I.z, (a, b) => moto.agua(a, b)); mar.u.sombra.value.set(I.x - SOL.x * al * 1.2, I.z - SOL.z * al * 1.2, I.yaw, al);
+  // la luz de sombras sigue a la moto
+  foco.target.position.set(I.x, I.y + .8, I.z); foco.position.copy(SOL).multiplyScalar(22).add(foco.target.position);
   r.info.reset(); mar.actualiza(I.x, I.z, A.olaPicada * Math.min(1.5, A.olaAltura)); agua.actualiza(t, r.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
-  if (!window.__sinDibujo && (niv < 2 || nPint % (niv > 3 ? 3 : 2) === 0)) mar.refleja(cam, noRef); nPint++; r.setRenderTarget(null); if (!window.__sinDibujo) r.render(escena, cam); if (!portada) son.motor(moto, true); marcador(dt, f); ms += (performance.now() - t0 - ms) * .05;
+  if (!window.__sinDibujo && (niv < 2 || nPint % (niv > 3 ? 3 : 2) === 0)) mar.refleja(cam, noRef); nPint++; if (!window.__sinDibujo) dibuja(dt); if (!portada) son.motor(moto, true); marcador(dt, f); ms += (performance.now() - t0 - ms) * .05;
+}
+// lo que necesita la pasada final: velocidad, giro de cámara, punto de fuga y dónde está la moto en pantalla
+const P0 = { vel: 0, gira: 0, foco: new THREE.Vector2(.5, .6), moto: new THREE.Vector3(.5, .4, .1), gota: 0, t: 0 }, pv = new THREE.Vector3(); let yawAnt = 0, gota = 0;
+function dibuja(dt = 0) {
+  if (dt) { const g = mod(camYaw - yawAnt + Math.PI, 2 * Math.PI) - Math.PI; yawAnt = camYaw; P0.gira += (Math.max(-.02, Math.min(.02, g / dt * .004)) - P0.gira) * .3; gota = Math.max(0, gota - dt * .75); }
+  P0.vel = portada ? 0 : Math.max(0, cv - .35) * 1.4 * A.desenfoque; if (portada) P0.gira = 0; P0.gota = Math.min(1, gota) * .8; P0.t = t;
+  cam.getWorldDirection(pv); pv.y = 0; pv.normalize().multiplyScalar(400).add(cam.position).project(cam); P0.foco.set(pv.x * .5 + .5, pv.y * .5 + .5); pv.set(moto.x, moto.y + .8, moto.z); const dz = pv.distanceTo(cam.position); pv.project(cam); P0.moto.set(pv.x * .5 + .5, pv.y * .5 + .5, 1.25 / dz);
+  r.shadowMap.needsUpdate = true; const sh = foco.shadow; mar.u.hSom.value = sh.map ? 1 : 0; if (sh.map) { mar.u.smap.value = sh.map.texture; mar.u.mSom.value.copy(sh.matrix); } post.pinta(escena, cam, P0);
 }
 let nPint = 0; const noRef = [agua.m, fant.g, ...mundo.sinReflejo];
 function medidor(dt) { // baja la resolución si el móvil no llega a 60
@@ -169,7 +182,7 @@ function medidor(dt) { // baja la resolución si el móvil no llega a 60
   if (window.__fijo || calidad !== 'auto') return; if (m > 19.5) { buenos = 0; if (++malos > 1 && niv < NIV.length - 1) { niv++; malos = 0; aplica(); subir = false; } } else { malos = 0; if (m < 17.3 && subir && ++buenos > 12 && niv > 0) { niv--; buenos = 0; aplica(); } }
 }
 let malos = 0, subir = true;
-moto.coloca(40); camYaw = moto.yaw; r.compile(escena, cam);
+moto.coloca(40); camYaw = moto.yaw; post.pinta(escena, cam, P0);
 const listo = () => { avanza(1 / 60); $('#entra').disabled = false; $('#entra').textContent = 'Contrarreloj'; portadaA('menu'); ult = performance.now(); if (!window.__parado) requestAnimationFrame(cuadro); };
 window.__juego = { moto, carrera, avanza, ACC, A, r, estelas, ctl, piloto, cam, mar, ponLiebre, paso, get niv() { return niv; }, get pausa() { return pausa; }, get calidad() { return calidad; }, get camY() { return camY; }, get ms() { return ms; } };
 requestAnimationFrame(listo);

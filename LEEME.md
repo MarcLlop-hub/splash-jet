@@ -27,3 +27,13 @@ Medido en vídeo de un juego de motos de agua de PS2 (velocímetro fotograma a f
 - Cámara: pegada a la moto parada, se aleja con la velocidad y se queda alta en la caída (`camCerca`).
 
 El escenario, los nombres y las marcas son propios (`js/decorado.js`).
+
+## Gráficos y rendimiento
+
+Lo caro se calcula una vez al cargar (`js/horno.js`): cielo HDR con nubes iluminadas, mapas de normales, rugosidad y oclusión a partir de ruido, y mapa de sombras blandas del terreno. En cada fotograma solo se añade el mapa de sombras de la moto (512 px) y una pasada final (`js/post.js`) con luz volumétrica, resplandor, desenfoque de movimiento, gotas en la lente y color. Con «Más fluido» la pasada final se queda en color y gotas.
+
+## Técnica
+
+- **Tumbarla en la rampa**: salto bajo que conserva la velocidad. Hay que enderezarla antes de caer.
+- **Precarga**: peso adelante en la rampa, salto más alto.
+- **Transferencia de peso**: soltar gas un instante mete más el morro en la curva.

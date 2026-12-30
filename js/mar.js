@@ -38,7 +38,7 @@ export class Mar {
 
     this.u = {
       sol: U.sol, t: U.t, ruido: U.ruido, olas: { value: Array.from({ length: olas.length / 4 }, () => new THREE.Vector4()) }, mapa: { value: tm }, est: { value: te }, esp: { value: this.fe.texture }, det: { value: texDetalle() }, refl: { value: this.rt.texture },
-      cen: { value: new THREE.Vector2() }, vc: { value: new THREE.Vector2() }, res: { value: new THREE.Vector2(1, 1) }, mRef: { value: new THREE.Matrix4() }, sombra: { value: new THREE.Vector4(0, 0, 0, 9) }, pic: { value: 1 },
+      cen: { value: new THREE.Vector2() }, vc: { value: new THREE.Vector2() }, res: { value: new THREE.Vector2(1, 1) }, mRef: { value: new THREE.Matrix4() }, sombra: { value: new THREE.Vector4(0, 0, 0, 9) }, luzm: U.luzm, smap: { value: null }, mSom: { value: new THREE.Matrix4() }, hSom: { value: 0 }, pic: { value: 1 },
     };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.u,
@@ -54,7 +54,9 @@ export class Mar {
         vec2 b=abs(p-vc); float v=1.-smoothstep(${(LADO / 2 - 9).toFixed(1)},${(LADO / 2 - 3).toFixed(1)},max(b.x,b.y));
         if(v>0.){ const float c=${CELDA}; r.x+=E(p)*v; r.yz+=vec2(E(p+vec2(c,0.))-E(p-vec2(c,0.)),E(p+vec2(0.,c))-E(p-vec2(0.,c)))/(2.*c)*v; }
         w=vec3(p.x,r.x,p.y); pn=vec4(r.yz,v,r.x); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`.replace('olas.length()', String(olas.length / 4)).replace(/vec3 lasOlas[\s\S]*?\n}/, ''),
-      fragmentShader: /* glsl */`precision highp float; varying vec3 w; varying vec4 pn; varying vec2 ma; uniform sampler2D esp,det,refl,ruido; uniform mat4 mRef; uniform vec4 sombra; uniform float t,pic; ${GLSL_CIELO}
+      fragmentShader: /* glsl */`precision highp float; varying vec3 w; varying vec4 pn; varying vec2 ma; uniform sampler2D esp,det,refl,ruido,luzm,smap; uniform mat4 mSom; uniform float hSom; uniform mat4 mRef; uniform vec4 sombra; uniform float t,pic; ${GLSL_CIELO}
+      #include <packing>
+      float D4(sampler2D s, vec2 p){ return unpackRGBAToDepth(texture2D(s,p)); }
       void main(){ vec3 V=cameraPosition-w; float D=length(V); V/=D; vec2 p=w.xz;
         vec2 d1=texture2D(det,p*.058+vec2(t*.020,t*.013)).rg-.5, d2=texture2D(det,p*.171+vec2(-t*.041,t*.030)).rg-.5, d3=texture2D(det,p*.0131-vec2(t*.004,0.)).rg-.5;
         float raf=.55+.9*texture2D(ruido,p*.0042+t*.002).r; // rachas de viento
@@ -63,23 +65,28 @@ export class Mar {
         float nv=max(dot(N,V),.0), F=.02+.98*pow(1.-nv,5.); F=min(F,.62);
         vec3 R=reflect(-V,N); R.y=abs(R.y);
         vec3 vn=(viewMatrix*vec4(N.x,0.,N.z,0.)).xyz; vec4 pr4=mRef*vec4(w.x,0.,w.z,1.); vec2 q=pr4.xy/max(pr4.w,.01)*.5+.5+vn.xz*vec2(.20,.34)*(.3+.7*exp(-D*.015)); q=clamp(q,.002,.998);
-        vec3 rf=vec3(.70,.86,.86)*mix(texture2D(refl,q).rgb,cieloBase(R),.16);
+        vec3 rf=vec3(.70,.86,.86)*mix(texture2D(refl,q).rgb,cieloBase(R),.16); rf=mix(rf,vec3(dot(rf,vec3(.3,.55,.15))),.38);
         // color del cuerpo del agua según el fondo
         float pr=max(-ma.x,0.); vec3 hondo=vec3(.010,.040,.046), bajo=vec3(.085,.17,.11);
         vec3 ag=mix(bajo,hondo,1.-exp(-pr*.42)); ag=mix(ag,vec3(.34,.27,.14),exp(-pr*2.4)*.7);
-        float cr=clamp(pn.w*.55+.35,0.,1.); ag+=vec3(.01,.085,.060)*cr*cr*(.35+.65*pow(max(dot(-V,normalize(vec3(sol.x,.0,sol.z))),0.),2.))*1.15;
+        // dispersión bajo la superficie: la luz entra por detrás de la cresta y sale verde hacia el ojo
+        float cr=clamp(pn.w*.55+.35,0.,1.), con=pow(max(dot(-V,normalize(sol+N*.35)),0.),3.), fina=clamp(length(pn.xy)*1.5,0.,1.)*cr;
+        ag+=vec3(.008,.080,.058)*cr*cr*.45+vec3(.03,.36,.23)*(con*fina*1.1+.10*cr*cr*pow(max(dot(-V,normalize(vec3(sol.x,0.,sol.z))),0.),2.));
         ag*=.72+.5*max(dot(N,sol),0.);
         // sombra de la moto
-        vec2 h=p-sombra.xy; float ca=cos(sombra.z), sa=sin(sombra.z); h=vec2(h.x*ca-h.y*sa,h.x*sa+h.y*ca)/vec2(.95+sombra.w*.1,1.9+sombra.w*.1); float so=(1.-smoothstep(.45,1.25,length(h)))*clamp(1.-sombra.w*.11,0.,1.)*.75;
+        float so=0., LL=texture2D(luzm,(p-(${TMIN.toFixed(1)}))/${TLADO.toFixed(1)}).r;
+        if(hSom>0.){ vec4 q4=mSom*vec4(w,1.); vec2 b2=abs(q4.xy-.5); if(max(b2.x,b2.y)<.48){ float ra=.006+.0035*sombra.w, gi=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.283; vec2 g1=vec2(cos(gi),sin(gi))*ra, g2=vec2(-g1.y,g1.x)*.6; // penumbra: más ancha cuanto más alta va la moto
+          vec4 k=vec4(D4(smap,q4.xy+g1),D4(smap,q4.xy-g1),D4(smap,q4.xy+g2),D4(smap,q4.xy-g2)); so=dot(step(k,vec4(q4.z-.004)),vec4(.25))*clamp(1.-sombra.w*.07,.25,1.)*.72*smoothstep(.48,.40,max(b2.x,b2.y)); } }
+        so=max(so,(1.-LL)*.75); vec2 h=p-sombra.xy; float ca=cos(sombra.z), sa=sin(sombra.z); h=vec2(h.x*ca-h.y*sa,h.x*sa+h.y*ca)/vec2(.95+sombra.w*.1,1.9+sombra.w*.1); so=max(so,(1.-smoothstep(.35,1.1,length(h)))*clamp(1.-sombra.w*.5,0.,1.)*.6); // contacto bajo el casco
         vec3 c=mix(ag,rf,F);
-        vec3 H=normalize(V+sol); float es=pow(max(dot(N,H),0.),420.)*3.2+pow(max(dot(N,H),0.),60.)*.12; c+=vec3(1.3,1.22,1.05)*es;
+        vec3 H=normalize(V+sol); float es=pow(max(dot(N,H),0.),420.)*3.2+pow(max(dot(N,H),0.),60.)*.12; es*=1.-so; c+=vec3(1.3,1.22,1.05)*es;
         c*=1.-so*(.4+.4*(1.-F));
         // espuma: estelas, orilla y crestas rotas
         vec2 fp=p*.21+d1*.12; float dib=texture2D(det,fp).b*.62+texture2D(det,p*.083+.37).b*.38, gr=texture2D(ruido,p*.33).a;
         float e=texture2D(esp,p/${LADO.toFixed(1)}).r*pn.z;
         float on=sin(t*.85+ma.x*3.4+texture2D(ruido,p*.02).r*7.)*.5+.5; float ori=smoothstep(-1.05,-.05,ma.x+(dib-.5)*.5+on*.32);
         float cre=smoothstep(.75,1.7,pn.w+length(pn.xy)*1.1+(texture2D(ruido,p*.027+t*.004).b-.5)*1.5)*(.24+.2*smoothstep(.45,.8,texture2D(ruido,p*.09).g))*min(pic,1.3);
-        float man=smoothstep(.50,.78,texture2D(ruido,p*vec2(.017,.026)+t*.002).g*.6+texture2D(ruido,p*.061).b*.4)*(.24+.36*min(pic,1.4))*clamp(1.2-D*.004,.2,1.); // jirones de espuma sueltos
+        float man=smoothstep(.50,.78,texture2D(ruido,p*vec2(.017,.026)+t*.002).g*.6+texture2D(ruido,p*.061).b*.4)*(.30+.40*min(pic,1.4))*clamp(1.2-D*.004,.2,1.); // jirones de espuma sueltos
         float m=clamp(e*1.5+ori*.8+cre+man,0.,1.15); float gra=texture2D(det,p*.62+d2*.1).b*.5+texture2D(ruido,p*1.1).g*.5; float f=smoothstep(.80-m*.82,1.22-m*.72,dib*.60+gr*.28+gra*.2)*smoothstep(0.02,.2,m);
         vec3 ec=vec3(.86,.9,.93)*(.5+.62*max(dot(N,sol),0.))*(.66+.32*gr+.34*gra); c=mix(c,ec,min(f,1.)*.9);
         c=mix(c,ag*1.5+vec3(.03,.075,.075),smoothstep(.05,.7,e)*(1.-f)*.45); // agua batida

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { punto, linea, NL, relieve, mapa } from './circuito.js';
 
-export function haceDecorado(escena, U, { GLSL_CIELO, LUZ, FIN }) {
+export function haceDecorado(escena, U, { GLSL_CIELO, LUZ, FIN, sombraCaja }) {
   // una sola textura con las pancartas y una zona blanca para lo demás
   const c = document.createElement('canvas'); c.width = 1024; c.height = 320; const k = c.getContext('2d'); k.fillStyle = '#fff'; k.fillRect(0, 0, 1024, 320);
   k.textAlign = 'center'; k.textBaseline = 'middle';
@@ -24,6 +24,8 @@ export function haceDecorado(escena, U, { GLSL_CIELO, LUZ, FIN }) {
     caja(x, y, z, a, h, l, col) { const X = a / 2, Z = l / 2, P = (i, j, q) => [x + i * X, y + j * h, z + q * Z]; this.cara(P(-1, 0, 1), P(1, 0, 1), P(1, 1, 1), P(-1, 1, 1), col); this.cara(P(1, 0, -1), P(-1, 0, -1), P(-1, 1, -1), P(1, 1, -1), col); this.cara(P(1, 0, 1), P(1, 0, -1), P(1, 1, -1), P(1, 1, 1), col); this.cara(P(-1, 0, -1), P(-1, 0, 1), P(-1, 1, 1), P(-1, 1, -1), col); this.cara(P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1), P(-1, 1, -1), col); }
     punta(x, y, z, a, h, l, col) { const X = a / 2, Z = l / 2, t = [x, y + h, z]; for (const [i, j, q, r] of [[-1, 1, 1, 1], [1, 1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, 1]]) this.cara([x + i * X, y, z + j * Z], [x + q * X, y, z + r * Z], t, t, col); }
     casco(l, a, h, col, bajo) { const N = 9, f = t => Math.sin(Math.min(1, t * 1.55) * 1.57) * a / 2 * (t > .97 ? .96 : 1); for (let i = 0; i < N; i++) { const t0 = i / N, t1 = (i + 1) / N, z0 = l / 2 - t0 * l, z1 = l / 2 - t1 * l, y = t => h + (1 - t) * h * .35; for (const s of [-1, 1]) { const A = [s * f(t0), y(t0), z0], B = [s * f(t1), y(t1), z1], q = .72; this.cara([s * f(t0) * q, -.7, z0 - .4], [s * f(t1) * q, -.7, z1 - .4], [B[0] * .95, h * .45, z1], [A[0] * .95, h * .45, z0], bajo); this.cara([A[0] * .95, h * .45, z0], [B[0] * .95, h * .45, z1], B, A, col); } this.cara([-f(t0), y(t0) - .1, z0], [f(t0), y(t0) - .1, z0], [f(t1), y(t1) - .1, z1], [-f(t1), y(t1) - .1, z1], 0xd8d0bd); } this.cara([-f(1), -.7, -l / 2], [f(1), -.7, -l / 2], [f(1), h, -l / 2], [-f(1), h, -l / 2], col); }
+    // oclusión: lo de dentro y lo de abajo recibe menos cielo
+    ocluye(f) { for (let i = 0; i < this.p.length; i += 3) { const k = f(this.p[i], this.p[i + 1], this.p[i + 2]); for (let q = 0; q < 3; q++) this.c[i + q] *= k; } return this; }
     geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.computeVertexNormals(); return g; }
   }
   const pon = (o, x, y, z, yaw) => { const m = new THREE.Mesh(o.isBufferGeometry ? o : o.geo(), mat); m.position.set(x, y, z); m.rotation.y = yaw; escena.add(m); return m; };
@@ -35,17 +37,17 @@ export function haceDecorado(escena, U, { GLSL_CIELO, LUZ, FIN }) {
     for (let p = 0; p < 3; p++) { const y = 2.2 + p * 3.1; grada.caja(0, y - .3, 0, L, .3, F, 0xb9b3a6); grada.cara([-L / 2, y - .2, F / 2 + .1], [L / 2, y - .2, F / 2 + .1], [L / 2, y + .95, F / 2 + .1], [-L / 2, y + .95, F / 2 + .1], 0xffffff, p, 1);
       for (let f = 0; f < 2; f++) { grada.caja(0, y, 1.6 - f * 2.4, L * .96, .5 + f * .5, 1.8, 0x6d7780); for (let i = 0; i < 24; i++) if (R() < .8) grada.caja(-L * .46 + i * L * .04 + R() * .3, y + .5 + f * .5, 1.6 - f * 2.4, .5, 1 + R() * .3, .4, [0xe84a2a, 0xf2c21a, 0x2a68c8, 0xf4f0e6, 0x3aa86a, 0x8a4a34, 0xd86aa0][R() * 7 | 0]); } }
     for (let i = 0; i < 4; i++) grada.punta(-L / 2 + (i + .5) * L / 4, 11.2, 0, L / 4 + .3, 2.6, F + 1.6, i % 2 ? 0xf4efe2 : 0xf0dcc0); }
-  const gg = grada.geo();
+  const gg = grada.ocluye((x, y, z) => { const p = ((y - 2.2) % 3.1 + 3.1) % 3.1 / 3.1; return y > 11 ? 1 : (.5 + .5 * Math.max(0, Math.min(1, (z + 4.5) / 9))) * (z > 4.4 ? 1 : 1 - .35 * p); }).geo();
   const orilla = (s, lado, extra) => { const o = punto(s, 0), q = punto(s, lado * (o.w + extra)); return [q.x, q.z, Math.atan2(-q.dz * -lado, q.dx * -lado) ]; };
-  for (const [s, l] of [[24, 1], [53, 1], [82, 1], [2010, 1], [1985, -1]]) { const [x, z] = orilla(s, l, 6), o = punto(s, 0), h = Math.max(0, mapa(relieve, x, z)); pon(gg, x, h, z, Math.atan2(o.x - x, o.z - z)); }
+  for (const [s, l] of [[24, 1], [53, 1], [82, 1], [2010, 1], [1985, -1]]) { const [x, z] = orilla(s, l, 6), o = punto(s, 0), h = Math.max(0, mapa(relieve, x, z)); const g = Math.atan2(o.x - x, o.z - z); pon(gg, x, h, z, g); sombraCaja(x, z, g, 26, 9, 11); }
 
   // ---- vallas publicitarias a ras de agua ----
   const valla = new Obra(); valla.caja(0, 0, -.15, 9, .3, .3, 0x333b42); valla.cara([-4.5, .3, 0], [4.5, .3, 0], [4.5, 1.7, 0], [-4.5, 1.7, 0], 0xffffff, 0, 1); const gv = [0, 1, 2, 3].map(f => { const v = new Obra(); v.caja(0, -1.2, -.2, 9, 1.4, .3, 0x333b42); v.cara([-4.5, .2, 0], [4.5, .2, 0], [4.5, 1.6, 0], [-4.5, 1.6, 0], 0xffffff, f, 1); return v.geo(); });
   [[108, 1], [122, 1], [136, 1], [1930, -1], [1944, -1], [1958, -1], [1040, 1], [1054, 1], [1330, -1], [1344, -1], [1705, 1], [1719, 1]].forEach(([s, l], i) => { const [x, z] = orilla(s, l, 1.8), o = punto(s, 0); pon(gv[i % 4], x, Math.max(.1, mapa(relieve, x, z)), z, Math.atan2(o.x - x, o.z - z)); });
 
   // ---- cabañas de palafito ----
-  const cab = new Obra(); for (const x of [-2.6, 2.6]) for (const z of [-2.6, 2.6]) cab.caja(x, -5, z, .35, 9, .35, 0x6a4a30); cab.caja(0, 3.6, 0, 7.4, .3, 7.4, 0x8a6a48); cab.caja(0, 3.9, 0, 4.8, 2.6, 4.8, 0xa9855a); cab.caja(0, 3.9, 2.42, 1.2, 2, .06, 0x2b2018); cab.punta(0, 6.4, 0, 8.4, 3.6, 8.4, 0xb59a62); const gc = cab.geo();
-  for (const [s, l] of [[150, 1], [1010, -1], [1390, 1], [1820, 1]]) { const [x, z] = orilla(s, l, 7), o = punto(s, 0); pon(gc, x, Math.max(-.5, mapa(relieve, x, z) - 1), z, Math.atan2(o.x - x, o.z - z)); }
+  const cab = new Obra(); for (const x of [-2.6, 2.6]) for (const z of [-2.6, 2.6]) cab.caja(x, -5, z, .35, 9, .35, 0x6a4a30); cab.caja(0, 3.6, 0, 7.4, .3, 7.4, 0x8a6a48); cab.caja(0, 3.9, 0, 4.8, 2.6, 4.8, 0xa9855a); cab.caja(0, 3.9, 2.42, 1.2, 2, .06, 0x2b2018); cab.punta(0, 6.4, 0, 8.4, 3.6, 8.4, 0xb59a62); const gc = cab.ocluye((x, y, z) => y > 6.5 ? 1 : y > 5.2 && Math.abs(x) < 3 ? .62 : y < 3.7 ? .7 : 1).geo();
+  for (const [s, l] of [[150, 1], [1010, -1], [1390, 1], [1820, 1]]) { const [x, z] = orilla(s, l, 7), o = punto(s, 0); pon(gc, x, Math.max(-.5, mapa(relieve, x, z) - 1), z, Math.atan2(o.x - x, o.z - z)); sombraCaja(x, z, Math.atan2(o.x - x, o.z - z), 7.4, 7.4, 6); }
 
   // ---- barcos ----
   const vela = new Obra(); vela.casco(13, 3.6, 1.5, 0xf6f3ea, 0x173f9e); vela.caja(0, 1.5, -.6, 1.9, .8, 4, 0xe8e2d2); vela.caja(0, 1.4, .8, .18, 17, .18, 0xc8ccd0); { const t = [0, 18, .8]; vela.cara([0, 2.8, .5], [1.1, 2.8, -5.6], t, t, 0xf7f4ec); vela.cara([0, 2.2, 6.2], [.9, 2.4, 1.2], [0, 15.5, .9], [0, 15.5, .9], 0xe8401c); }

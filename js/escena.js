@@ -1,5 +1,6 @@
 // Cielo, costa, árboles, rampas, boyas y arcos.
 import * as THREE from 'three';
+import { horneaCielo, mapasSuperficie } from './horno.js';
 import { haceDecorado } from './decorado.js';
 import { linea, NL, punto, relieve, oleaje, mapa, T, TCEL, TMIN, TLADO, rampas, perfilRampa, boyas, arco, meta, azar, ruido, fbm, LARGO, suave } from './circuito.js';
 
@@ -49,52 +50,49 @@ vec3 ilumina(vec3 alb, vec3 n, float som, float ao){
 }`;
 const FIN = `\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n`;
 
-export function haceEscena(escena, U) {
-  const res = { boyas: [], sinReflejo: [] };
+export function haceEscena(escena, U, r) {
+  const res = { boyas: [], sinReflejo: [] }, [supM, norM, ormM] = mapasSuperficie(); U.sup = { value: supM }; res.norM = norM; res.ormM = ormM;
+  // mapa de luz del suelo (0,9 m por punto): sombras blandas de palmeras y gradas, y oclusión en su base. Se pinta mientras se siembra.
+  const LM = 1024, [lmC, lm] = lienzo(LM, LM), aL = v => (v - TMIN) / TLADO * LM, mL = LM / TLADO; lm.fillStyle = '#fff'; lm.fillRect(0, 0, LM, LM); lm.lineCap = 'round';
+  const lmT = new THREE.CanvasTexture(lmC); lmT.flipY = false; lmT.generateMipmaps = true; lmT.minFilter = THREE.LinearMipmapLinearFilter; U.luzm = { value: lmT }; const caeX = -SOL.x / SOL.y, caeZ = -SOL.z / SOL.y;
+  const mancha = (x, z, r, a) => { const X = aL(x), Z = aL(z), R = r * mL, g = lm.createRadialGradient(X, Z, 0, X, Z, R); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(.45, `rgba(0,0,0,${a * .6})`); g.addColorStop(1, 'rgba(0,0,0,0)'); lm.fillStyle = g; lm.fillRect(X - R, Z - R, 2 * R, 2 * R); };
+  const sombraPalma = (x, z, s, gi) => { mancha(x, z, 2.2 * s, .5); const X = aL(x), Z = aL(z), h = 8 * s, px = X + caeX * h * mL, pz = Z + caeZ * h * mL; lm.strokeStyle = 'rgba(0,0,0,.34)'; lm.lineWidth = .8 * s; lm.beginPath(); lm.moveTo(X, Z); lm.lineTo(px, pz); lm.stroke(); lm.strokeStyle = 'rgba(0,0,0,.26)'; lm.lineWidth = 1.7 * s; for (let i = 0; i < 9; i++) { const a = gi + i * .698; lm.beginPath(); lm.moveTo(px, pz); lm.lineTo(px + Math.cos(a) * 3.6 * s * mL, pz + Math.sin(a) * 3.6 * s * mL); lm.stroke(); } mancha(x + caeX * h, z + caeZ * h, 3.4 * s, .3); };
+  res.sombraCaja = (x, z, yaw, a, l, h) => { const c = Math.cos(yaw), q = Math.sin(yaw); for (let i = 0; i <= 7; i++) { const k = i / 7 * h; lm.fillStyle = 'rgba(0,0,0,.13)'; lm.beginPath(); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v], n) => { const X = x + c * u * a / 2 + q * v * l / 2 + caeX * k, Z = z - q * u * a / 2 + c * v * l / 2 + caeZ * k; n ? lm.lineTo(aL(X), aL(Z)) : lm.moveTo(aL(X), aL(Z)); }); lm.fill(); } mancha(x, z, a * .5, .3); };
   // ---- cielo ----
-  const cielo = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { sol: U.sol, ruido: U.ruido, t: U.t },
+  U.cieloM = { value: horneaCielo(r, U, GLSL_CIELO) };
+  const cielo = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { sol: U.sol, cieloM: U.cieloM },
     vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }`,
-    fragmentShader: `varying vec3 d; uniform sampler2D ruido; uniform float t; ${GLSL_CIELO}
-    void main(){ vec3 v=normalize(d); vec3 c=cieloBase(v);
-      if(v.y>.0){ vec2 p=v.xz/(v.y+.16)*.13+vec2(t*.0009,0.);
-        float n=texture2D(ruido,p).r*.62+texture2D(ruido,p*2.7+.3).g*.28+texture2D(ruido,p*7.1).b*.14;
-        float n2=texture2D(ruido,p+sol.xz*.03).r*.62+texture2D(ruido,(p+sol.xz*.03)*2.7+.3).g*.28+.07;
-        float k=smoothstep(.56,.70,n)*smoothstep(.03,.16,v.y);
-        float luz=clamp(.62+(n-n2)*2.4,0.,1.);
-        vec3 nub=mix(vec3(.66,.74,.90),vec3(1.42,1.42,1.42),luz)+vec3(1.,.7,.4)*pow(max(dot(v,sol),0.),12.)*.5;
-        c=mix(c,nub,k*.93); }
-      float s=dot(v,sol); c+=vec3(9.,7.,4.5)*smoothstep(.99935,.9997,s);
-      // sierra lejana, abierta hacia el mar (este)
-      float az=atan(v.z,v.x)/6.2832; float tie=smoothstep(.15,.34,abs(az));
-      for(int i=0;i<2;i++){ float f=float(i);
-        float h=(texture2D(ruido,vec2(az*(1.+f)+.2*f,.31+f*.3)).g*.12+texture2D(ruido,vec2(az*6.,.7+f*.1)).r*.022-.012-f*.022)*tie;
-        float m=smoothstep(h+.0015,h-.0015,v.y); vec3 mc=mix(cieloBase(vec3(v.x,.02,v.z)),vec3(.17,.26,.34),.42+.2*f); c=mix(c,mc,m*step(.001,h)); }
-      gl_FragColor=vec4(c,1.); ${FIN} }`,
+    fragmentShader: `varying vec3 d; uniform vec3 sol; uniform sampler2D cieloM; void main(){ vec3 v=normalize(d); vec3 c=texture2D(cieloM,vec2(atan(v.z,v.x)/6.28318,sqrt(max(asin(v.y),0.)/1.5708))).rgb; float s=dot(v,sol); c+=vec3(9.,7.6,5.6)*smoothstep(.99935,.9997,s); gl_FragColor=vec4(c,1.); ${FIN} }`,
   }));
-  cielo.frustumCulled = false; cielo.renderOrder = -10; escena.add(cielo); res.cielo = cielo;
+  cielo.frustumCulled = false; cielo.renderOrder = 2; // el último de lo opaco: solo se pinta donde no hay nada delante
+  escena.add(cielo); res.cielo = cielo;
 
   // ---- costa ----
   const an = T + 1, vis = new Float32Array(relieve);
   const nor = (i, j) => { const g = (a, b) => vis[Math.min(T, Math.max(0, b)) * an + Math.min(T, Math.max(0, a))]; return new THREE.Vector3(g(i - 1, j) - g(i + 1, j), 2 * TCEL, g(i, j - 1) - g(i, j + 1)).normalize(); };
   const matCosta = new THREE.ShaderMaterial({
-    uniforms: { sol: U.sol, ruido: U.ruido },
-    vertexShader: `attribute float som; varying vec3 w,n; varying float s; void main(){ w=(modelMatrix*vec4(position,1.)).xyz; n=normal; s=som; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-    fragmentShader: `varying vec3 w,n; varying float s; uniform sampler2D ruido; ${GLSL_CIELO} ${LUZ}
+    uniforms: { sol: U.sol, ruido: U.ruido, sup: U.sup, luzm: U.luzm },
+    vertexShader: `attribute vec2 som; varying vec3 w,n; varying vec2 s; void main(){ w=(modelMatrix*vec4(position,1.)).xyz; n=normal; s=som; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+    fragmentShader: `varying vec3 w,n; varying vec2 s; uniform sampler2D ruido,sup,luzm; ${GLSL_CIELO} ${LUZ}
     void main(){ vec3 N=normalize(n);
-      vec4 a=texture2D(ruido,w.xz*.011), b=texture2D(ruido,w.xz*.09), c=texture2D(ruido,w.xz*.47);
+      vec4 a=texture2D(ruido,w.xz*.011), b=texture2D(ruido,w.xz*.09), S=texture2D(sup,w.xz*.21);
       float pen=1.-N.y; float h=w.y+(b.r-.5)*1.1;
       // roca: en vertical se proyecta de lado para que no se estire
       vec2 q=abs(N.x)>abs(N.z)?w.zy:w.xy; vec4 e=texture2D(ruido,q*vec2(.035,.11)); vec4 e2=texture2D(ruido,q*vec2(.16,.4));
       vec3 roca=mix(vec3(.19,.145,.105),vec3(.60,.46,.32),smoothstep(.25,.8,e.r*.6+e2.g*.45))*(.6+.6*e2.b);
-      vec3 arena=mix(vec3(.46,.34,.17),vec3(.66,.52,.30),b.g)*(.88+.2*c.r);
+      vec3 arena=mix(vec3(.46,.34,.17),vec3(.66,.52,.30),b.g)*(.80+.28*S.a);
       arena=mix(arena*vec3(.52,.50,.50),arena,smoothstep(-.05,.55,h));
-      vec3 hier=mix(vec3(.045,.075,.018),vec3(.20,.20,.062),smoothstep(.3,.75,a.g*.6+b.b*.4))*(.7+.6*c.g);
+      vec3 hier=mix(vec3(.045,.075,.018),vec3(.20,.20,.062),smoothstep(.3,.75,a.g*.6+b.b*.4))*(.62+.6*S.a)*(.85+.3*S.b);
       vec3 al=mix(arena,hier,smoothstep(1.0,2.1,h+(a.b-.5)*1.4));
       al=mix(al,roca,smoothstep(.17,.30,pen+(b.a-.5)*.16+(a.b-.5)*.10)*smoothstep(-.2,.5,w.y+.4));
-      N=normalize(N+vec3(c.r-.5,0.,c.b-.5)*.5+vec3(e2.r-.5,0.,e2.a-.5)*.7*smoothstep(.1,.25,pen));
-      vec3 col=ilumina(al,N,s,.75+.25*b.r); vec3 v=w-cameraPosition; float D=length(v);
-      gl_FragColor=vec4(niebla(col,v/D,D),1.); ${FIN} }`,
+      // normales y rugosidad: arena y hierba desde arriba, roca de lado
+      float ro=smoothstep(.1,.25,pen); vec4 S2=ro>.01?texture2D(sup,q*.13):S; vec2 dn=mix((S.rg-.5)*1.1,(S2.rg-.5)*2.4,ro); N=normalize(N+(abs(N.x)>abs(N.z)?vec3(0.,dn.y*ro,dn.x):vec3(dn.x,dn.y*ro,ro>.5?0.:dn.y)));
+      float L=texture2D(luzm,(w.xz-(${TMIN.toFixed(1)}))/${TLADO.toFixed(1)}).r, ao=s.y*mix(S.a,S2.a,ro)*(.45+.55*L);
+      vec3 v=w-cameraPosition; float D=length(v); v/=D; vec3 col=ilumina(al,N,s.x*L,.35+.75*ao);
+      // arena mojada: lisa y oscura, refleja el cielo
+      float moj=smoothstep(.62,.02,h)*(1.-ro), fr=.03+.6*pow(1.-max(dot(N,-v),0.),4.); vec3 Rf=reflect(v,normalize(mix(N,vec3(0.,1.,0.),.7))); col=mix(col,cieloBase(vec3(Rf.x,abs(Rf.y),Rf.z)),moj*fr*(1.-S.b*.5));
+      col+=vec3(1.9,1.6,1.2)*pow(max(dot(N,normalize(sol-v)),0.),mix(18.,90.,moj))*(moj*.5+.05*(1.-S.b))*s.x*L;
+      gl_FragColor=vec4(niebla(col,v,D),1.); ${FIN} }`,
   });
   const CH = 28;
   for (let cj = 0; cj < T; cj += CH) for (let ci = 0; ci < T; ci += CH) {
@@ -103,7 +101,8 @@ export function haceEscena(escena, U) {
       const k = j * an + i; if (id.has(k)) return id.get(k);
       const h = vis[k], x = TMIN + i * TCEL, z = TMIN + j * TCEL; const n = nor(i, j); let s = 1;
       for (let q = 1; q < 34; q++) { const r = q * 4.5, y = h + 1 + SOL.y * r, g = mapa(relieve, x + SOL.x * r, z + SOL.z * r); if (g > y) { s = Math.min(s, 1 - Math.min(1, (g - y) / 2.5)); if (s <= 0) break; } }
-      pos.push(x, h, z); nr.push(n.x, n.y, n.z); so.push(s); id.set(k, pos.length / 3 - 1); return pos.length / 3 - 1;
+      let ao = 0; for (let q = 0; q < 8; q++) { const a = q * .785, cx = Math.cos(a), cz = Math.sin(a); let m = 0; for (const r of [5, 11, 22]) m = Math.max(m, (mapa(relieve, x + cx * r, z + cz * r) - h) / r); ao += Math.min(1, m * 1.1); }
+      pos.push(x, h, z); nr.push(n.x, n.y, n.z); so.push(s, 1 - ao / 8); id.set(k, pos.length / 3 - 1); return pos.length / 3 - 1;
     };
     for (let j = cj; j < cj + CH; j++) for (let i = ci; i < ci + CH; i++) {
       const q = j * an + i; if (Math.max(vis[q], vis[q + 1], vis[q + an], vis[q + an + 1]) < -1.3) continue;
@@ -112,7 +111,7 @@ export function haceEscena(escena, U) {
     }
     if (!ix.length) continue;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nr, 3)); g.setAttribute('som', new THREE.Float32BufferAttribute(so, 1)); g.setIndex(ix);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nr, 3)); g.setAttribute('som', new THREE.Float32BufferAttribute(so, 2)); g.setIndex(ix);
     escena.add(new THREE.Mesh(g, matCosta));
   }
   const som = (x, z, h) => { for (let q = 2; q < 30; q++) { const r = q * 5; if (mapa(relieve, x + SOL.x * r, z + SOL.z * r) > h + 2 + SOL.y * r) return .25; } return 1; };
@@ -141,7 +140,8 @@ export function haceEscena(escena, U) {
     void main(){ vec4 t=texture2D(mapa,u); float A=1.; if(u.x<.915){ if(t.a<.3) discard; A=clamp((t.a-.45)/max(fwidth(t.a),.001)+.5,0.,1.); } vec3 N=normalize(n);
       vec3 al=t.rgb/max(t.a,.5)*ti; float c=dot(N,sol)*.5+.5; vec3 v=w-cameraPosition; float D=length(v);
       vec3 col=al*(vec3(2.7,2.2,1.5)*c*c*ti.r*.8+mix(vec3(.24,.22,.18),vec3(.5,.62,.8),N.y*.5+.5)*.75);
-      col+=al*vec3(1.2,1.,.4)*pow(max(dot(v/D,sol),0.),5.)*.9;
+      col+=al*vec3(1.35,1.5,.35)*(pow(max(dot(v/D,sol),0.),4.)*1.5+.30*max(-dot(N,sol),0.))*ti.r; // luz que atraviesa la hoja
+      col*=.62+.38*smoothstep(-.2,.75,N.y); // oclusión bajo la copa
       gl_FragColor=vec4(niebla(col,v/D,D),A); ${FIN} }`,
   });
   const forma = f => { const p = [], n = [], u = [], ix = []; f((q, nn, uu) => { const b = p.length / 3; for (let i = 0; i < 4; i++) { p.push(...q[i]); n.push(...nn[i]); u.push(...uu[i]); } ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); return g; };
@@ -168,7 +168,7 @@ export function haceEscena(escena, U) {
       const d = distPista(px, pz); if (!prueba(h, d, px, pz)) continue;
       const s = esc[0] + R() * (esc[1] - esc[0]); E.set((R() - .5) * .16, R() * 6.28, (R() - .5) * .16);
       const m = M.compose(new THREE.Vector3(px, h - .15, pz), Q.setFromEuler(E), new THREE.Vector3(s, s * (.85 + R() * .35), s)).clone(), t = .78 + R() * .4, so = som(px, pz, h);
-      L[sect(px, pz)].push([m, [t * (.45 + .55 * so) * 1.05, t * (.6 + .4 * so), t * .92 * (.7 + .3 * so)]]); k++;
+      if (geo === palma) sombraPalma(px, pz, s, E.y); else mancha(px, pz, 1.5 * s, .34); L[sect(px, pz)].push([m, [t * (.45 + .55 * so) * 1.05, t * (.6 + .4 * so), t * .92 * (.7 + .3 * so)]]); k++;
     }
     for (const l of L) if (l.length) {
       const g = geo.clone(), im = new THREE.InstancedMesh(g, mat, l.length), c = new Float32Array(l.length * 3);
@@ -181,17 +181,18 @@ export function haceEscena(escena, U) {
   // ---- rocas ----
   const roca = (r, det, k, s) => { const g = new THREE.IcosahedronGeometry(r, det), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), q = 1 + (fbm(a * k + s, b * k * 1.6 + c * k) - .5) * .75; p.setXYZ(i, a * q, b * q, c * q); } g.computeVertexNormals(); return g; };
   const matRoca = new THREE.ShaderMaterial({
-    uniforms: { sol: U.sol, ruido: U.ruido },
+    uniforms: { sol: U.sol, ruido: U.ruido, sup: U.sup },
     vertexShader: `varying vec3 w,n; void main(){ vec4 p=vec4(position,1.); vec3 m=normal;
       #ifdef USE_INSTANCING
       p=instanceMatrix*p; m=mat3(instanceMatrix)*m;
       #endif
       w=(modelMatrix*p).xyz; n=normalize(mat3(modelMatrix)*m); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-    fragmentShader: `varying vec3 w,n; uniform sampler2D ruido; ${GLSL_CIELO} ${LUZ}
-    void main(){ vec3 N=normalize(n); vec2 q=abs(N.x)>abs(N.z)?w.zy:w.xy; if(N.y>.7) q=w.xz; vec4 e=texture2D(ruido,q*vec2(.05,.13)), f=texture2D(ruido,q*vec2(.3,.55));
-      vec3 al=mix(vec3(.29,.23,.17),vec3(.62,.51,.38),e.r*.7+f.g*.35)*(.7+.5*f.b); al*=mix(.42,1.,smoothstep(.1,1.3,w.y+f.r*.7)); al=mix(al,vec3(.16,.19,.07),smoothstep(.62,.9,N.y+e.g*.3-.1)*smoothstep(3.,8.,w.y)*.8);
-      N=normalize(N+(f.rgb-.5)*.8); vec3 v=w-cameraPosition; float D=length(v);
-      gl_FragColor=vec4(niebla(ilumina(al,N,1.,.8),v/D,D),1.); ${FIN} }`,
+    fragmentShader: `varying vec3 w,n; uniform sampler2D ruido,sup; ${GLSL_CIELO} ${LUZ}
+    void main(){ vec3 N=normalize(n); vec2 q=abs(N.x)>abs(N.z)?w.zy:w.xy; if(N.y>.7) q=w.xz; vec4 e=texture2D(ruido,q*vec2(.05,.13)), f=texture2D(sup,q*vec2(.16,.22));
+      vec3 al=mix(vec3(.29,.23,.17),vec3(.62,.51,.38),e.r*.7+f.g*.35)*(.45+.75*f.a); float hu=1.-smoothstep(.1,1.3,w.y+f.b*.7); al*=1.-.58*hu; al=mix(al,vec3(.16,.19,.07),smoothstep(.62,.9,N.y+e.g*.3-.1)*smoothstep(3.,8.,w.y)*.8);
+      N=normalize(N+vec3(f.r-.5,(f.g-.5)*.6,f.g-.5)*1.9); vec3 v=w-cameraPosition; float D=length(v); v/=D;
+      vec3 col=ilumina(al,N,1.,f.a*(.5+.5*smoothstep(-.6,.5,N.y)))+vec3(1.8,1.6,1.3)*pow(max(dot(N,normalize(sol-v)),0.),mix(14.,70.,hu))*(.04+.5*hu*(1.-f.b));
+      gl_FragColor=vec4(niebla(col,v,D),1.); ${FIN} }`,
   });
   const lr = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
   for (let i = 0; i < 9000 && lr.length < 210; i++) {
@@ -218,14 +219,14 @@ export function haceEscena(escena, U) {
     for (let i = 0; i < 90; i++) { const X = R() * 256, Y = R() * 512, q = 12 + R() * 34, g = k.createRadialGradient(X, Y, 0, X, Y, q), v = R() < .5 ? '255,252,240' : '96,92,84'; g.addColorStop(0, `rgba(${v},.22)`); g.addColorStop(1, `rgba(${v},0)`); k.fillStyle = g; k.fillRect(X - q, Y - q, 2 * q, 2 * q); }
     for (const X of [22, 92, 138, 208]) for (let i = 0; i < 13; i++) { k.fillStyle = i % 2 ? '#d9cf1e' : '#e0692a'; k.globalAlpha = .86; const y = 508 - i * 39; k.beginPath(); k.moveTo(X, y); k.lineTo(X + 13, y - 12); k.lineTo(X + 26, y); k.lineTo(X + 26, y - 39); k.lineTo(X + 13, y - 51); k.lineTo(X, y - 39); k.fill(); } k.globalAlpha = 1;
     k.fillStyle = '#c8391c'; k.fillRect(0, 0, 256, 9); k.fillStyle = '#26323a'; k.fillRect(0, 0, 7, 512); k.fillRect(249, 0, 7, 512);
-    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m1 = std(0xffffff, { map: tx, roughness: .5 }), m2 = std(0x2b3a42, { roughness: .8 });
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m1 = std(0xffffff, { map: tx, roughness: .8, normalMap: norM, roughnessMap: ormM, normalScale: new THREE.Vector2(.55, .55) }), m2 = std(0x2b3a42, { roughness: .8 });
     for (const r of rampas) {
       const n = 14, p = [], u = [], ix = [], p2 = [], ix2 = [], Y = t => -.55 + (r.h + .55) * perfilRampa(t);
       for (let i = 0; i <= n; i++) { const t = i / n; for (const s of [-1, 1]) { p.push(s * r.a / 2, Y(t), t * r.l); u.push(s < 0 ? 1 : 0, t); p2.push(s * r.a / 2, Y(t), t * r.l, s * r.a / 2 * .97, -1.4, t * r.l); } }
       for (let i = 0; i < n; i++) { const a = i * 2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); const b = i * 4; ix2.push(b, b + 1, b + 4, b + 1, b + 5, b + 4, b + 2, b + 6, b + 3, b + 3, b + 6, b + 7); } const b = n * 4; ix2.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals();
       const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(p2, 3)); g2.setIndex(ix2); const g3 = g2.toNonIndexed(); g3.computeVertexNormals();
-      m2.side = THREE.DoubleSide; const G = new THREE.Group(); G.add(new THREE.Mesh(g, m1), new THREE.Mesh(g3, m2)); G.position.set(r.x, 0, r.z); G.rotation.y = r.yaw; escena.add(G);
+      m2.side = THREE.DoubleSide; const G = new THREE.Group(); const su = new THREE.Mesh(g, m1); su.receiveShadow = true; G.add(su, new THREE.Mesh(g3, m2)); G.position.set(r.x, 0, r.z); G.rotation.y = r.yaw; escena.add(G);
     }
   }
   { // boyas con flecha grande: la flecha dice por dónde pasar
@@ -262,6 +263,6 @@ export function haceEscena(escena, U) {
       G.position.set(q.x, Math.max(h, 0), q.z); G.rotation.y = Math.atan2(ap.x - q.x, ap.z - q.z); escena.add(G);
     }
   }
-  res.decorado = haceDecorado(escena, U, { GLSL_CIELO, LUZ, FIN });
+  res.decorado = haceDecorado(escena, U, { GLSL_CIELO, LUZ, FIN, sombraCaja: res.sombraCaja }); lmT.needsUpdate = true;
   return res;
 }
