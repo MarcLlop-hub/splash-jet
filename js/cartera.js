@@ -4,15 +4,15 @@ import { pronto, PRONTO, LANZA, CAMINO } from './lanzamiento.js';
 import { retoDe, medallaDe, PREMIO_RETO } from './retos.js';
 // lo que no sale aquí es gratis. [moneda, precio]: c = conchas, p = perlas, r = no se compra, se gana con tantos días de racha
 export const PRECIOS = {
-  modelo: { xaloc: ['c', 1500], llebeig: ['c', 3000], migjorn: ['c', 4500], ponent: ['p', 60], tramuntana: ['r', 20], ostro: ['r', 30] },
-  dibujo: { rayo: ['c', 400], olas: ['c', 400], cuadros: ['c', 500], degradado: ['c', 700], llamas: ['c', 900], camo: ['c', 900], tigre: ['p', 15], arcoiris: ['r', 10] },
+  modelo: { xaloc: ['c', 1500], llebeig: ['c', 3000], migjorn: ['c', 4500], ponent: ['p', 60], tramuntana: ['r', 21], ostro: ['r', 28] },
+  dibujo: { rayo: ['c', 400], olas: ['c', 400], cuadros: ['c', 500], degradado: ['c', 700], llamas: ['c', 900], camo: ['c', 900], tigre: ['p', 15], arcoiris: ['r', 7] },
   acabado: { mate: ['c', 500], metal: ['c', 1200], camaleon: ['p', 30] },
   extra: { banderin: ['c', 300], aleta: ['c', 600], aleron: ['c', 900], pato: ['p', 20] },
   cabeza: { gorra: ['c', 400], sombrero: ['c', 800] }, gafas: { mascara: ['c', 600] },
 };
 // en la web de pruebas (no en el dominio final) todas las naves están libres; ?libre lo fuerza en local
 const sitio = typeof location === 'undefined' ? { hostname: '', search: '' } : location; export const LIBRE = /\.github\.io$|claude/.test(sitio.hostname) || /[?&]libre/.test(sitio.search), PRUEBAS = !/[?&]final/.test(sitio.search) && (LIBRE || /^(localhost|127\.)/.test(sitio.hostname)); // ?final: en local, como en el dominio
-export const PREMIO_RACHA = { 10: ['dibujo', 'arcoiris'], 20: ['modelo', 'tramuntana'], 30: ['modelo', 'ostro'] }, PERLAS_RACHA = 2; // cada diez días, si ya lo tienes, perlas
+export const PREMIO_RACHA = { 7: ['dibujo', 'arcoiris'], 21: ['modelo', 'tramuntana'], 28: ['modelo', 'ostro'] }, PERLAS_RACHA = 3; // un premio por semana completa; las que no tienen objeto, o si ya es tuyo, dan perlas
 const dias = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
 export const REGALO = 300, PREMIO = { vuelta: 40, record: 100, carrera: [150, 110, 85, 65, 50, 40], gp: 300, nivel: { amateur: 1, pro: 1.3, elite: 1.6 }, trofeo: { amateur: 3, pro: 5, elite: 8 }, casa: 2, dia: 1, semana: 1 };
 // id: [texto, qué cuenta, cuántas, conchas]
@@ -61,7 +61,12 @@ export class Cartera {
   get rachaViva() { const { n, k, p } = this.racha; if (!k) return 0; const h = this.hoy(), d = dias(k, clave(h)); return d <= 1 || (d === 2 && p !== clave(lunes(h))) ? n : 0; }
   get perdon() { return this.racha.p !== clave(lunes(this.hoy())); }
   get corridoHoy() { return this.racha.k === clave(this.hoy()); }
-  corre() { const h = this.hoy(), k = clave(h), r = this.racha; if (r.k === k || (r.k && dias(r.k, k) < 0)) return null; const viva = this.rachaViva; if (viva && dias(r.k, k) === 2) r.p = clave(lunes(h)); r.n = viva + 1; r.k = k; const o = { n: r.n }; if (r.n % 10 === 0) { const q = PREMIO_RACHA[r.n]; if (q && !this.suya(...q)) { this.da(...q); o.gana = q; } else this.p += o.p = PERLAS_RACHA; } return o; }
+  corre() { const h = this.hoy(), k = clave(h), r = this.racha; if (r.k === k || (r.k && dias(r.k, k) < 0)) return null; const viva = this.rachaViva; if (viva && dias(r.k, k) === 2) r.p = clave(lunes(h)); r.n = viva + 1; r.k = k; const o = { n: r.n }; 
+    const [d, q] = Object.entries(PREMIO_RACHA).find(([d, q]) => +d <= r.n && !this.suya(...q)) || []; if (q) { this.da(...q); o.gana = q; } // también si se pasó de ese día cuando el premio estaba más lejos
+    if (r.n % 7 === 0 && +d !== r.n) this.p += o.p = PERLAS_RACHA; return o;
+  }
+  // en qué semana de la racha estás y cuántos días llevas de ella
+  get semanaRacha() { const n = this.rachaViva, h = this.corridoHoy && n ? 1 : 0; return { s: Math.floor((n - h) / 7) + 1, d: (n - h) % 7 + h }; }
   // retos: se paga la diferencia al mejorar de medalla
   reto(t) { this.renueva(); const k = this[t].k; let g = this.retos[t]; if (g.k !== k || !g.c || pronto('circuito', g.c)) g = this.retos[t] = { k, t: 0, m: 0, c: retoDe(t, k, LANZA.filter(c => this.abierto(c))).c }; return { ...retoDe(t, k, [g.c]), mio: g.t, m: g.m }; } // el circuito se fija al verlo: si hoy abres otro, el reto no cambia
   hazReto(t, k, s) { const r = this.reto(t); if (r.k !== k) return null; const m = medallaDe(r, s), o = { m, antes: r.m, ant: r.mio, mejor: !r.mio || s < r.mio, c: 0, p: 0 }; if (m > r.m) { const P = PREMIO_RETO[t]; o.c = P[m][0] - P[r.m][0]; o.p = P[m][1] - P[r.m][1]; } this.retos[t] = { k, t: o.mejor ? s : r.mio, m: Math.max(m, r.m), c: r.c }; return o; }

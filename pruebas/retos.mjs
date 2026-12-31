@@ -13,10 +13,11 @@ let mal = 0; const ok = (n, v, x = '') => { if (!v) mal++; console.log(v ? 'bien
   pasa(3); ok('tres días de hueco la pierden', c.rachaViva === 0); pasa(-10); ok('atrasar el reloj no suma', c.corre() === null);
   const e = new Cartera(null, () => d), g = [];
   for (let i = 0; i < 40; i++) { const r = e.corre(); if (r.gana || r.p) g.push([r.n, r.gana ? r.gana[1] : r.p]); pasa(1); }
-  ok('premios los días 10, 20, 30 y perlas el 40', JSON.stringify(g) === '[[10,"arcoiris"],[20,"tramuntana"],[30,"ostro"],[40,2]]' && e.p === 2 && e.esta('modelo', 'ostro'), JSON.stringify(g));
+  ok('un premio por semana: objeto, perlas, nave y nave; después, perlas', JSON.stringify(g) === '[[7,"arcoiris"],[14,3],[21,"tramuntana"],[28,"ostro"],[35,3]]' && e.p === 6 && e.esta('modelo', 'ostro'), JSON.stringify(g));
   const f = new Cartera({ c: 1e6, p: 1e4 }, () => d);
   ok('lo de la racha no se compra', !f.compra('modelo', 'ostro') && !f.compra('dibujo', 'arcoiris') && !f.esta('modelo', 'ostro'));
   e.renueva(); ok('guardar y leer', JSON.stringify(new Cartera(e.saca(), () => d).saca()) === JSON.stringify(e.saca()));
+  { const w = (n, hoy) => { const q = new Cartera({ racha: { n, k: hoy ? '2027-03-10' : '2027-03-09', p: '' } }, () => new Date(2027, 2, 10, 12)), { s, d } = q.semanaRacha; return `${s}:${d}`; }; ok('semana y día', [w(0, 0), w(3, 1), w(7, 1), w(7, 0), w(8, 1), w(14, 1), w(35, 0)].join() === '1:0,1:3,1:7,2:0,2:1,2:7,6:0'); const v = new Cartera({ racha: { n: 9, k: '2027-03-09', p: '' } }, () => new Date(2027, 2, 10, 12)).corre(); ok('quien ya pasó del 7 lo recibe al correr', v.n === 10 && v.gana?.[1] === 'arcoiris' && !v.p); }
   ok('datos rotos', new Cartera({ racha: { n: 50, k: 'x' }, retos: { dia: 3 } }, () => d).rachaViva === 0);
   d = new Date(2027, 2, 27, 23, 30); const h = new Cartera(null, () => d); h.corre();
   d = new Date(2027, 2, 28, 0, 10); h.corre(); d = new Date(2027, 2, 29, 23, 50); h.corre(); ok('el cambio de hora no la rompe', h.rachaViva === 3);
@@ -35,7 +36,7 @@ let mal = 0; const ok = (n, v, x = '') => { if (!v) mal++; console.log(v ? 'bien
 const { p, b, s, foto, err } = await import('./ver.mjs'); const J = (f, a) => p.evaluate(f, a), T = q => p.textContent(q);
 const av = n => J(n => { window.__sinDibujo = 1; for (let i = 0; i < n; i++) __juego.avanza(1 / 60); window.__sinDibujo = 0; __juego.avanza(1 / 60); }, n);
 await p.tap('#hInv');
-await J(() => { const h = new Date(); h.setDate(h.getDate() - 1); __juego.cartera.racha = { n: 9, k: `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`, p: '' }; });
+await J(() => { const h = new Date(); h.setDate(h.getDate() - 1); __juego.cartera.racha = { n: 6, k: `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`, p: '' }; });
 await p.tap('#bRetos'); ok('dos retos con su cuenta atrás', (await p.$$('#reLista section')).length === 2 && /Queda/.test(await T('#reLista')));
 const estado = () => J(async () => { const { A } = await import('./js/ajustes.js'); return JSON.stringify([A.olaAltura, A.olaPicada, localStorage.getItem('splashjet.mejor.v3')]); }), antes = await estado();
 await p.tap('[data-reto=dia]'); await p.waitForFunction(() => __juego.desafio && !document.querySelector('.carga'), null, { timeout: 60000 });
@@ -44,10 +45,10 @@ const e = await J(async () => { const { A, MARES } = await import('./js/ajustes.
 ok('se corre con su mar y su sombra', e.bien && e.f, JSON.stringify(e)); await foto('d-reto');
 const fin = () => J(() => { const j = __juego; window.__sinDibujo = 1; let n = 0; while (!j.fin && n++ < 9000) j.avanza(1 / 60); for (let i = 0; i < 120; i++) j.avanza(1 / 60); window.__sinDibujo = 0; j.avanza(1 / 60); return { x: j.fin?.reto, t: j.carrera.ultima, c: j.cartera.c, r: j.cartera.rachaViva, a: j.cartera.esta('dibujo', 'arcoiris') }; });
 const r = await fin(); ok('acaba con medalla y premio', r.x && r.x.m > 0 && r.c === 300 + 40 + r.x.c, JSON.stringify(r));
-ok('décimo día de racha: Arcoíris', r.r === 10 && r.a && /Arcoíris/.test(await T('#rPremio')), await T('#rPremio')); ok('resultado con las tres medallas y lo tuyo', (await p.$$('#rTabla li')).length === 4 && /Bronce|Plata|Oro/.test(await T('#rTit'))); await foto('d-fin'); await J(() => document.fullscreenElement && document.exitFullscreen()); await p.waitForTimeout(200); await p.setViewportSize({ width: 667, height: 320 }); await p.waitForTimeout(200); await foto('d-fin-chico'); ok('en el móvil pequeño cabe el botón', await J(() => document.querySelector('#rSigue').getBoundingClientRect().bottom <= 320 && document.querySelector('#rTit').getBoundingClientRect().top >= 0)); await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(200);
+ok('primera semana de racha: Arcoíris', r.r === 7 && r.a && /Arcoíris/.test(await T('#rPremio')), await T('#rPremio')); ok('resultado con las tres medallas y lo tuyo', (await p.$$('#rTabla li')).length === 4 && /Bronce|Plata|Oro/.test(await T('#rTit'))); await foto('d-fin'); await J(() => document.fullscreenElement && document.exitFullscreen()); await p.waitForTimeout(200); await p.setViewportSize({ width: 667, height: 320 }); await p.waitForTimeout(200); await foto('d-fin-chico'); ok('en el móvil pequeño cabe el botón', await J(() => document.querySelector('#rSigue').getBoundingClientRect().bottom <= 320 && document.querySelector('#rTit').getBoundingClientRect().top >= 0)); await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(200);
 await p.tap('#rSigue'); await av(300); ok('se puede repetir', await J(() => !!__juego.desafio && !__juego.fin)); const r2 = await fin();
-ok('repetir solo paga lo que mejora', r2.r === 10 && r2.c === r.c + 40 + r2.x.c && (r2.x.m > r.x.m || r2.x.c === 0), JSON.stringify(r2.x)); await p.tap('[data-v=resultado] [data-acc=menu]');
-ok('no toca tus récords ni tu mar', await estado() === antes && await J(() => !__juego.desafio)); await av(20); await foto('d-menu'); ok('la ficha enseña la racha', /10/.test(await T('#bRacha')));
+ok('repetir solo paga lo que mejora', r2.r === 7 && r2.c === r.c + 40 + r2.x.c && (r2.x.m > r.x.m || r2.x.c === 0), JSON.stringify(r2.x)); await p.tap('[data-v=resultado] [data-acc=menu]');
+ok('no toca tus récords ni tu mar', await estado() === antes && await J(() => !__juego.desafio)); await av(20); await foto('d-menu'); ok('la ficha enseña la racha', /7/.test(await T('#bRacha')));
 await p.tap('#bRacha'); await foto('d-racha'); const ra = await T('#raLista'); ok('las naves de la racha siguen tapadas', ra.match(/Nave sorpresa/g)?.length === 2 && !/Tramuntana|Ostro/.test(ra));
 // garaje: siete naves, dando la vuelta
 await p.tap('[data-ir=taller]'); await av(90); const l = [await T('#compra b')]; for (let i = 0; i < 6; i++) { await p.tap('#nSig'); l.push(await T('#compra b')); }
