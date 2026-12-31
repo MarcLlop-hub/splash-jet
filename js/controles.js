@@ -1,7 +1,7 @@
 // Pulgar izquierdo: dirección e inclinación. Pulgar derecho: gas y trucos. Y teclado.
 export class Controles {
   constructor(raiz, { truco, accion }) {
-    this.giro = 0; this.peso = 0; this.gas = 0; this.truco = truco; this.te = new Set(); this.izq = null; this.der = null; this.tactil = false; this.enAire = false; this.kg = 0; this.vertical = false;
+    this.giro = 0; this.peso = 0; this.gas = 0; this.truco = truco; this.te = new Set(); this.izq = null; this.der = null; this.tactil = false; this.enAire = false; this.kg = 0;
     const $ = s => raiz.querySelector(s); this.palanca = $('#palanca'); this.bola = $('#palanca i'); this.boton = $('#gas'); this.raiz = raiz;
     const zona = $('#zona');
     // Se usa la lista real de dedos (e.touches) en cada aviso: si el sistema se come un "dedo levantado", el siguiente aviso lo corrige.
@@ -38,8 +38,7 @@ export class Controles {
     if (d.ult && id === { izq: 'der', der: 'izq', arr: 'aba', aba: 'arr' }[d.ult] && t - d.tu < 420) { d.hecho = false; d.h = [[t, p.x, p.y]]; return; }
     if (!d.hecho) { d.hecho = true; d.ult = id; d.tu = t; d.h = [[t, p.x, p.y]]; this.truco(id); }
   }
-  // si el móvil está en vertical, el juego se dibuja girado 90°
-  pos(e) { return this.vertical ? { x: e.clientY, y: (this.ancho || innerWidth) - e.clientX } : { x: e.clientX, y: e.clientY }; }
+  pos(e) { return { x: e.clientX, y: e.clientY }; }
   lee(ctl, dt) {
     const t = this.te, h = (...k) => k.some(c => t.has(c)), g = (h('KeyD', 'ArrowRight') ? 1 : 0) - (h('KeyA', 'ArrowLeft') ? 1 : 0);
     this.kg += (g - this.kg) * (1 - Math.exp(-dt * (g ? 7 : 12))); if (!g && Math.abs(this.kg) < .01) this.kg = 0;

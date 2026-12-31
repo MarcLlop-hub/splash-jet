@@ -25,8 +25,3 @@ export function hazPanel(el, op) {
   $('#pCopia').onclick = async () => { const t = JSON.stringify(guarda()), x = $('#pTxt'); x.hidden = false; x.value = t; try { await navigator.clipboard.writeText(t); $('#pMsg').textContent = 'Copiado. Pégamelo en el chat y lo dejo de serie.'; } catch { x.select(); $('#pMsg').textContent = 'Selecciona y copia este texto.'; } };
   pinta(); return { fps: t => { $('#fps').textContent = t; } };
 }
-// con el juego girado (móvil en vertical) el desplazamiento nativo va al revés: se hace a mano
-export function arrastra(el, vertical) {
-  let y = null; el.addEventListener('pointerdown', e => { y = vertical() && e.target.type !== 'range' ? e.clientX : null; });
-  el.addEventListener('pointermove', e => { if (y === null || !e.buttons) return; el.scrollTop += e.clientX - y; y = e.clientX; });
-}

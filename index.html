@@ -101,6 +101,6 @@
   <aside id="panel" hidden></aside>
 </div>
 <script>addEventListener('error',function(e){var b=document.getElementById('entra');if(b&&b.disabled){document.getElementById('juego').classList.add('falla');document.getElementById('cargaP').textContent='No se pudo cargar: '+(e.message||'falta un archivo')+'. Recarga la página.'}},true);
-(function(){var j=document.getElementById('juego'),w=innerWidth,h=innerHeight;if(h>w&&navigator.maxTouchPoints>0){j.classList.add('girado');j.style.cssText='width:'+h+'px;height:'+w+'px;transform:translateX('+w+'px) rotate(90deg)'}})()</script>
+if(innerHeight>innerWidth)document.getElementById('juego').classList.add('vert')</script>
 <script type="module" src="js/main.js"></script>
 </body></html>

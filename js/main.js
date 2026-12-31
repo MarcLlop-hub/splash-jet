@@ -28,7 +28,7 @@ import { Rivales, VUELTAS, NIVELES, PUNTOS, PRUEBAS, choca } from './rivales.js'
 import { Agua } from './efectos.js';
 import { Controles } from './controles.js';
 import { Sonido } from './sonido.js';
-import { carga, guarda, hazPanel, arrastra } from './panel.js';
+import { carga, guarda, hazPanel } from './panel.js';
 
 const $ = s => document.querySelector(s), raiz = $('#juego'), DT = 1 / 120;
 carga(DE_PRUEBA); // fuera de las pruebas la física es siempre la de serie
@@ -64,23 +64,23 @@ const son = new Sonido(); let portada = true, pausa = false, vistaPrev = null, p
 const NIVC = { auto: 1, fluido: 4, alto: 0 }; let calidad = 'auto'; try { calidad = localStorage.getItem('splashjet.calidad') || 'auto'; } catch {} if (!(calidad in NIVC)) calidad = 'auto'; let niv = NIVC[calidad]; const nit = new Nitidez(niv); let W = 1, H = 1, Z = 1;
 const ctl = new Controles(raiz, { truco: id => { if (!portada && !(panel && auto)) moto.pideTruco(id); }, accion: k => ACC[k] && ACC[k]() });
 // al girar, el móvil avisa antes de tener las medidas buenas: se tapa el cambio, se vuelve a mirar hasta que se quedan quietas y mientras la carrera espera
-let girando = false, tGira = 0, medido = ''; const escribe = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range';
+let vert = false, girando = false, tGira = 0, medido = ''; const escribe = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range';
 const cargando = () => raiz.classList.contains('carga') || raiz.classList.contains('abriendo'), medidas = () => [innerWidth, innerHeight, devicePixelRatio].join();
 function remide() {
-  const [w0] = medido.split(','); if (medidas() === medido || (ctl.vertical && escribe() && innerWidth === +w0)) return false; // el teclado encoge la ventana, pero no es un giro
+  const [w0] = medido.split(','); if (medidas() === medido || (escribe() && innerWidth === +w0)) return false; // el teclado encoge la ventana, pero no es un giro
   mide(); nit.salta = 1; if (!escribe()) scrollTo(0, 0); if (!cargando() && !eligiendo) dibuja(); return true;
 }
 function alGirar(e) {
-  const antes = ctl.vertical, tipo = e?.type; remide(); if (tipo !== 'orientationchange' && antes === ctl.vertical && !girando) return vigila();
+  const antes = vert, tipo = e?.type; remide(); if (tipo !== 'orientationchange' && antes === vert && !girando) return vigila();
   if (!girando) { girando = true; raiz.classList.add('gira'); ctl.dedos([]); } vigila();
 }
 // mira cada poco durante algo más de un segundo; destapa cuando las medidas llevan un rato quietas
 function vigila() {
-  clearInterval(tGira); let n = 0, quieto = 0; tGira = setInterval(() => { const v = ctl.vertical; if (remide()) { quieto = 0; if (v !== ctl.vertical && !girando) { girando = true; raiz.classList.add('gira'); ctl.dedos([]); } } else quieto++; if (girando && quieto >= 5) { girando = false; if (!cargando()) ult = performance.now(); raiz.classList.remove('gira'); } if (++n > 24 && !girando) clearInterval(tGira); }, 60);
+  clearInterval(tGira); let n = 0, quieto = 0; tGira = setInterval(() => { const v = vert; if (remide()) { quieto = 0; if (v !== vert && !girando) { girando = true; raiz.classList.add('gira'); ctl.dedos([]); } } else quieto++; if (girando && quieto >= 5) { girando = false; if (!cargando()) ult = performance.now(); raiz.classList.remove('gira'); } if (++n > 24 && !girando) clearInterval(tGira); }, 60);
 }
 function mide() {
-  medido = medidas(); const v = innerHeight > innerWidth && (navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches); ctl.vertical = v; ctl.ancho = innerWidth; raiz.classList.toggle('girado', v); W = v ? innerHeight : innerWidth; H = v ? innerWidth : innerHeight; Z = Math.max(.88, Math.min(1.9, W / 844, H / 390)); if (Math.abs(Z - 1) < .03) Z = 1; raiz.style.setProperty('--z', Z); raiz.classList.toggle('bajo', H / Z < 385); raiz.classList.toggle('estrecho', W / Z < 720);
-  raiz.style.cssText = (v ? `width:${W}px;height:${H}px;transform:translateX(${innerWidth}px) rotate(90deg);` : '') + `--z:${Z}`; aplica();
+  medido = medidas(); W = innerWidth; H = innerHeight; vert = H > W; Z = vert ? Math.max(.8, Math.min(1.9, W / 390, H / 700)) : Math.max(.88, Math.min(1.9, W / 844, H / 390)); if (Math.abs(Z - 1) < .03) Z = 1;
+  raiz.classList.toggle('vert', vert); raiz.classList.toggle('bajo', !vert && H / Z < 385); raiz.classList.toggle('estrecho', !vert && W / Z < 720); raiz.style.cssText = `--z:${Z}`; aplica();
 }
 function aplica() { r.setPixelRatio(Math.min(devicePixelRatio || 1, NIV[niv])); r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); r.getDrawingBufferSize(mar.u.res.value); post.mide(mar.u.res.value.x, mar.u.res.value.y, niv, r.getPixelRatio() / (devicePixelRatio || 1)); const q = niv > 3 ? .3 : niv > 1 ? .28 : niv ? .27 : .26; mar.rt.setSize(Math.max(64, mar.u.res.value.x * q | 0), Math.max(32, mar.u.res.value.y * q | 0)); }
 for (const n of ['resize', 'orientationchange', 'pageshow']) addEventListener(n, alGirar); screen.orientation?.addEventListener?.('change', () => alGirar({ type: 'orientationchange' })); window.visualViewport?.addEventListener('resize', alGirar); document.addEventListener('fullscreenchange', alGirar); document.addEventListener('visibilitychange', alGirar); document.addEventListener('focusout', () => setTimeout(alGirar, 50)); mide(); if (navigator.maxTouchPoints > 0) raiz.classList.add('tactil');
@@ -154,7 +154,7 @@ function marcador(dt, fg) {
 
 // ---------- acciones ----------
 const ACC = {
-  entra(m = 'crono') { if (!portada || $('#entra').disabled) return; modo = m; son.arranca(); son.calla(son.mudo); portada = false; raiz.classList.remove('portada'); portadaA('menu'); ACC.reinicia(1); if (ctl.tactil || navigator.maxTouchPoints > 0) { const e = document.documentElement; try { e.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch {} } },
+  entra(m = 'crono') { if (!portada || $('#entra').disabled) return; modo = m; son.arranca(); son.calla(son.mudo); portada = false; raiz.classList.remove('portada'); portadaA('menu'); ACC.reinicia(1); if (ctl.tactil || navigator.maxTouchPoints > 0) tumba(true); },
   reinicia(int) { if (portada || (modo === 'sala' && int !== 1)) return; if (pausa) ACC.pausa(false); fin = null; raiz.classList.remove('fin', 'pausa'); portadaA('menu'); carrera.reinicia(); prepara(); copia(antes, moto); estelas.limpia(); fuera = null; piloto.nt = 0; if (modo === 'sala') { carrera.salida = 60; di('Esperando a los demás', '', 30); } else { di('3', 'gr', .9); son.nota([440], .14); } camY = null; if (liebre) ponLiebre(true); },
   pausa(v = !pausa) { if (portada || fin) return; if (v && panel) ACC.panel(); pausa = v; ctl.dedos([]); ctl.te.clear(); raiz.classList.toggle('pausa', v); if (v) { son.motor(moto, false); portadaA('pausa'); dibuja(); } else { ult = performance.now(); portadaA('menu'); } },
   menu(q) { if (modo === 'sala' && q !== 1) sala.sale(); gota = 0; pausa = false; fin = null; gp = null; modo = 'crono'; carrera.reto = null; desafio = null; prepara(); raiz.classList.remove('fin'); portada = true; raiz.classList.remove('pausa'); raiz.classList.add('portada'); son.motor(moto, false); carrera.reinicia(); carrera.avisos.length = 0; estelas.limpia(); fuera = null; camY = null; tMsg = 0; moto.coloca(PORT[cual]); copia(antes, moto); ult = performance.now(); portadaA('menu'); },
@@ -162,12 +162,15 @@ const ACC = {
   panel() { if (modo === 'sala' || !DE_PRUEBA) return; const p = $('#panel'); if (panel) { p.hidden = true; panel = null; raiz.classList.remove('conpanel'); if (!portada) di('Sigues tú', '', 1); return; } p.hidden = false; raiz.classList.add('conpanel'); panel = hazPanel(p, { cierra: ACC.panel, auto: v => { auto = v; }, liebre: ponLiebre, olvida: () => carrera.olvida(), prueba: DE_PRUEBA, racha: () => { const h = new Date(); h.setDate(h.getDate() - 1); cartera.racha.k = cartera.racha.k && `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; const x = cartera.corre(); guardaTodo(); pintaFichas(); return `Racha: ${cartera.rachaViva} días.${x?.gana ? ` Ganas ${nombreDe(...x.gana)}.` : ''}`; }, monedas: () => { cartera.c += 5000; cartera.p += 100; guardaTodo(); } }); p.querySelector('#pAuto').checked = auto; p.querySelector('#pLiebre').checked = !!liebre; },
   sonido() { son.calla(!son.mudo); raiz.classList.toggle('mudo', son.mudo); },
 };
-raiz.classList.toggle('mudo', son.mudo); arrastra($('#panel'), () => ctl.vertical); arrastra($('#tabla'), () => ctl.vertical); for (const l of ['#mLista', '#raLista', '#reLista', '#pLista', '#ayu', '.lope', '#amL', '#saL']) arrastra($(l), () => ctl.vertical); deslizaX($('#tLista'), '.filas, .ops1');
+raiz.classList.toggle('mudo', son.mudo); deslizaX($('#tLista'), '.filas, .ops1');
 $('#bPanel').onclick = ACC.panel; $('#bPanel').hidden = !DE_PRUEBA; $('#bPausa').onclick = () => ACC.pausa();
-// con el móvil en vertical el juego va girado y el deslizamiento del sistema va cruzado: se mueve a mano
-function deslizaX(caja, cual) { let y = null, mov = 0, c = null; caja.addEventListener('wheel', e => { const q = e.target.closest(cual); if (q && !e.shiftKey) q.scrollLeft += e.deltaY; }, { passive: true }); caja.addEventListener('touchstart', e => { mov = 0; c = e.target.closest(cual); if (!c) { y = null; return; } y = ctl.vertical ? e.touches[0].clientY : null; }, { passive: true }); caja.addEventListener('touchmove', e => { if (y === null) return; const q = e.touches[0].clientY; c.scrollLeft -= (q - y) / Z; mov += Math.abs(q - y); y = q; }, { passive: true });
-  caja.addEventListener('touchend', e => { if (y !== null && mov < 9 && e.cancelable) { e.preventDefault(); e.target.closest('button')?.click(); } }, { passive: false }); } // toque sin arrastre: cuenta siempre, aunque venga pegado a un deslizamiento
-const pantalla = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); } catch {} };
+// horizontal a la fuerza: solo se puede a pantalla completa y tras un toque (Android). En iPhone no existe: ahí el juego se ve bien de las dos formas
+let sinTumba = !screen.orientation?.lock;
+function tumba(siempre) { const e = document.documentElement; if (sinTumba && !siempre) return; const pon = () => { if (!sinTumba) screen.orientation.lock('landscape').catch(() => { sinTumba = true; }); }; if (document.fullscreenElement) return pon(); try { e.requestFullscreen?.({ navigationUI: 'hide' }).then(pon).catch(() => {}); } catch {} }
+// en cualquier toque con el móvil en vertical; no en los que abren otra ventana o el teclado, que necesitan el gesto para ellos
+raiz.addEventListener('click', e => { if (vert && navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches && !e.target.closest('#hGoogle,#oPant,a,input,label,form,[data-am],#panel')) tumba(); }, true);
+function deslizaX(caja, cual) { caja.addEventListener('wheel', e => { const q = e.target.closest(cual); if (q && !e.shiftKey) q.scrollLeft += e.deltaY; }, { passive: true }); }
+const pantalla = () => { try { document.fullscreenElement ? (sinTumba = true, document.exitFullscreen()) : document.documentElement.requestFullscreen?.().catch(() => {}); } catch {} };
 // ---------- menú: una sola capa con varias vistas ----------
 function portadaA(v) {
   hereda(); if (v === 'amigos' && sala.cod) v = 'sala';   for (const s of document.querySelectorAll('#inicio [data-v]')) s.hidden = s.dataset.v !== v; raiz.dataset.vista = v; quitaPrueba(); pintaSaldo(); if (v === 'misiones') pintaMis(); if (v === 'perlas') pintaPer(); if (v === 'racha') pintaRacha(); if (v === 'retos') pintaRetos(); if (v === 'menu') pintaFichas(); for (const b of ['#nAnt', '#nSig']) $(b).hidden = true; if (v === 'hola') pintaHola(); if (v === 'amigos') { avisoA = ''; pintaAmigos(); traeAmigos(); } if (v === 'sala') { pintaSala(); traeAmigos(); } if (sala.cod && portada) enVista(v === 'sala');
@@ -276,7 +279,7 @@ function pintaHola(correo = false) { $('#hoB').hidden = correo; $('#hoF').hidden
 $('#hoF').addEventListener('submit', e => { e.preventDefault(); intenta(() => red.correo($('#hMail').value.trim(), $('#hClave').value, nueva)).then(b => { if (b) $('#hClave').value = ''; }); });
 async function cambioCuenta() { const u = red.uid; if (u) entrada('cuenta'); await partida.cuenta(u); if (red.uid !== u) return; if (portada) { if (u && raiz.dataset.vista === 'hola') portadaA('menu'); else if (raiz.dataset.vista === 'menu' || raiz.dataset.vista === 'taller' || raiz.dataset.vista === 'opciones') portadaA(raiz.dataset.vista); } await junta(); if (!u) subeInv(); if (u) { red.miraAdmin().then(() => { if (red.admin && raiz.dataset.vista === 'tiempos') pintaTiempos(false); }); red.ficha(miFicha()).catch(() => {}); vaEnlace(); } }
 // arrastrar por la derecha gira la moto; arrastrar por la lista la desplaza
-{ const l = $('#tLista'); arrastra(l, () => ctl.vertical); let x = null; const I0 = $('#inicio'), px = e => ctl.vertical ? e.clientY : e.clientX; I0.addEventListener('pointerdown', e => { x = enTaller() && !e.target.closest('[data-v],button') ? px(e) : null; }); I0.addEventListener('pointermove', e => { if (x === null || !e.buttons) return; giroT -= (px(e) - x) * .011; x = px(e); tocaT = 3; }); }
+{ const l = $('#tLista'); let x = null; const I0 = $('#inicio'), px = e => e.clientX; I0.addEventListener('pointerdown', e => { x = enTaller() && !e.target.closest('[data-v],button') ? px(e) : null; }); I0.addEventListener('pointermove', e => { if (x === null || !e.buttons) return; giroT -= (px(e) - x) * .011; x = px(e); tocaT = 3; }); }
 // ---------- carrera y Gran Premio ----------
 const leeJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? { ...d, ...v } : d; } catch { return d; } }, guardaJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const trofeos = leeJ('splashjet.trofeos', { amateur: 0, pro: 0, elite: 0 }), sel = leeJ('splashjet.carrera', { nivel: 'amateur', mar: 'Normal' }); if (!NIVELES[sel.nivel]) sel.nivel = 'amateur'; if (!MARES[sel.mar]) sel.mar = 'Normal';
@@ -447,15 +450,16 @@ const enc = { h: 2.4, c: 1 }; let tCae = 0, camYaw = moto.yaw, camY = null, camp
 function camara(e, dt) {
   if (camY === null) { camYaw = e.yaw; camY = e.y; } let q = mod(e.yaw - camYaw + Math.PI, 2 * Math.PI) - Math.PI; camYaw += q * (1 - Math.exp(-dt * A.camSuave)); { const baja = e.y < camY; tCae = moto.enAire && moto.aire > .5 ? 1 : Math.max(0, tCae - dt * .9); camY += (e.y - camY) * (1 - Math.exp(-dt * (moto.enAire ? (baja ? 1.6 : 7) : tCae > 0 ? 1.8 + 2.7 * (1 - tCae) : 4.5))); camY = Math.min(camY, e.y + 2.5); } cv += (Math.min(1.1, moto.vel / 38) - cv) * (1 - Math.exp(-dt * 3));
   const cerca = portada ? 1 : 1 - A.camCerca * (1 - Math.min(1, cv / .72)); const giro = portada ? camYaw + .75 + Math.sin(t * .13) * .5 : camYaw, d = (A.camDistancia * (portada ? 1.05 : 1) + cv * .7) * cerca, h = A.camAltura * (portada ? .62 : .35 + .65 * cerca), x = e.x - Math.sin(giro) * d, z = e.z - Math.cos(giro) * d; const suelo = Math.max(moto.agua(x, z) + .7, mapa(relieve, x, z) + 1); cam.position.set(x, Math.max(camY + h, suelo), z);
-  const l = portada ? 0 : 5; mira.set(e.x + Math.sin(giro) * l, camY + (portada ? .9 : 1.05 - 1.35 * Math.max(0, camY - e.y)), e.z + Math.cos(giro) * l); if (portada) { mira.x += Math.cos(giro) * 1.7; mira.z -= Math.sin(giro) * 1.7; } ve += ((enTaller() ? 1 : 0) - ve) * (1 - Math.exp(-dt * 5)); if (portada && ve > .01) { // taller: vuelta alrededor de la moto, encuadrada a la derecha
+  const l = portada ? 0 : 5; mira.set(e.x + Math.sin(giro) * l, camY + (portada ? .9 : 1.05 - 1.35 * Math.max(0, camY - e.y)), e.z + Math.cos(giro) * l); if (portada && !vert) { mira.x += Math.cos(giro) * 1.7; mira.z -= Math.sin(giro) * 1.7; } ve += ((enTaller() ? 1 : 0) - ve) * (1 - Math.exp(-dt * 5)); if (portada && ve > .01) { // taller: vuelta alrededor de la moto, encuadrada a la derecha
     if (tocaT > 0) tocaT -= dt; else giroT += dt * .16; const g = e.yaw + 2.45 + giroT, ALT = [2.05, 2.3, 2.75, 2.2, 3.3, 2.15, 2.1, 1.7][modelo.tipo] || 2.1, cerca = pes === 'piloto' || pes === 'ropa' || pes === 'nick', k = 1 - Math.exp(-dt * 5), h1 = cerca ? 1.25 : ALT + .16, c1 = cerca ? ALT - .60 : ALT / 2 - .04; enc.h += (h1 - enc.h) * k; enc.c += (c1 - enc.c) * k;
     // la nave se encuadra en el hueco que dejan la barra, las pestañas y la tira de abajo
-    const an = W / Z, al = H / Z, T = Math.tan(cam.fov * Math.PI / 360), D = enc.h / (2 * T * (al - 184) / al * .94), sx = -80 / an * D * T * cam.aspect, sy = -(54 / al) * D * T, inc = .2, cx = Math.sin(g) * Math.cos(inc), cz = Math.cos(g) * Math.cos(inc), y0 = plata.position.y + enc.c, ox = Math.cos(g) * -sx + Math.sin(g) * Math.sin(inc) * sy, oy = Math.cos(inc) * sy, oz = Math.sin(g) * sx + Math.cos(g) * Math.sin(inc) * sy;
+    const an = W / Z, al = H / Z, T = Math.tan(cam.fov * Math.PI / 360), [iz, ar, ab] = vert ? [0, 118, 184] : [80, 62, 116], D = Math.max(enc.h / (2 * T * (al - ar - ab - 6) / al * .94), vert ? (cerca ? 1.7 : 3.6) / (2 * T * cam.aspect) : 0), sx = -iz / an * D * T * cam.aspect, sy = -((ab - ar) / al) * D * T, inc = .2, cx = Math.sin(g) * Math.cos(inc), cz = Math.cos(g) * Math.cos(inc), y0 = plata.position.y + enc.c, ox = Math.cos(g) * -sx + Math.sin(g) * Math.sin(inc) * sy, oy = Math.cos(inc) * sy, oz = Math.sin(g) * sx + Math.cos(g) * Math.sin(inc) * sy;
     cam.position.lerp(v3.set(e.x - cx * D + ox, y0 + Math.sin(inc) * D + oy, e.z - cz * D + oz), ve); mira.lerp(v3.set(e.x + ox, y0 + oy, e.z + oz), ve); }
   { vm += ((portada && raiz.dataset.vista === 'menu' ? 1 : 0) - vm) * (1 - Math.exp(-dt * 5)); mira.y -= vm * 1.15; } // en el menú la moto queda por encima de las tarjetas
   { const q = modelo.alz || 0; mira.y += q * .5 * (1 - ve); cam.position.y += q * .35 * (1 - ve); }
   if (window.__cam3) { cam.position.fromArray(window.__cam3); mira.fromArray(window.__cam3, 3); } else if (window.__cam) { const [a, D, al] = window.__cam, g = a === 'sol' ? Math.atan2(SOL.x, SOL.z) : e.yaw + a; cam.position.set(e.x - Math.sin(g) * D, e.y + al, e.z - Math.cos(g) * D); mira.set(e.x, e.y + (a === 'sol' ? 2.6 : .7), e.z); } cam.up.set(0, 1, 0); cam.lookAt(mira); if (!portada) cam.rotateZ(-moto.dir * (.02 + .05 * moto.lean));
-  const c = A.camCampo + A.camVelocidad * cv * cv; if (Math.abs(c - campo) > .02) { campo = c; cam.fov = c; cam.updateProjectionMatrix(); }
+  // en vertical se abre el campo para que a los lados se vea lo suficiente
+  const c0 = Math.tan((A.camCampo + A.camVelocidad * cv * cv) * Math.PI / 360), c = Math.atan(Math.max(c0, .43 / cam.aspect * c0 / Math.tan(A.camCampo * Math.PI / 360))) * 360 / Math.PI; if (Math.abs(c - campo) > .02) { campo = c; cam.fov = c; cam.updateProjectionMatrix(); }
 }
 
 // ---------- bucle ----------

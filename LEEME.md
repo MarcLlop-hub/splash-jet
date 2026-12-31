@@ -93,7 +93,7 @@ Los botones de prueba y las naves libres solo salen en `*.github.io` (`LIBRE` y 
 
 ## Sombras y giro
 
-En contrarreloj la sombra es tu mejor vuelta; sin marca no hay sombra. Desde el Ranking se reta a otra persona. Las vueltas `js/casa*.js` ya no se enseñan: solo sirven de base para los tiempos y la sombra de los retos (medallas). Al girar el móvil (`alGirar`, `vigila` en `js/main.js`) se tapa el cambio, se miden las medidas hasta que se quedan quietas y la carrera espera. Prueba: `node pruebas/girar.mjs`.
+En contrarreloj la sombra es tu mejor vuelta; sin marca no hay sombra. Desde el Ranking se reta a otra persona. Las vueltas `js/casa*.js` ya no se enseñan: solo sirven de base para los tiempos y la sombra de los retos (medallas). En vertical el juego tiene su propio diseño (clase `vert`, final de `estilo.css`; cámara más abierta). En Android el primer toque pide pantalla completa y horizontal (`tumba`); en iPhone no se puede. Prueba: `node pruebas/vertical.mjs <carpeta> 390 844`. Al girar el móvil (`alGirar`, `vigila` en `js/main.js`) se tapa el cambio, se miden las medidas hasta que se quedan quietas y la carrera espera. Prueba: `node pruebas/girar.mjs`.
 
 ## Ranking limpio
 
