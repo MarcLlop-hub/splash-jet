@@ -10,7 +10,7 @@ import { Cartera, PRUEBAS as DE_PRUEBA, PREMIO, PREMIO_RACHA, PERLAS_RACHA } fro
 import { feo, sano, creible } from './seguro.js';
 import { trazo } from './trazos.js';
 import { bandera } from './paises.js';
-import { DENTRO_DE, EN_IPHONE, salida, copia as alPortapapeles } from './navegador.js';
+import { DENTRO_DE, salidas, sal, copia as alPortapapeles } from './navegador.js';
 import { pronto, LANZA, CAMINO, PISTA } from './lanzamiento.js';
 import { MEDALLA, PREMIO_RETO, ritmo } from './retos.js';
 import { hazPlataforma } from './plataforma.js';
@@ -321,7 +321,7 @@ const diHola = t => { $('#hMsg').textContent = t; }, intenta = async f => { diHo
 let seQueda = !DENTRO_DE; const TXH = [$('.hoT h2').textContent, $('.hoT p').textContent], miEnlace = () => location.origin + location.pathname + (enlace.cod ? `?${enlace.tipo}=${enlace.cod}` : '');
 function pintaHola(correo = false) {
   const x = !seQueda; $('#hoX').hidden = !x; $('.hoT .priv').hidden = x; $('.hoT h2').textContent = x ? 'Ábrelo en tu navegador' : TXH[0]; $('.hoT p').textContent = x ? `Estás dentro de ${DENTRO_DE}. Aquí la pantalla no gira y no se puede entrar con Google. En tu navegador sí, y tu partida se guarda mejor.` : TXH[1];
-  if (x) { $('#hoB').hidden = $('#hoF').hidden = true; diHola(''); $('#xAbre').href = salida(miEnlace()); $('#xAbre').textContent = EN_IPHONE ? 'Abrir en Safari' : 'Abrir en el navegador'; return; }
+  if (x) { $('#hoB').hidden = $('#hoF').hidden = true; diHola(''); $('#xAbre').href = salidas(miEnlace())[0]; $('#xAbre').textContent = 'Abrir en mi navegador'; return; }
   $('#hGoogle').hidden = !!DENTRO_DE; $('#hoB').hidden = correo; $('#hoF').hidden = !correo; diHola(''); for (const b of ['#hGoogle', '#hCorreo']) $(b).disabled = !red.activa; $('#hPronto').hidden = red.activa; $('#hVa').textContent = nueva ? 'Crear mi cuenta' : 'Entrar'; $('#hCambia').textContent = nueva ? 'Ya tengo cuenta' : 'Crear una cuenta'; $('#hOlvido').hidden = nueva; $('#hClave').autocomplete = nueva ? 'new-password' : 'current-password'; }
 $('#hoF').addEventListener('submit', e => { e.preventDefault(); intenta(() => red.correo($('#hMail').value.trim(), $('#hClave').value, nueva)).then(b => { if (b) $('#hClave').value = ''; }); });
 async function cambioCuenta() { const u = red.uid; if (u) entrada('cuenta'); await partida.cuenta(u); if (red.uid !== u) return; if (portada) { if (u && seQueda && raiz.dataset.vista === 'hola') portadaA('menu'); else if (raiz.dataset.vista === 'menu' || raiz.dataset.vista === 'taller' || raiz.dataset.vista === 'opciones') portadaA(raiz.dataset.vista); else if (!seQueda) pintaHola(); } await junta(); if (!u) subeInv(); if (u) { red.miraAdmin().then(() => { if (red.admin && raiz.dataset.vista === 'tiempos') pintaTiempos(false); }); red.ficha(miFicha()).catch(() => {}); vaEnlace(); } }
@@ -460,6 +460,7 @@ function pintaOp() {
 // cada tipo de botón suena distinto; en Android, además, vibra un poco
 const TOQUES = { va: [[523, 784], .07], atras: [[520, 390], .05], elige: [[740], .04], toque: [[620], .05], no: [[165, 130], .07, 'square', .09] };
 const toca = q => { son.nota(...TOQUES[q]); if (!son.mudo) try { navigator.vibrate?.(q === 'no' ? [12, 40, 12] : 9); } catch {} };
+$('#xAbre').addEventListener('click', e => { diHola(''); sal(e.currentTarget, miEnlace(), () => { if (!seQueda) diHola(`${DENTRO_DE} no lo ha dejado abrir. Hazlo con los tres puntos de arriba.`); }, window.__va); });
 $('#inicio').addEventListener('click', e => {
   son.arranca(); const cer = e.target.closest('.cer,.neg'); if (cer) { toca('no'); cer.classList.remove('no'); void cer.offsetWidth; cer.classList.add('no'); return; }
   const b = e.target.closest('button'); if (!b) return; const o = b.dataset.o, g = b.parentElement.id; raiz.classList.toggle('atr', b.matches('.atras')); toca(b.matches('.atras') ? 'atras' : b.matches('.pri,#ya') ? 'va' : b.matches('[aria-pressed],[role=tab]') ? 'elige' : 'toque');
