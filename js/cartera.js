@@ -50,6 +50,9 @@ export class Cartera {
   pronto(k, v) { return pronto(k, v) && !this.tiene.includes(k + ':' + v); } // lo que ya es tuyo se queda
   unico(id) { if (this.unicos.includes(id)) return false; this.unicos.push(id); return true; } // premios de una sola vez
   precio(k, v) { return this.esta(k, v) ? null : this.pronto(k, v) ? ['s', 0] : PRECIOS[k][v]; }
+  puede(k, v) { const x = this.precio(k, v); return !!x && (x[0] === 'c' || x[0] === 'p') && this[x[0]] >= x[1]; }
+  // lo que ya puedes pagar y no podías la última vez que miraste el garaje; lo más caro, primero
+  nuevas(c0, p0) { return Object.entries(PRECIOS).flatMap(([k, o]) => Object.keys(o).map(v => [k, v])).filter(([k, v]) => this.puede(k, v) && PRECIOS[k][v][1] > (PRECIOS[k][v][0] === 'c' ? c0 : p0)).sort(([a, b], [c, d]) => PRECIOS[c][d][1] - PRECIOS[a][b][1]); }
   esta(k, v) { return !this.pronto(k, v) && (LIBRE && k === 'modelo' || this.suya(k, v)); }
   suya(k, v) { return !(PRECIOS[k] && Object.hasOwn(PRECIOS[k], v)) || this.tiene.includes(k + ':' + v); }
   da(k, v) { if (!this.suya(k, v)) this.tiene.push(k + ':' + v); }
