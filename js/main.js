@@ -67,6 +67,7 @@ const son = new Sonido(); let portada = true, pausa = false, vistaPrev = null, p
 const NIVC = { auto: 1, fluido: 4, alto: 0 }; let calidad = 'auto'; try { calidad = localStorage.getItem('splashjet.calidad') || 'auto'; } catch {} if (!(calidad in NIVC)) calidad = 'auto'; let niv = NIVC[calidad]; const nit = new Nitidez(niv); let W = 1, H = 1, Z = 1;
 const ctl = new Controles(raiz, { truco: id => { if (!portada && !(panel && auto)) moto.pideTruco(id); }, accion: k => ACC[k] && ACC[k]() });
 // al girar, el móvil avisa antes de tener las medidas buenas: se tapa el cambio, se vuelve a mirar hasta que se quedan quietas y mientras la carrera espera
+const VERSION = '1.1'; // sale en Opciones, para saber qué tiene abierto cada uno: subirla en cada entrega
 let vert = false, girando = false, tGira = 0, medido = ''; const escribe = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range';
 const cargando = () => raiz.classList.contains('carga') || raiz.classList.contains('abriendo'), medidas = () => [innerWidth, innerHeight, devicePixelRatio].join();
 function remide() {
@@ -77,24 +78,24 @@ function alGirar(e) {
   const antes = vert, tipo = e?.type; remide(); if (tipo !== 'orientationchange' && antes === vert && !girando) return vigila();
   if (!girando) { girando = true; raiz.classList.add('gira'); ctl.dedos([]); } vigila();
 }
-// Safari pinta los menús a trozos y solo hasta donde llegaba la pantalla: tras girar, o al esconder sus barras, el resto se quedaba sin pintar. Se rehace lo que va encima del mar
-let tRep = [];
-function repinta(fuerte) {
-  if (fuerte && !escribe()) { const l = [...document.querySelectorAll('#inicio *')].filter(e => e.scrollTop).map(e => [e, e.scrollTop]), q = ['#inicio', '#marcador'].map(x => $(x)); for (const e of q) e.style.display = 'none'; void raiz.offsetHeight; for (const e of q) e.style.display = ''; for (const [e, y] of l) e.scrollTop = y; }
-  raiz.classList.add('repinta'); requestAnimationFrame(() => requestAnimationFrame(() => raiz.classList.remove('repinta')));
+// Safari de iPhone: la capa del menú se crea con lo que mide la pantalla con las barras puestas y, al esconderlas, no crece (se veía cortado). Cada vez que cambia la medida se tiran las capas y se hacen de nuevo, también cuando las barras ya se han quedado quietas
+let tRep = [], porRehacer = false;
+function rehaz() {
+  if (escribe()) return; const l = [...document.querySelectorAll('#inicio *')].filter(e => e.scrollTop || e.scrollLeft).map(e => [e, e.scrollTop, e.scrollLeft]), q = [$('#inicio'), $('#marcador')];
+  raiz.classList.add('rehace'); for (const e of q) e.style.display = 'none'; void raiz.offsetHeight; for (const e of q) e.style.display = ''; for (const [e, y, x] of l) { e.scrollTop = y; e.scrollLeft = x; }
 }
-const repintaLuego = () => { tRep.forEach(clearTimeout); tRep = [350, 1100, 2600].map(t => setTimeout(repinta, t)); };
+const rehazLuego = () => { tRep.forEach(clearTimeout); tRep = [250, 800, 1800, 3200].map((t, i) => setTimeout(() => { if (porRehacer) rehaz(); if (i === 3 && !escribe()) porRehacer = false; }, t)); };
 // mira cada poco durante algo más de un segundo; destapa cuando las medidas llevan un rato quietas
 function vigila() {
-  repintaLuego();
-  clearInterval(tGira); let n = 0, quieto = 0; tGira = setInterval(() => { const v = vert; if (remide()) { quieto = 0; if (v !== vert && !girando) { girando = true; raiz.classList.add('gira'); ctl.dedos([]); } } else quieto++; if (girando && quieto >= 5) { girando = false; if (!cargando()) ult = performance.now(); repinta(true); raiz.classList.remove('gira'); } if (++n > 24 && !girando) clearInterval(tGira); }, 60);
+  if (porRehacer) rehazLuego();
+  clearInterval(tGira); let n = 0, quieto = 0; tGira = setInterval(() => { const v = vert; if (remide()) { quieto = 0; if (v !== vert && !girando) { girando = true; raiz.classList.add('gira'); ctl.dedos([]); } } else quieto++; if (girando && quieto >= 5) { girando = false; if (!cargando()) ult = performance.now(); rehaz(); raiz.classList.remove('gira'); } if (++n > 24 && !girando) clearInterval(tGira); }, 60);
 }
 function mide() {
-  medido = medidas(); W = innerWidth; H = innerHeight; vert = H > W; Z = vert ? Math.max(.8, Math.min(1.9, W / 390, H / 700)) : Math.max(.88, Math.min(1.9, W / 844, H / 390)); if (Math.abs(Z - 1) < .03) Z = 1;
-  raiz.classList.toggle('vert', vert); raiz.classList.toggle('bajo', !vert && H / Z < 385); raiz.classList.toggle('estrecho', !vert && W / Z < 720); raiz.classList.toggle('medio', !vert && W / Z < 815); raiz.style.cssText = `--z:${Z}`; aplica();
+  if (medido) { porRehacer = true; rehazLuego(); } medido = medidas(); W = innerWidth; H = innerHeight; vert = H > W; Z = vert ? Math.max(.8, Math.min(1.9, W / 390, H / 700)) : Math.max(.88, Math.min(1.9, W / 844, H / 390)); if (Math.abs(Z - 1) < .03) Z = 1;
+  raiz.classList.toggle('vert', vert); raiz.classList.toggle('bajo', !vert && H / Z < 385); raiz.classList.toggle('estrecho', !vert && W / Z < 720); raiz.classList.toggle('medio', !vert && W / Z < 815); raiz.style.cssText = `--z:${Z}`; $('#ver').textContent = `Versión ${VERSION} · ${W}×${H}`; aplica();
 }
 function aplica() { r.setPixelRatio(Math.min(devicePixelRatio || 1, NIV[niv])); r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); r.getDrawingBufferSize(mar.u.res.value); post.mide(mar.u.res.value.x, mar.u.res.value.y, niv, r.getPixelRatio() / (devicePixelRatio || 1)); const q = niv > 3 ? .3 : niv > 1 ? .28 : niv ? .27 : .26; mar.rt.setSize(Math.max(64, mar.u.res.value.x * q | 0), Math.max(32, mar.u.res.value.y * q | 0)); }
-for (const n of ['resize', 'orientationchange', 'pageshow']) addEventListener(n, alGirar); screen.orientation?.addEventListener?.('change', () => alGirar({ type: 'orientationchange' })); window.visualViewport?.addEventListener('resize', alGirar); document.addEventListener('fullscreenchange', alGirar); document.addEventListener('visibilitychange', alGirar); window.visualViewport?.addEventListener('scroll', repintaLuego); document.addEventListener('focusout', () => setTimeout(alGirar, 50)); mide(); if (navigator.maxTouchPoints > 0) raiz.classList.add('tactil');
+for (const n of ['resize', 'orientationchange', 'pageshow']) addEventListener(n, alGirar); screen.orientation?.addEventListener?.('change', () => alGirar({ type: 'orientationchange' })); window.visualViewport?.addEventListener('resize', alGirar); document.addEventListener('fullscreenchange', alGirar); document.addEventListener('visibilitychange', alGirar); document.addEventListener('focusout', () => setTimeout(alGirar, 50)); mide(); if (navigator.maxTouchPoints > 0) raiz.classList.add('tactil');
 
 // ---------- mensajes y marcador ----------
 const msg = $('#mensaje'); let tMsg = 0, tInd = 0;
@@ -184,7 +185,7 @@ function deslizaX(caja, cual) { caja.addEventListener('wheel', e => { const q = 
 const pantalla = () => { try { document.fullscreenElement ? (sinTumba = true, document.exitFullscreen()) : document.documentElement.requestFullscreen?.().catch(() => {}); } catch {} };
 // ---------- menú: una sola capa con varias vistas ----------
 function portadaA(v) {
-  const entrando = v === 'taller' && raiz.dataset.vista !== v; hereda(); if (v === 'amigos' && sala.cod) v = 'sala';   for (const s of document.querySelectorAll('#inicio [data-v]')) s.hidden = s.dataset.v !== v; raiz.dataset.vista = v; quitaPrueba(); pintaSaldo(); if (v === 'misiones') pintaMis(); if (v === 'perlas') pintaPer(); if (v === 'racha') pintaRacha(); if (v === 'retos') pintaRetos(); if (v === 'menu') pintaFichas(); for (const b of ['#nAnt', '#nSig']) $(b).hidden = true; if (v === 'hola') pintaHola(); if (v === 'amigos') { avisoA = ''; pintaAmigos(); traeAmigos(); } if (v === 'sala') { pintaSala(); traeAmigos(); } if (sala.cod && portada) enVista(v === 'sala');
+  raiz.classList.remove('rehace'); const entrando = v === 'taller' && raiz.dataset.vista !== v; hereda(); if (v === 'amigos' && sala.cod) v = 'sala';   for (const s of document.querySelectorAll('#inicio [data-v]')) s.hidden = s.dataset.v !== v; raiz.dataset.vista = v; quitaPrueba(); pintaSaldo(); if (v === 'misiones') pintaMis(); if (v === 'perlas') pintaPer(); if (v === 'racha') pintaRacha(); if (v === 'retos') pintaRetos(); if (v === 'menu') pintaFichas(); for (const b of ['#nAnt', '#nSig']) $(b).hidden = true; if (v === 'hola') pintaHola(); if (v === 'amigos') { avisoA = ''; pintaAmigos(); traeAmigos(); } if (v === 'sala') { pintaSala(); traeAmigos(); } if (sala.cod && portada) enVista(v === 'sala');
   if (v === 'menu') { for (const [i, c] of [['#fCro', cartera.abierto(cual) ? cual : 'bruma'], ['#fCar', 'selva'], ['#fGp', 'coliseo']]) $(i).src = FOTOS[c]; elegido = cartera.abierto(cual) ? cual : 'bruma'; $('#marca').textContent = CIRCUITOS[elegido]; $('#ficha b').textContent = taller.num; $('#ficha span').textContent = conB(taller.pais, taller.nick || 'Tu nick'); }
   if (v === 'tiempos') { verC = elegido; avisoR = ''; pintaTiempos(); } if (v === 'crono' || v === 'carrera' || v === 'gp') pintaCar(v); if (v === 'menu') { const n = Object.values(trofeos).filter(Boolean).length; $('#eCar').textContent = `Nivel ${NIVELES[sel.nivel]}`; $('#eGp').textContent = !gpAbierto() ? `${LANZA.filter(c => !cartera.abierto(c)).length === 1 ? 'Falta 1 circuito' : `Faltan ${LANZA.filter(c => !cartera.abierto(c)).length} circuitos`}` : n ? `${n} de 3 trofeos` : 'Gana tu primer trofeo'; pintaSigue(); }
   for (const b of document.querySelectorAll('#rail button, #bOp')) b.setAttribute('aria-current', b.dataset.ir === (['crono', 'carrera', 'gp', 'racha', 'retos', 'amigos', 'sala'].includes(v) ? 'menu' : v));
