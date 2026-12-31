@@ -35,6 +35,9 @@
           "modelo": {
             ".validate": "newData.isString() && newData.val().length <= 12"
           },
+          "pais": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Z][A-Z]$/)"
+          },
           "$otro": {
             ".validate": false
           }

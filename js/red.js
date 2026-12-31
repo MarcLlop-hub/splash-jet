@@ -1,7 +1,8 @@
 // Cuentas de Google y ranking entre jugadores (Firebase Realtime Database). Sin configuración en cuenta.js no hace nada.
-// ranking/<circuito>/<uid> = {t, nick, num, modelo}; sombras/<circuito>/<uid> = {t, d, a}: la sombra solo se baja al retar.
+// ranking/<circuito>/<uid> = {t, nick, num, modelo, pais?}; sombras/<circuito>/<uid> = {t, d, a}: la sombra solo se baja al retar.
 import { FIREBASE } from './cuenta.js';
 import { limpiaNick, modeloDe } from './taller.js';
+import { paisDe } from './paises.js';
 import { sano, MINIMO } from './seguro.js';
 const SDK = 'https://www.gstatic.com/firebasejs/11.0.2/';
 let auth = null, F = null, user = null, inv = null, app = null, bd = null;
@@ -10,7 +11,7 @@ async function pide(ruta, { con = false, ...o } = {}) {
   try { const v = await fetch(`${FIREBASE.databaseURL.replace(/\/$/, '')}/${r}.json${x || FIREBASE.ns ? '?' + [x, FIREBASE.ns && 'ns=' + FIREBASE.ns].filter(Boolean).join('&') : ''}`, { ...o, signal: c.signal }); if (!v.ok) throw new Error('ranking ' + v.status); return await v.json(); } finally { clearTimeout(id); }
 }
 // lo que llega de fuera lo ha escrito otra persona: se comprueba todo
-const fila = (uid, v, c) => v && Number.isFinite(v.t) && v.t >= MINIMO[c] && v.t < 900 ? { uid, t: v.t, nick: sano(limpiaNick(v.nick)), num: Number.isInteger(v.num) && v.num > 0 && v.num < 1000 ? v.num : 0, modelo: modeloDe(v.modelo) } : null;
+const fila = (uid, v, c) => v && Number.isFinite(v.t) && v.t >= MINIMO[c] && v.t < 900 ? { uid, t: v.t, nick: sano(limpiaNick(v.nick)), num: Number.isInteger(v.num) && v.num > 0 && v.num < 1000 ? v.num : 0, modelo: modeloDe(v.modelo), pais: paisDe(v.pais) } : null;
 const persona = (uid, v) => v && typeof v === 'object' ? { uid, nick: sano(limpiaNick(v.nick)) || 'Sin nick', num: Number.isInteger(v.num) && v.num > 0 && v.num < 1000 ? v.num : 0, modelo: modeloDe(v.modelo) } : null;
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', leer = r => pide(r, { con: true }), parche = o => pide('', { con: true, method: 'PATCH', body: JSON.stringify(o) }), llaves = v => v && typeof v === 'object' ? Object.keys(v) : [];
 export const codigo = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), v => LETRAS[v % 32]).join(''), limpiaCod = v => String(v ?? '').toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 6);
@@ -76,6 +77,11 @@ export const red = {
   async mia(c) { const u = yo(); return fila(u, await pide(`ranking/${c}/${u}`), c); },
   async sombra(c, uid) { const v = await pide(`sombras/${c}/${encodeURIComponent(uid)}`), d = v && lee(v.d); if (!Array.isArray(d) || d.length < 100 || d.length > 9000 || !d.every(q => Array.isArray(q) && q.length === 8 && q.every(Number.isFinite))) throw new Error('sombra rota'); return { t: v.t, d, a: lee(v.a) || {} }; },
   // marca y sombra se escriben juntas: o las dos o ninguna
-  sube(c, m) { const u = yo(); return pide('', { con: true, method: 'PATCH', body: JSON.stringify({ [`ranking/${c}/${u}`]: { t: m.t, nick: m.nick || '', num: m.num || 1, modelo: m.modelo || 'garbi' }, [`sombras/${c}/${u}`]: { t: m.t, d: JSON.stringify(m.d), a: JSON.stringify(m.a || {}) } }) }); },
+  // si las reglas de Firebase aún no conocen el país, la marca se sube sin él
+  sinPais: false, async sube(c, m) {
+    const u = yo(), va = pais => pide('', { con: true, method: 'PATCH', body: JSON.stringify({ [`ranking/${c}/${u}`]: { t: m.t, nick: m.nick || '', num: m.num || 1, modelo: m.modelo || 'garbi', ...(pais ? { pais } : {}) }, [`sombras/${c}/${u}`]: { t: m.t, d: JSON.stringify(m.d), a: JSON.stringify(m.a || {}) } }) });
+    const pais = this.sinPais ? '' : paisDe(m.pais); try { return await va(pais); } catch (e) { if (!pais || !/ 40[13]$/.test(e.message)) throw e; const x = await va(''); this.sinPais = true; return x; }
+  },
+  otroPais(n, pais) { return !this.sinPais && (n.pais || '') !== pais; },
   borra(c) { const u = yo(); return pide('', { con: true, method: 'PATCH', body: JSON.stringify({ [`ranking/${c}/${u}`]: null, [`sombras/${c}/${u}`]: null }) }); },
 };
