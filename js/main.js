@@ -77,16 +77,24 @@ function alGirar(e) {
   const antes = vert, tipo = e?.type; remide(); if (tipo !== 'orientationchange' && antes === vert && !girando) return vigila();
   if (!girando) { girando = true; raiz.classList.add('gira'); ctl.dedos([]); } vigila();
 }
+// Safari pinta los menús a trozos y solo hasta donde llegaba la pantalla: tras girar, o al esconder sus barras, el resto se quedaba sin pintar. Se rehace lo que va encima del mar
+let tRep = [];
+function repinta(fuerte) {
+  if (fuerte && !escribe()) { const l = [...document.querySelectorAll('#inicio *')].filter(e => e.scrollTop).map(e => [e, e.scrollTop]), q = ['#inicio', '#marcador'].map(x => $(x)); for (const e of q) e.style.display = 'none'; void raiz.offsetHeight; for (const e of q) e.style.display = ''; for (const [e, y] of l) e.scrollTop = y; }
+  raiz.classList.add('repinta'); requestAnimationFrame(() => requestAnimationFrame(() => raiz.classList.remove('repinta')));
+}
+const repintaLuego = () => { tRep.forEach(clearTimeout); tRep = [350, 1100, 2600].map(t => setTimeout(repinta, t)); };
 // mira cada poco durante algo más de un segundo; destapa cuando las medidas llevan un rato quietas
 function vigila() {
-  clearInterval(tGira); let n = 0, quieto = 0; tGira = setInterval(() => { const v = vert; if (remide()) { quieto = 0; if (v !== vert && !girando) { girando = true; raiz.classList.add('gira'); ctl.dedos([]); } } else quieto++; if (girando && quieto >= 5) { girando = false; if (!cargando()) ult = performance.now(); raiz.classList.remove('gira'); } if (++n > 24 && !girando) clearInterval(tGira); }, 60);
+  repintaLuego();
+  clearInterval(tGira); let n = 0, quieto = 0; tGira = setInterval(() => { const v = vert; if (remide()) { quieto = 0; if (v !== vert && !girando) { girando = true; raiz.classList.add('gira'); ctl.dedos([]); } } else quieto++; if (girando && quieto >= 5) { girando = false; if (!cargando()) ult = performance.now(); repinta(true); raiz.classList.remove('gira'); } if (++n > 24 && !girando) clearInterval(tGira); }, 60);
 }
 function mide() {
   medido = medidas(); W = innerWidth; H = innerHeight; vert = H > W; Z = vert ? Math.max(.8, Math.min(1.9, W / 390, H / 700)) : Math.max(.88, Math.min(1.9, W / 844, H / 390)); if (Math.abs(Z - 1) < .03) Z = 1;
   raiz.classList.toggle('vert', vert); raiz.classList.toggle('bajo', !vert && H / Z < 385); raiz.classList.toggle('estrecho', !vert && W / Z < 720); raiz.classList.toggle('medio', !vert && W / Z < 815); raiz.style.cssText = `--z:${Z}`; aplica();
 }
 function aplica() { r.setPixelRatio(Math.min(devicePixelRatio || 1, NIV[niv])); r.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); r.getDrawingBufferSize(mar.u.res.value); post.mide(mar.u.res.value.x, mar.u.res.value.y, niv, r.getPixelRatio() / (devicePixelRatio || 1)); const q = niv > 3 ? .3 : niv > 1 ? .28 : niv ? .27 : .26; mar.rt.setSize(Math.max(64, mar.u.res.value.x * q | 0), Math.max(32, mar.u.res.value.y * q | 0)); }
-for (const n of ['resize', 'orientationchange', 'pageshow']) addEventListener(n, alGirar); screen.orientation?.addEventListener?.('change', () => alGirar({ type: 'orientationchange' })); window.visualViewport?.addEventListener('resize', alGirar); document.addEventListener('fullscreenchange', alGirar); document.addEventListener('visibilitychange', alGirar); document.addEventListener('focusout', () => setTimeout(alGirar, 50)); mide(); if (navigator.maxTouchPoints > 0) raiz.classList.add('tactil');
+for (const n of ['resize', 'orientationchange', 'pageshow']) addEventListener(n, alGirar); screen.orientation?.addEventListener?.('change', () => alGirar({ type: 'orientationchange' })); window.visualViewport?.addEventListener('resize', alGirar); document.addEventListener('fullscreenchange', alGirar); document.addEventListener('visibilitychange', alGirar); window.visualViewport?.addEventListener('scroll', repintaLuego); document.addEventListener('focusout', () => setTimeout(alGirar, 50)); mide(); if (navigator.maxTouchPoints > 0) raiz.classList.add('tactil');
 
 // ---------- mensajes y marcador ----------
 const msg = $('#mensaje'); let tMsg = 0, tInd = 0;
